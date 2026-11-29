@@ -1,6 +1,8 @@
 # clean-eval
 Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices.
 
+Rates the risk of every module, reviews each PR against clean-architecture rules scaled to that risk, and learns from merged history, as Claude Code skills or a GitHub Action.
+
 ## Skills
 
 Claude Code skills in `.claude/skills/` form a feedback loop:
