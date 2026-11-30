@@ -76,7 +76,7 @@ them).
    in its one layout (the pr-review skill's `references/comment.md`).
 4. `clean_eval post` posts the review.
 
-`README.md` "Trust model" has the details.
+`clean_eval/external/AGENTS.md` has its safety rules.
 
 ## Rules that hold everywhere
 

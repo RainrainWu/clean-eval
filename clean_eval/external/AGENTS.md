@@ -46,7 +46,7 @@ know none of it.
    (`tests/test_architecture.py`).
 4. Build it in `cli.py`, the composition root.
 
-**Safety rules** (`README.md` "Trust model")
+**Safety rules** (the CI agent's trust model, `AGENTS.md`)
 - Git takes paths literally (`--literal-pathspecs`, NUL-delimited output).
 - Code-host values are validated before use; a head commit must be an object id before it reaches git.
 - Pair any change to `agent_guard.py` with a test in `tests/external/test_agent_guard.py`.
