@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": { "mode": "auto" },
+  "meta": {
+    "title": "clean-eval architecture",
+    "output": ".archify/architecture-clean-eval-20261130-072500/clean-eval-architecture.html",
+    "quality_profile": "showcase",
+    "repository": { "url": "https://github.com/RainrainWu/clean-eval", "provider": "github", "revision": "1e6e03f84dc90be5ea1818d0af7d21c9e02654ea" }
+  },
+  "components": [
+    { "id": "workflow", "type": "external", "label": "GitHub workflow", "sublabel": "PR, schedule" },
+    { "id": "action", "type": "cloud", "label": "Composite action", "sublabel": "action.yml", "sources": [{ "path": "action.yml", "line": 125, "end_line": 173 }] },
+    { "id": "cli", "type": "backend", "label": "Command line", "sublabel": "composition root", "sources": [{ "path": "clean_eval/external/cli.py", "line": 907, "end_line": 940 }] },
+    { "id": "usecases", "type": "backend", "label": "Use cases", "sublabel": "heat map, review, retro", "sources": [{ "path": "clean_eval/use_cases/review.py", "line": 596, "end_line": 636 }] },
+    { "id": "domain", "type": "backend", "label": "Domain", "sublabel": "pydantic models, invariants", "sources": [{ "path": "clean_eval/domain/review.py", "line": 332, "end_line": 370 }] },
+    { "id": "presenters", "type": "frontend", "label": "Presenters", "sublabel": "SVG, Markdown, comment", "sources": [{ "path": "clean_eval/adaptor/presenters.py", "line": 125, "end_line": 140 }] },
+    { "id": "gateways", "type": "cloud", "label": "Git and GitHub gateways", "sublabel": "one per tool", "sources": [{ "path": "clean_eval/external/git.py", "line": 95, "end_line": 110 }, { "path": "clean_eval/external/github.py", "line": 242, "end_line": 260 }] },
+    { "id": "claude", "type": "security", "label": "Claude Code gateway", "sublabel": "sandboxed agent", "sources": [{ "path": "clean_eval/external/claude_code.py", "line": 262, "end_line": 290 }] },
+    { "id": "guard", "type": "security", "label": "Guard hook", "sublabel": "allow-listed paths and tools", "sources": [{ "path": "clean_eval/external/agent_guard.py", "line": 90, "end_line": 152 }] }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "Agent sandbox", "wraps": ["claude", "guard"] }
+  ],
+  "connections": [
+    { "id": "trigger", "from": "workflow", "to": "action", "label": "uses" },
+    { "id": "run", "from": "action", "to": "cli", "label": "clean_eval action" },
+    { "id": "call", "from": "cli", "to": "usecases", "label": "injects gateways" },
+    { "id": "models", "from": "usecases", "to": "domain", "label": "models" },
+    { "id": "render", "from": "usecases", "to": "presenters", "label": "render" },
+    { "id": "io", "from": "usecases", "to": "gateways", "label": "git, post review" },
+    { "id": "propose", "from": "usecases", "to": "claude", "label": "propose", "variant": "dashed" },
+    { "id": "checks", "from": "guard", "to": "claude", "label": "PreToolUse", "variant": "security" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Dependencies", "items": ["Imports point inward: domain, use cases, adaptor, external", "Only the command line builds gateways"] },
+    { "dot": "rose", "title": "Trust", "items": ["The agent only proposes", "Code validates its output and derives the verdict"] }
+  ]
+}
