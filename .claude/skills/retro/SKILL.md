@@ -51,19 +51,9 @@ are as often a product decision or a clarification between colleagues as a misse
    backs no proposal (a one-off, or outside what rules can express) is listed apart. Prefer one sharp proposal backed
    by several comments over several thin ones.
 
-6. **Report** (interactive), in this layout:
-   ```
-   ## clean-eval retro: <since> → <until>
-   N PRs merged, M with comments by people · A rules to add · C rules to change
-   ### Rules to add
-   #### Q-20 (minor, Low)
-   <rule text>
-   _Why:_ <rationale>
-   | PR | Comment | Kind | Where | Quote | Why |
-   ### Rules to change
-   ### Cases no proposal takes
-   ### Notes
-   ```
+6. **Report** (interactive) in the layout of `$SK/retro/references/report.md`, the one the action renders in CI:
+   the counts, the rules to add and to change with a table of the comments behind each, the cases no proposal takes,
+   and the notes.
    Link each comment by its `url`. Ask which proposals to apply. When applying: edit `.clean-eval/rules/<name>.md`
    (to change a bundled rule, copy `$SK/pr-review/references/rules/<name>.md` there first: it then replaces the
    bundled file), keeping rule IDs unique across all files.

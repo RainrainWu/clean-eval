@@ -275,11 +275,17 @@ def violation_rows(
 
 # A retro's report: the one layout of its rule proposals, each with the review comments that call for it.
 
-CASE_COLUMNS = ("PR", "Comment", "Kind", "Where", "Quote", "Why")
+CASE_COLUMNS = ("PR", "By", "Kind", "Where", "Quote", "Why")
 PROPOSAL_HEADINGS = frozendict(
     {
         ProposalAction.ADD: "Rules to add",
         ProposalAction.CHANGE: "Rules to change",
+    }
+)
+PROPOSAL_LEADS = frozendict(
+    {
+        ProposalAction.ADD: "Proposed rule",
+        ProposalAction.CHANGE: "Proposed change",
     }
 )
 
@@ -300,7 +306,7 @@ def proposal_lines(
     """A proposal's section: its rule and what it is to be, why, and the comments that call for it."""
     settings = [str(value) for value in (proposal.severity, proposal.min_tier) if value is not None]
     lines = ["#### %s%s" % (proposal.rule, " (%s)" % ", ".join(settings) if settings else ""), ""]
-    lines += [table_cell(proposal.text), ""] if proposal.text else []
+    lines += ["**%s:** %s" % (PROPOSAL_LEADS[proposal.action], table_cell(proposal.text)), ""] if proposal.text else []
     lines += ["_Why:_ %s" % table_cell(proposal.rationale), ""] if proposal.rationale else []
     return lines + table(CASE_COLUMNS, [case_row(case) for case in proposal.cases]) + [""]
 
@@ -395,7 +401,7 @@ class MarkdownReportPresenter(ReportPresenter):
         lines = [
             "## clean-eval retro: %s → %s" % (result.since, result.until),
             "",
-            "%d PRs merged, %d with comments by people · %d rules to add · %d rules to change"
+            "PRs merged: %d · with comments by people: %d · rules to add: %d · rules to change: %d"
             % (result.prs, result.prs_with_human_comments, result.rules_to_add, result.rules_to_change),
             "",
         ]
