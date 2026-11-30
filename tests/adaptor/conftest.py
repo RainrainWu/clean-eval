@@ -95,6 +95,81 @@ TEMPLATE_COMMENT: frozendict[str, Any] = frozendict(
     }
 )
 
+# The retro report the template's example shows: a rule to add backed by two comments, a rule to change backed by a
+# disagreement, a case no proposal takes, a proposal dropped, and a note.
+TEMPLATE_RETRO: frozendict[str, Any] = frozendict(
+    {
+        "since": "2026-09-01",
+        "until": "2026-11-30",
+        "prs": 42,
+        "prs_with_human_comments": 17,
+        "proposals": [
+            {
+                "action": "add",
+                "rule": "Q-13",
+                "severity": "major",
+                "min_tier": "Moderate",
+                "text": "A retry loop is bounded and logs each retry with its cause.",
+                "rationale": "Two reviewers asked for the same thing on different PRs, and no rule covers it.",
+                "cases": [
+                    {
+                        "pr": 512,
+                        "comment": "inline-9001",
+                        "kind": "gap",
+                        "note": "asks to bound and log the retries",
+                        "author": "alice",
+                        "url": "https://github.com/acme/shop/pull/512#discussion_r9001",
+                        "path": "src/payments/client.py",
+                        "line": 88,
+                        "quote": "This retries forever and silently. Can we cap it and log why?",
+                    },
+                    {
+                        "pr": 530,
+                        "comment": "conversation-7002",
+                        "kind": "gap",
+                        "note": "the same ask on another client",
+                        "author": "bob",
+                        "url": "https://github.com/acme/shop/pull/530#issuecomment-7002",
+                        "quote": "Same as #512: unbounded retries again.",
+                    },
+                ],
+            },
+            {
+                "action": "change",
+                "rule": "CA-03",
+                "text": "Exempt test doubles under tests/ from the gateway rule.",
+                "rationale": "clean-eval flagged fakes as gateways; the reviewer disputed it.",
+                "cases": [
+                    {
+                        "pr": 521,
+                        "comment": "inline-9050",
+                        "kind": "disagreement",
+                        "note": "a test double, not a gateway",
+                        "author": "carol",
+                        "url": "https://github.com/acme/shop/pull/521#discussion_r9050",
+                        "path": "tests/fakes.py",
+                        "line": 12,
+                        "quote": "This is a fake for the tests, not a gateway: CA-03 shouldn't apply.",
+                    }
+                ],
+            },
+        ],
+        "other_cases": [
+            {
+                "pr": 498,
+                "comment": "conversation-6900",
+                "kind": "gap",
+                "note": "a naming preference no rule should encode",
+                "author": "dave",
+                "url": "https://github.com/acme/shop/pull/498#issuecomment-6900",
+                "quote": "I'd call it InvoiceRepo, but up to you.",
+            }
+        ],
+        "dropped": ["change ZZ-01: no rule ZZ-01 to change"],
+        "notes": ["the reviews of PRs #470 couldn't be read"],
+    }
+)
+
 
 @pytest.fixture
 def review_comment(
@@ -155,3 +230,22 @@ def retro_outcome():
             "notes": ["n"],
         }
     )
+
+
+@pytest.fixture
+def template_retro():
+    """A retro's result CI keeps (RetroResult): TEMPLATE_RETRO, the one the retro report template's example shows."""
+    return RetroResult.model_validate(TEMPLATE_RETRO)
+
+
+@pytest.fixture
+def report_template():
+    """The retro skill's references/report.md: the layout every retro report has, with an example."""
+    return Path(
+        ROOT,
+        ".claude",
+        "skills",
+        "retro",
+        "references",
+        "report.md",
+    ).read_text()

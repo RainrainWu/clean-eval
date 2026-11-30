@@ -539,8 +539,9 @@ class ReportPresenter(ABC):
         self,
         result: RetroResult,
     ) -> str:
-        """A retro's report, in Markdown, in its one layout: the rules to add, then the rules to change, each with the
-        review comments that call for it; the cases no proposal takes; what was dropped, and the notes."""
+        """A retro's report, in Markdown, in its one layout (the retro skill's references/report.md): the rules to add,
+        then the rules to change, each with the review comments that call for it; the cases no proposal takes; what was
+        dropped, and the notes."""
 
 
 class RunLog(ABC):

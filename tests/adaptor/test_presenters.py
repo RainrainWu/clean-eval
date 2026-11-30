@@ -129,7 +129,8 @@ class TestReviewComment:
 
 class TestRetroReport:
     """A retro's report: its counts, the rules to add and to change, each with its comments in a table (linked, names
-    escaped, on one line), the cases no proposal takes, what was dropped and the notes."""
+    escaped, on one line), the cases no proposal takes, what was dropped and the notes; the retro skill's
+    references/report.md shows exactly what the presenter renders, so the interactive retro writes what CI renders."""
 
     def test_the_layout(
         self,
@@ -137,10 +138,17 @@ class TestRetroReport:
     ):
         text = MarkdownReportPresenter().retro_report(retro_outcome)
         assert text.startswith("## clean-eval retro: 2026-01-01 → 2026-02-01\n")
-        assert "5 PRs merged, 2 with comments by people · 1 rules to add · 0 rules to change" in text
+        assert "PRs merged: 5 · with comments by people: 2 · rules to add: 1 · rules to change: 0" in text
         assert "#### Q-20 (minor, Low)" in text
         assert "| #1 | [dev](https://h/3) | gap | `a\\|b.py:3` | please log retries | — |" in text
         assert "### Rules to change\n\nNone." in text
         assert "| #2 | someone | disagreement | — | q | — |" in text
         assert "- change ZZ-01: no rule ZZ-01 to change" in text
         assert text.endswith("### Notes\n\n- n\n")
+
+    def test_the_template_shows_what_the_presenter_renders(
+        self,
+        template_retro,
+        report_template,
+    ):
+        assert "```markdown\n" + MarkdownReportPresenter().retro_report(template_retro) + "```" in report_template
