@@ -1,6 +1,9 @@
 # clean-eval
 Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices.
 
+clean-eval rates and reviews **Python** code bases: the risk heat map reads Python source, and a PR review needs
+the heat map, so a repository without Python can't use it yet.
+
 ## Skills
 
 Claude Code skills in `.claude/skills/` form a feedback loop, used in this order. Requires [uv](https://docs.astral.sh/uv/) and git, and an
@@ -23,14 +26,37 @@ Each skill is an action of its own: `RainrainWu/clean-eval/risk-heat-map`, `Rain
 `RainrainWu/clean-eval/retro`. Add one to any repository's workflow:
 
 ```yaml
-- uses: actions/checkout@v4
-  with:
-    fetch-depth: 0                 # required: risk scoring reads git history
-    persist-credentials: false     # recommended: keep the token out of .git/config
-- uses: RainrainWu/clean-eval/pr-review@v2
-  with:
-    anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write             # required to post the review; without it the run passes but posts nothing
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0             # required: risk scoring reads git history
+          persist-credentials: false # recommended: keep the token out of .git/config
+      - uses: RainrainWu/clean-eval/pr-review@v2
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
+
+**Getting started**, in this order:
+1. Add the heat-map workflow
+   ([`examples/workflows/clean-eval-heat-map.yml`](examples/workflows/clean-eval-heat-map.yml)) and run it once by hand
+   (Actions tab, "Run workflow"); it runs weekly after that. It opens a PR with the README's heat map, which needs
+   **Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"**.
+2. Merge that PR: a review needs the heat map published at the PR's base.
+3. Add the review workflow
+   ([`examples/workflows/clean-eval-pr-review.yml`](examples/workflows/clean-eval-pr-review.yml)), and the retro if
+   you want it ([`examples/workflows/clean-eval-retro.yml`](examples/workflows/clean-eval-retro.yml)).
+
+**Runners:** GitHub-hosted `ubuntu-latest` has everything the actions use. A self-hosted runner needs git, Node.js and
+npm (the actions install Claude Code with npm) and the `gh` CLI (the review and the retro read and post through it);
+the actions install uv and Python themselves.
 
 ### Keyless credentials
 
@@ -55,7 +81,8 @@ The IDs aren't secret. Don't set an API key or OAuth token as well: the action r
 job it serves (for example `subject_prefix` `repo:OWNER/REPO:pull_request` for reviews).
 
 Notes:
-- `pr-review` needs a published heat map at the PR's base: run `risk-heat-map` on the default branch first.
+- `pr-review` needs a published heat map at the PR's base: run `risk-heat-map` on the default branch first (see
+  "Getting started").
 - The review is advice: it is always posted as a comment, so it never blocks a merge, and its step never fails on what
   it found. Gate merges on your own checks.
 - Trigger reviews on `pull_request`, never `pull_request_target`, and skip fork PRs (they get no secrets or OIDC token).

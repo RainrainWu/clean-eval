@@ -1,5 +1,7 @@
 # Refresh the README "Risk Heat Map" weekly and open a PR when it changes. No Claude credentials needed; with
 # `use-claude: "true"`, sign in as clean-eval-retro.yml does.
+# Run it once by hand (Actions tab, "Run workflow") to publish the first heat map: a PR review needs it. Opening the PR
+# needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 name: clean-eval risk heat map
 on:
   schedule:
