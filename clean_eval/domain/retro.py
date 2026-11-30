@@ -98,13 +98,30 @@ class DefectLink(BaseModel):
     overlap_files: list[str]
 
 
+class CommentKind(StrEnum):
+    """Where a comment on a PR was made."""
+
+    REVIEW = "review"  # a review's summary
+    INLINE = "inline"  # an inline review comment, on a line of the diff
+    CONVERSATION = "conversation"  # a comment on the PR's conversation
+
+
 class HostComment(BaseModel):
     """A review, comment or inline review comment on a PR: its author, whether that is an app (an account no user can
-    register, so no commenter can pass as one), and its text."""
+    register, so no commenter can pass as one), and its text; and where it sits in the conversation, when the code host
+    says: its id (unique within the PR), its kind, the id of the comment it replies to, the file and line of the diff it
+    is on, a link to it, and the id of the review it belongs to."""
 
     author: Optional[str] = None
     by_app: bool = False
     body: str = ""
+    id: Optional[str] = None
+    kind: Optional[CommentKind] = None
+    in_reply_to: Optional[str] = None
+    path: Optional[str] = None
+    line: Optional[Count] = None
+    url: Optional[str] = None
+    review: Optional[str] = None
 
 
 class ReviewThreads(BaseModel):

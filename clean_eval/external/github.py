@@ -16,7 +16,10 @@ from clean_eval.domain.errors import (
     RemoteError,
     RemoteFailure,
 )
-from clean_eval.domain.retro import ReviewThreads
+from clean_eval.domain.retro import (
+    CommentKind,
+    ReviewThreads,
+)
 from clean_eval.domain.review import (
     HostReview,
     InlineComment,
@@ -30,7 +33,7 @@ from clean_eval.use_cases.interfaces import CodeHost
 NOT_FOUND = re.compile(r"Could not resolve to a PullRequest|HTTP 404|Not Found", re.I)
 FORBIDDEN = re.compile(r"HTTP 403|Resource not accessible by integration", re.I)
 PR_FIELDS = "number,title,body,author,url,baseRefName,headRefName,baseRefOid,headRefOid,isCrossRepository"
-THREAD_FIELDS = "reviews,comments,labels,additions,deletions,url"
+THREAD_FIELDS = "labels,additions,deletions,url"
 MERGE_SUBJECT = re.compile(r"Merge pull request #(\d+)")  # the subject of a merge commit GitHub writes
 SQUASH_SUBJECT = re.compile(r"\(#(\d+)\)")  # a squash commit's subject ends with "(#123)": the last one is the PR's
 
@@ -119,6 +122,22 @@ def is_app(
     return name is not None and name.endswith("[bot]")
 
 
+def comment_id(
+    kind: CommentKind,
+    value: object,
+) -> Optional[str]:
+    """A comment's id within its PR: GitHub numbers reviews, inline comments and conversation comments separately, so
+    the kind is part of it (`inline-12`)."""
+    return "%s-%d" % (kind, value) if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def whole_number(
+    value: object,
+) -> Optional[int]:
+    """`value` when gh printed a positive whole number there, else None."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
 def pull_request_fields(
     shown: object,
     number: int,
@@ -141,34 +160,56 @@ def pull_request_fields(
     }
 
 
+def host_comment(
+    shown: object,
+    kind: CommentKind,
+) -> dict[str, object]:
+    """A HostComment's fields, from one review, conversation comment or inline comment (of `kind`) as the REST API
+    lists it. An app is a `[bot]` login or an account of type Bot. An inline comment's line is the one it is on in the
+    diff, or the one it was on when the diff has moved on (outdated)."""
+    entry = shown if isinstance(shown, dict) else {}
+    user = entry.get("user")
+    name = login(user)
+    inline = kind == CommentKind.INLINE
+    return {
+        "author": name,
+        "by_app": is_app(name) or (isinstance(user, dict) and user.get("type") == "Bot"),
+        "body": entry.get("body") or "",
+        "id": comment_id(kind, entry.get("id")),
+        "kind": kind,
+        "in_reply_to": comment_id(CommentKind.INLINE, entry.get("in_reply_to_id")) if inline else None,
+        "path": entry.get("path") if inline and isinstance(entry.get("path"), str) else None,
+        "line": whole_number(entry.get("line")) or whole_number(entry.get("original_line")) if inline else None,
+        "url": entry.get("html_url") if isinstance(entry.get("html_url"), str) else None,
+        "review": comment_id(CommentKind.REVIEW, entry.get("pull_request_review_id")) if inline else None,
+    }
+
+
 def thread_comments(
-    view: dict[str, object],
+    reviews: object,
+    conversation: object,
     inline: object,
 ) -> list[dict[str, object]]:
-    """HostComments' fields of a PR's reviews and comments (in `view`, as `gh pr view` prints them, by `author`), then
-    of its inline review comments (`inline`, as the REST API lists them, by `user`), in that order."""
-    entries = [(entry, "author") for key in ("reviews", "comments") for entry in listed(view.get(key))]
-    entries += [(entry, "user") for entry in listed(inline)]
-    comments = []
-    for entry, account in entries:
-        shown = entry if isinstance(entry, dict) else {}
-        name = login(shown.get(account))
-        comments.append({"author": name, "by_app": is_app(name), "body": shown.get("body") or ""})
-    return comments
+    """HostComments' fields of a PR's reviews, its conversation comments and its inline review comments, as the REST
+    API lists them, in that order."""
+    listings = ((reviews, CommentKind.REVIEW), (conversation, CommentKind.CONVERSATION), (inline, CommentKind.INLINE))
+    return [host_comment(entry, kind) for listing, kind in listings for entry in listed(listing)]
 
 
 def review_threads_of(
     view: dict[str, object],
+    reviews: object,
+    conversation: object,
     inline: object,
 ) -> dict[str, object]:
-    """ReviewThreads' fields, from a PR's `view` and `inline` comments as gh prints them (see thread_comments): its
-    size is the lines it adds and removes."""
+    """ReviewThreads' fields, from a PR's `view` (as `gh pr view` prints it) and its `reviews`, `conversation` comments
+    and `inline` comments (see thread_comments): its size is the lines it adds and removes."""
     labels = [label.get("name") for label in listed(view.get("labels")) if isinstance(label, dict)]
     return {
         "url": view.get("url"),
         "labels": [name for name in labels if isinstance(name, str)],
         "size": count_of(view.get("additions")) + count_of(view.get("deletions")),
-        "comments": thread_comments(view, inline),
+        "comments": thread_comments(reviews, conversation, inline),
     }
 
 
@@ -269,9 +310,11 @@ class GitHubGateway(CodeHost):
             raise RemoteError(
                 "gh pr view %s returned no pull request object" % number,
             )
+        reviews = gh_json("api", "--paginate", reviews_path(number))
+        conversation = gh_json("api", "--paginate", "repos/{owner}/{repo}/issues/%s/comments" % number)
         inline = gh_json("api", "--paginate", "repos/{owner}/{repo}/pulls/%s/comments" % number)
         try:
-            return ReviewThreads.model_validate(review_threads_of(view, inline))
+            return ReviewThreads.model_validate(review_threads_of(view, reviews, conversation, inline))
         except ValidationError as e:
             raise RemoteError.from_validation(e, "gh pr view %s returned unexpected review threads" % number)
 
