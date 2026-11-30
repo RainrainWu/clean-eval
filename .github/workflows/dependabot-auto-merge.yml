@@ -1,0 +1,26 @@
+# Merge Dependabot's patch and minor updates once the required checks pass: this turns on GitHub's auto-merge for the
+# PR, which merges it only when branch protection is satisfied (pytest and lint). A major update, or a group holding
+# one, stays open for a person. Needs "Allow auto-merge" in the repository's settings, and a branch protection rule on
+# main requiring the checks.
+name: dependabot auto-merge
+on:
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge --auto --squash "$PR_URL"
