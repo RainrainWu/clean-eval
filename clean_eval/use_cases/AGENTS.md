@@ -33,7 +33,7 @@ reaches this layer as domain models.
 
 **When a use case needs something new from the outside world**
 1. Declare it as an abstract method in `interfaces.py`, with its contract as the docstring, in the domain's terms: a
-   neutral model in, a neutral model out (a `ReviewPost` with `request_changes`, never GitHub's `event`).
+   neutral model in, a neutral model out (a `ReviewPost` with its `comments`, never GitHub's `event` or JSON).
 2. Implement it in the gateway or presenter. Implementations expose nothing beyond their interface, and the
    architecture tests reject extra public methods.
 3. Let the tests stand in for it. A new interface gets a mock fixture in `tests/use_cases/conftest.py`. A new method

@@ -70,4 +70,4 @@ class RemoteError(HeatmapError):
 
 
 class RunFailed(HeatmapError):
-    """A CI run that must fail: a bad input, a checkout it can't run on, or a review its fail-on setting fails on."""
+    """A CI run that must fail: a bad input, a checkout it can't run on, or a review that can't be run."""

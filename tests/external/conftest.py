@@ -488,24 +488,12 @@ def inline_comment_pages():
 
 
 @pytest.fixture
-def review_pages():
-    """A PR's reviews as `gh api --paginate` prints them: two pages, one JSON document each, holding review 10 (a change
-    request by github-actions[bot]), an entry not readable as a review (never one of ours to dismiss) and review 11 (a
-    comment with no user and no body)."""
-    return (
-        '[{"id": 10, "state": "CHANGES_REQUESTED", "user": {"login": "github-actions[bot]"}, "body": "m"}]'
-        '[{"id": "x"}, {"id": 11, "state": "COMMENTED", "user": null, "body": null}]'
-    )
-
-
-@pytest.fixture
 def review_with_comments():
-    """A review the GitHub gateway posts (a ReviewPost): a change request on commit "c" * 40, with one inline comment,
-    a CA-01 blocker on line 2 of a.py."""
+    """A review the GitHub gateway posts (a ReviewPost): on commit "c" * 40, with one inline comment, a CA-01 blocker
+    on line 2 of a.py."""
     return ReviewPost(
         commit="c" * 40,
         body="b",
-        request_changes=True,
         comments=[
             InlineComment(
                 path="a.py",
@@ -889,49 +877,17 @@ def prepared_diff():
 
 
 @pytest.fixture
-def reviews_once_posted():
-    """The reviews on the PR (HostReviews, as the code host lists them) once github-actions[bot] has posted review 50:
-    its earlier change request (10) is stale, but not a human's (11), its comment (12) or the new review itself."""
-    marker = "<!-- clean-eval:pr-review tier=High -->"
-    return [
-        HostReview(
-            id=10,
-            author="github-actions[bot]",
-            requests_changes=True,
-            body=marker,
-        ),
-        HostReview(
-            id=11,
-            author="human",
-            requests_changes=True,
-            body=marker,
-        ),
-        HostReview(
-            id=12,
-            author="github-actions[bot]",
-            body=marker,
-        ),
-        HostReview(
-            id=50,
-            author="github-actions[bot]",
-            requests_changes=True,
-            body=marker,
-        ),
-    ]
-
-
-@pytest.fixture
 def posted_after_a_refusal():
     """What posting a review did (a ReviewPosting) when the code host refused its inline comments and then took it
     without them, as github-actions[bot]'s review 50."""
     return ReviewPosting(
         attempts=[
             PostAttempt(
-                tried="event=REQUEST_CHANGES, inline comments=1",
+                tried="event=COMMENT, inline comments=1",
                 error="gh api -X failed: HTTP 422: line must be part of the diff",
             ),
             PostAttempt(
-                tried="event=REQUEST_CHANGES, inline comments=0",
+                tried="event=COMMENT, inline comments=0",
             ),
         ],
         review=HostReview(

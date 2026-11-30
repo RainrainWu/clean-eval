@@ -88,9 +88,9 @@ table of what no rule covers, and your notes.
 
 For a PR, post it on the PR as **one** review, with each finding on a diff line attached inline:
 `gh api -X POST repos/{owner}/{repo}/pulls/<n>/reviews --input <json>` with
-`{"commit_id": "<head>", "event": "COMMENT|REQUEST_CHANGES", "body": "<the comment>", "comments": [{"path", "line", "side": "RIGHT", "body"}]}`.
-Use `REQUEST_CHANGES` only for blockers; if GitHub rejects it (e.g. your own PR), use `COMMENT`; if an inline line isn't
-in the diff (HTTP 422), drop that comment (the body lists the finding already). Write the inline comments and the marker
+`{"commit_id": "<head>", "event": "COMMENT", "body": "<the comment>", "comments": [{"path", "line", "side": "RIGHT", "body"}]}`.
+Always post it as a `COMMENT`, whatever the verdict: the review is advice and must never block a merge. If an inline
+line isn't in the diff (HTTP 422), drop that comment (the body lists the finding already). Write the inline comments and the marker
 that ends the body as `references/comment.md` says. Show the comment in the chat too. A branch or local diff has no PR:
 show it in the chat only.
 

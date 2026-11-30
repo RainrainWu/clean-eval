@@ -309,8 +309,7 @@ class TestPolicyAt:
 
 
 class TestRunReviewAction:
-    """The review's CI run refuses to run without a PR number before it touches the code host or the agent. (The
-    settings refuse an unknown fail-on: tests/test_settings.py.)"""
+    """The review's CI run refuses to run without a PR number before it touches the code host or the agent."""
 
     def test_a_run_without_a_pr_number_is_refused_first(
         self,

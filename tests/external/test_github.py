@@ -111,8 +111,8 @@ class TestReviewThreads:
 
 class TestPostReview:
     """A review is posted as JSON on gh's stdin, its comments on the diff's right side and its defaults left out; the
-    review posted is read back, and a reply that can't be read is still a posted review. When GitHub refuses it, it is
-    tried again without the inline comments, then as a comment: each attempt is reported."""
+    review posted is read back, and a reply that can't be read is still a posted review. It is always a comment, whatever
+    the verdict; when GitHub refuses it, it is tried again without the inline comments: each attempt is reported."""
 
     @pytest.mark.parametrize("gh", [[{"out": {"id": 50, "user": {"login": "github-actions[bot]"}}}]], indirect=True)
     def test_the_review_goes_to_the_pr_as_json_on_stdin(
@@ -122,7 +122,7 @@ class TestPostReview:
     ):
         assert GitHubGateway().post_review(1, review_with_comments) == ReviewPosting.model_validate(
             {
-                "attempts": [{"tried": "event=REQUEST_CHANGES, inline comments=1"}],
+                "attempts": [{"tried": "event=COMMENT, inline comments=1"}],
                 "review": {"id": 50, "author": "github-actions[bot]"},
             }
         )
@@ -138,7 +138,7 @@ class TestPostReview:
         assert json.loads(gh.call_args.kwargs["input"]) == {
             "commit_id": review_with_comments.commit,
             "body": "b",
-            "event": "REQUEST_CHANGES",
+            "event": "COMMENT",
             "comments": [{"path": "a.py", "line": 2, "side": "RIGHT", "body": "[CA-01][blocker] s"}],
         }
 
@@ -172,8 +172,8 @@ class TestPostReview:
     ):
         posting = GitHubGateway().post_review(1, review_with_comments)
         assert [attempt.tried for attempt in posting.attempts] == [
-            "event=REQUEST_CHANGES, inline comments=1",
-            "event=REQUEST_CHANGES, inline comments=0",
+            "event=COMMENT, inline comments=1",
+            "event=COMMENT, inline comments=0",
         ]
         assert posting.attempts[0].error is not None
         assert "HTTP 422" in posting.attempts[0].error
@@ -183,11 +183,11 @@ class TestPostReview:
         )
         sent = [json.loads(made.kwargs["input"]) for made in gh.call_args_list]
         assert [("comments" in post, post["event"]) for post in sent] == [
-            (True, "REQUEST_CHANGES"),
-            (False, "REQUEST_CHANGES"),
+            (True, "COMMENT"),
+            (False, "COMMENT"),
         ]
 
-    @pytest.mark.parametrize("gh", [[{"exit": 1, "err": "HTTP 422: no"}] * 4], indirect=True)
+    @pytest.mark.parametrize("gh", [[{"exit": 1, "err": "HTTP 422: no"}] * 2], indirect=True)
     def test_a_review_refused_every_time_is_not_posted(
         self,
         gh,
@@ -196,12 +196,10 @@ class TestPostReview:
         posting = GitHubGateway().post_review(1, review_with_comments)
         assert posting.review is None
         assert [attempt.tried for attempt in posting.attempts] == [
-            "event=REQUEST_CHANGES, inline comments=1",
-            "event=REQUEST_CHANGES, inline comments=0",
             "event=COMMENT, inline comments=1",
             "event=COMMENT, inline comments=0",
         ]
-        assert gh.call_count == 4
+        assert gh.call_count == 2
 
     @pytest.mark.parametrize(
         "gh", [[{"exit": 1, "err": "HTTP 403: Resource not accessible by integration"}]], indirect=True
@@ -216,45 +214,6 @@ class TestPostReview:
         assert len(posting.attempts) == 1  # a comment without inline comments has nothing less to try
         assert posting.attempts[0].error is not None
         assert posting.attempts[0].error.endswith("(the token needs pull-requests: write)")
-
-
-class TestReviews:
-    """A PR's reviews, read from every page into HostReviews, and the dismissal of one."""
-
-    @pytest.mark.parametrize("gh", [[{"out": lf("review_pages")}]], indirect=True)
-    def test_every_readable_review_is_listed(
-        self,
-        gh,
-    ):
-        assert GitHubGateway().reviews(1) == [
-            HostReview(
-                id=10,
-                author="github-actions[bot]",
-                requests_changes=True,
-                body="m",
-            ),
-            HostReview(
-                id=11,
-            ),
-        ]
-        assert gh.call_args.args[0] == ["gh", "api", "--paginate", "repos/{owner}/{repo}/pulls/1/reviews"]
-
-    def test_a_review_is_dismissed_with_a_message(
-        self,
-        gh,
-    ):
-        GitHubGateway().dismiss_review(1, 10, "Superseded")
-        assert gh.call_args.args[0] == [
-            "gh",
-            "api",
-            "-X",
-            "PUT",
-            "repos/{owner}/{repo}/pulls/1/reviews/10/dismissals",
-            "-f",
-            "message=Superseded",
-            "-f",
-            "event=DISMISS",
-        ]
 
 
 class TestMergedPr:

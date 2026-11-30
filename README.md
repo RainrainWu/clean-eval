@@ -56,6 +56,8 @@ job it serves (for example `subject_prefix` `repo:OWNER/REPO:pull_request` for r
 
 Notes:
 - `pr-review` needs a published heat map at the PR's base: run `risk-heat-map` on the default branch first.
+- The review is advice: it is always posted as a comment, so it never blocks a merge, and its step never fails on what
+  it found. Gate merges on your own checks.
 - Trigger reviews on `pull_request`, never `pull_request_target`, and skip fork PRs (they get no secrets or OIDC token).
 - On a large code base, `include` (globs, one per line) makes `risk-heat-map` rate only those paths; put the same
   `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.

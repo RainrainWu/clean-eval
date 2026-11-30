@@ -90,7 +90,7 @@ class Action:
         **inputs,
     ):
         """Run an action's command in `checkout` (by default the workspace) with `inputs` as the action's inputs
-        (`fail_on="blocker"` sets CE_FAIL_ON), as its action.yml's step runs it: its `run:` line, by bash, with
+        (`use_claude="true"` sets CE_USE_CLAUDE), as its action.yml's step runs it: its `run:` line, by bash, with
         clean-eval's Python and the action's folder; return the finished process. The action is the `skill` input's
         own (whose run line names the skill), or the root one, given `skill` as CE_SKILL, when `root` is set or the
         skill has no action of its own."""

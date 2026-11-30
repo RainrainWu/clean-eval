@@ -17,7 +17,6 @@ Not settings, on purpose:
 - the guard's two roots, which the Claude Code gateway sets for its own hook."""
 
 import datetime as dt
-from enum import StrEnum
 from typing import (
     Optional,
 )
@@ -41,14 +40,6 @@ CLAUDE_CODE_VERSION = "2.1.328"  # the Claude Code the action installs (action.y
 MAX_TURNS = 60
 LOOKBACK_DAYS = 90  # how far back a retro reads when no first day is given
 DIAGRAM_PATH = "docs/risk-heatmap.svg"  # where the README's heat-map diagram goes, relative to the repository
-
-
-class FailOn(StrEnum):
-    """What fails a PR review's run: nothing, a request_changes verdict, or a blocker finding."""
-
-    NEVER = "never"
-    REQUEST_CHANGES = "request_changes"
-    BLOCKER = "blocker"
 
 
 # A group of settings: read-only, each field named by the variable it is read from.
@@ -90,7 +81,7 @@ class RunSettings(BaseModel):
 
 
 class ReviewSettings(BaseModel):
-    """A PR review's inputs: the PR, whether to post the review, and what fails the run."""
+    """A PR review's inputs: the PR, and whether to post the review."""
 
     model_config = GROUP
 
@@ -103,11 +94,6 @@ class ReviewSettings(BaseModel):
         True,
         alias="CE_POST",
         description="pr-review: post the review",
-    )
-    fail_on: FailOn = Field(
-        FailOn.NEVER,
-        alias="CE_FAIL_ON",
-        description="pr-review: fail the run on a request_changes verdict, or on a blocker finding",
     )
 
 

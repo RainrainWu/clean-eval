@@ -21,7 +21,6 @@ from clean_eval.domain.rating import (
 from clean_eval.domain.review import (
     AgentReview,
     Finding,
-    HostReview,
     InlineComment,
     Review,
     ReviewComment,
@@ -32,7 +31,6 @@ from clean_eval.domain.review import (
     RuleViolation,
     Secrets,
     StepOutputs,
-    Verdict,
 )
 from clean_eval.use_cases.rules.analysis import (
     ignored,
@@ -401,8 +399,8 @@ def compose_review(
     review: Review,
     comment: str,
     on_diff: Optional[dict[str, set[int]]] = None,
-) -> tuple[str, bool, list[InlineComment]]:
-    """(body, whether it requests changes, inline comments) of the review to post: the body is the review's `comment`
+) -> tuple[str, list[InlineComment]]:
+    """(body, inline comments) of the review to post: the body is the review's `comment`
     (which lists every finding) and ends with the clean-eval marker. Only findings on lines in the diff (`on_diff`:
     {path: lines}, None when unknown) are attached inline too, since a code host takes inline comments only there."""
     comments = [
@@ -414,19 +412,4 @@ def compose_review(
         for f in review.findings
         if f.file and f.line and (on_diff is None or f.line in on_diff.get(f.file, ()))
     ]
-    return "%s\n\n%s" % (comment.strip(), marker(review)), review.verdict == Verdict.REQUEST_CHANGES, comments
-
-
-def stale_reviews(
-    reviews: list[HostReview],
-    me: Optional[str],
-    my_id: Optional[int],
-) -> list[int]:
-    """IDs of this reviewer's earlier clean-eval reviews requesting changes (HostReviews), which `my_id` supersedes."""
-    if not me:
-        return []
-    return [
-        r.id
-        for r in reviews
-        if r.id is not None and r.id != my_id and r.requests_changes and r.author == me and MARKER_RE.search(r.body)
-    ]
+    return "%s\n\n%s" % (comment.strip(), marker(review)), comments

@@ -36,13 +36,9 @@ class TestInputsAndCheckout:
                 {"skill": "retro", "since": "yesterday"},
                 "invalid settings: retro.CE_SINCE: Input should be a valid date",
             ),
-            (
-                {"skill": "pr-review", "pr": "7", "fail_on": "sometimes"},
-                "invalid settings: review.CE_FAIL_ON: Input should be",
-            ),
         ],
         indirect=["action_run"],
-        ids=["skill", "pr", "since", "fail-on"],
+        ids=["skill", "pr", "since"],
     )
     def test_a_bad_input_is_refused_before_anything_runs(
         self,
@@ -234,18 +230,18 @@ class TestRiskHeatMapWithClaude:
 @pytest.mark.parametrize("pull_request", [lf("discounts_pull_request")], indirect=True)
 @pytest.mark.parametrize("gh_replies", [lf("posting_replies")], indirect=True)
 @pytest.mark.parametrize("claude_plan", [lf("review_plan")], indirect=True)
-@pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "7", "fail_on": "blocker"}], indirect=True)
+@pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "7"}], indirect=True)
 class TestPrReviewEndToEnd:
     """pr-review of PR #7, whose review the action floors to a blocker: the agent reviews it sandboxed, from a context
-    precomputed at the base, and the action validates the review, derives the verdict, posts it and fails the run."""
+    precomputed at the base, and the action validates the review, derives the verdict and posts it as a comment; the run
+    succeeds, since the review is advice."""
 
-    def test_the_run_fails_on_the_blocker_with_the_verdict_it_derives(
+    def test_the_run_succeeds_and_outputs_the_verdict_it_derives(
         self,
         action_run,
         action,
     ):
-        assert action_run.returncode == 1  # CA-01 floored to blocker → fail-on=blocker
-        assert "1 blocker finding" in action_run.stderr
+        assert action_run.returncode == 0, action_run.stderr  # a blocker is advice: it never fails the run
         outputs = action.outputs()
         risk = json.loads((action.out / "context" / "risk.json").read_text())
         assert (outputs["verdict"], outputs["blockers"], outputs["max-tier"]) == (
@@ -340,7 +336,7 @@ class TestPrReviewEndToEnd:
         # one review, the derived verdict, our marker only, the secret redacted
         risk = json.loads((action.out / "context" / "risk.json").read_text())
         post = [json.loads(call["stdin"]) for call in fake_bin.gh_calls() if "POST" in call["args"]][0]
-        assert post["event"] == "REQUEST_CHANGES"
+        assert post["event"] == "COMMENT"  # whatever the verdict: the review never blocks a merge
         # the comment's layout, rendered from the findings the action trusts, whatever the agent wrote
         assert post["body"].startswith("## clean-eval review: Request changes\n")
         rows = post["body"].splitlines()
@@ -360,26 +356,18 @@ class TestPrReviewEndToEnd:
 
 
 class TestPrReview:
-    """pr-review of PR #7: an invalid review is never posted."""
+    """pr-review of PR #7: an invalid review is never posted, and only warned about, since the review is advice."""
 
     @pytest.mark.parametrize("claude_plan", [lf("invalid_review_plan")], indirect=True)
-    @pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "7", "fail_on": "never"}], indirect=True)
+    @pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "7"}], indirect=True)
     def test_an_invalid_review_is_not_posted(
         self,
         action_run,
         fake_bin,
     ):
         assert action_run.returncode == 0
+        assert "invalid agent output, so nothing is posted" in action_run.stderr
         assert not any("POST" in call["args"] for call in fake_bin.gh_calls())
-
-    @pytest.mark.parametrize("claude_plan", [lf("invalid_review_plan")], indirect=True)
-    @pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "7", "fail_on": "blocker"}], indirect=True)
-    def test_an_invalid_review_fails_closed_when_findings_can_fail_the_run(
-        self,
-        action_run,
-    ):
-        assert action_run.returncode == 1
-        assert "failing closed" in action_run.stderr
 
 
 @pytest.mark.parametrize("claude_plan", [lf("no_findings_plan")], indirect=True)

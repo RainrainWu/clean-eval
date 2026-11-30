@@ -26,7 +26,6 @@ from clean_eval.domain.review import (
     AgentRun,
     AgentTask,
     FileDiff,
-    HostReview,
     PullRequest,
     ReviewComment,
     ReviewPost,
@@ -212,25 +211,9 @@ class CodeHost(ABC):
         number: int,
         post: ReviewPost,
     ) -> ReviewPosting:
-        """Post `post` as one review of PR `number`, as much of it as the host takes: when the host refuses its inline
-        comments or its request for changes, again without them. Each attempt, and the review as posted (None when the
-        host refused them all)."""
-
-    @abstractmethod
-    def reviews(
-        self,
-        number: int,
-    ) -> list[HostReview]:
-        """Every review of the PR."""
-
-    @abstractmethod
-    def dismiss_review(
-        self,
-        number: int,
-        review_id: int,
-        message: str,
-    ) -> None:
-        """Dismiss one review."""
+        """Post `post` as one review of PR `number`, a comment, as much of it as the host takes: when the host refuses
+        its inline comments, again without them. Each attempt, and the review as posted (None when the host refused
+        them all)."""
 
     @abstractmethod
     def merged_pr(

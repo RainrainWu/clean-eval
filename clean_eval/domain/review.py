@@ -357,21 +357,19 @@ class InlineComment(BaseModel):
 
 
 class ReviewPost(BaseModel):
-    """A review to post on commit `commit`: its body, whether it requests changes (else it comments: the action never
-    approves a PR), and its inline comments."""
+    """A review to post on commit `commit`: its body and its inline comments. It is always a comment: the review is
+    advice, so it never approves a PR or requests changes, which could block a merge."""
 
     commit: Sha
     body: str
-    request_changes: bool = False
     comments: list[InlineComment] = []
 
 
 class HostReview(BaseModel):
-    """A review as the code host lists it: its id, its author, whether it requests changes, and its body."""
+    """A review as the code host shows it once posted: its id, its author and its body."""
 
     id: Optional[int] = None
     author: Optional[str] = None
-    requests_changes: bool = False
     body: str = ""
 
 

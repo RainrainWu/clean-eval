@@ -32,7 +32,7 @@ class TestFromTheEnvironment:
         settings,
     ):
         assert (settings.run.workspace, settings.run.out) == ("/runner/work/repo", "/runner/temp/clean-eval")
-        assert (settings.review.pr, settings.review.post, settings.review.fail_on) == (7, False, "blocker")
+        assert (settings.review.pr, settings.review.post) == (7, False)
         assert (settings.retro.since, settings.retro.until) == (dt.date(2026, 1, 1), dt.date(2026, 2, 1))
         assert (settings.agent.model, settings.agent.max_turns) == ("claude-opus-5-5", 9)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/runner/outputs", "/runner/summary.md")
@@ -48,25 +48,21 @@ class TestFromTheEnvironment:
             None,
             True,
         )
-        assert (
-            settings.review.fail_on,
-            settings.retro.since,
-            settings.heatmap.use_claude,
-        ) == ("never", None, False)
+        assert (settings.retro.since, settings.heatmap.use_claude) == (None, False)
         assert (settings.agent.claude_code_version, settings.agent.max_turns) == (CLAUDE_CODE_VERSION, 60)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/dev/null", "/dev/null")
         assert not settings.github.in_actions
 
     @pytest.mark.parametrize(  # what action.yml passes for inputs nobody gave: empty variables
         "environ",
-        [{name: "" for name in ("CE_PR", "CE_POST", "CE_FAIL_ON", "CE_SINCE", "CE_MODEL", "CE_MAX_TURNS")}],
+        [{name: "" for name in ("CE_PR", "CE_POST", "CE_SINCE", "CE_MODEL", "CE_MAX_TURNS")}],
         indirect=True,
     )
     def test_an_empty_variable_counts_as_unset(
         self,
         settings,
     ):
-        assert (settings.review.pr, settings.review.post, settings.review.fail_on) == (None, True, "never")
+        assert (settings.review.pr, settings.review.post) == (None, True)
         assert (settings.retro.since, settings.agent.model, settings.agent.max_turns) == (None, None, 60)
 
     @pytest.mark.parametrize(
@@ -128,7 +124,7 @@ class TestFromTheEnvironment:
             "credentials",
             "federation",
         ]
-        assert groups["review"] == {"CE_PR", "CE_POST", "CE_FAIL_ON"}
+        assert groups["review"] == {"CE_PR", "CE_POST"}
         assert groups["federation"] >= {"ANTHROPIC_FEDERATION_RULE_ID", "ACTIONS_ID_TOKEN_REQUEST_URL"}
 
 
@@ -140,7 +136,6 @@ class TestRefusals:
         ("environ", "location"),
         [
             ({"CE_PR": "1; rm -rf /"}, "review.CE_PR"),
-            ({"CE_FAIL_ON": "sometimes"}, "review.CE_FAIL_ON"),
             ({"CE_SINCE": "yesterday"}, "retro.CE_SINCE"),
             ({"CE_POST": "maybe"}, "review.CE_POST"),
             ({"CE_MAX_TURNS": "0"}, "agent.CE_MAX_TURNS"),
@@ -148,7 +143,6 @@ class TestRefusals:
         indirect=["environ"],
         ids=[
             "a PR that is no number",
-            "an unknown fail-on",
             "a date that is none",
             "a yes or no that is neither",
             "no turns",
@@ -191,10 +185,10 @@ class TestNothingFromFiles:
         Path(
             tmp_path,
             ".env",
-        ).write_text("CE_FAIL_ON=blocker\nANTHROPIC_API_KEY=sk-ant-planted\n")
+        ).write_text("CE_POST=false\nANTHROPIC_API_KEY=sk-ant-planted\n")
         monkeypatch.chdir(tmp_path)
         settings = Settings()
-        assert (settings.review.fail_on, settings.credentials.api_key) == ("never", None)
+        assert (settings.review.post, settings.credentials.api_key) == (True, None)
 
 
 class TestSecrets:
@@ -273,7 +267,7 @@ class TestTheActionsInputs:
         ("action_yml", "own"),
         [
             ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT"}),
-            ("pr-review", {"CE_PR", "CE_POST", "CE_FAIL_ON", "CE_README"}),
+            ("pr-review", {"CE_PR", "CE_POST", "CE_README"}),
             ("retro", {"CE_SINCE", "CE_UNTIL"}),
         ],
         indirect=["action_yml"],

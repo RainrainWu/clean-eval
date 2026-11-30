@@ -296,24 +296,8 @@ class TestFinalizeReview:
 
 
 class TestComposeReview:
-    """The review to post: it requests changes only on that verdict; its body is the review's comment (which lists every
-    finding), ending with the clean-eval marker; a finding on a line of the diff is attached inline too."""
-
-    @pytest.mark.parametrize(
-        ("finding", "request_changes"),
-        [({"rule": "CA-01", "severity": "blocker"}, True), ({}, False)],
-        indirect=["finding"],
-        ids=["a blocker", "a major finding"],
-    )
-    def test_it_requests_changes_on_that_verdict_only(
-        self,
-        agent_review,
-        risk_report,
-        review_rules,
-        request_changes,
-    ):
-        review = finalize_review(agent_review, risk_report, parse_rules(review_rules), Secrets())
-        assert compose_review(review, "## Review\n")[1] is request_changes
+    """The review to post: its body is the review's comment (which lists every finding), ending with the clean-eval
+    marker; a finding on a line of the diff is attached inline too."""
 
     @pytest.mark.parametrize(
         ("on_diff", "inline"),
@@ -329,7 +313,7 @@ class TestComposeReview:
         inline,
     ):
         review = finalize_review(agent_review, risk_report, parse_rules(review_rules), Secrets())
-        body, _, comments = compose_review(review, "## Review\n", on_diff)
+        body, comments = compose_review(review, "## Review\n", on_diff)
         assert [comment.line for comment in comments] == inline
         assert body.startswith("## Review\n\n")
         assert MARKER_RE.search(body.rstrip().rsplit("\n", 1)[-1])  # the marker ends the body
