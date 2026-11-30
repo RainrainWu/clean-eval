@@ -272,7 +272,7 @@ class Policy(BaseModel):
     split_min_loc: AtLeastOne = 200
     split_max_files: AtLeastOne = 25
     include: tuple[str, ...] = ()
-    exclude: tuple[str, ...] = ()  # globs of source paths that are not rated (vendored or generated code)
+    exclude: tuple[str, ...] = ()
     # Paths a change may touch without carrying risk of its own: documentation and images. Not every Markdown file:
     # agent instructions (SKILL.md, CLAUDE.md, AGENTS.md) and review rules steer behaviour, so they stay risky.
     ignore_paths: tuple[str, ...] = (
