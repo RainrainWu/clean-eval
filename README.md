@@ -74,6 +74,8 @@ Tile area is module size (lines of code, tests excluded); colour is the overall 
 
 ## Architecture
 
+![Architecture of clean-eval](docs/architecture.svg)
+
 The skills hold only instructions; the logic is the `clean_eval/` package, in four layers whose dependencies point inward
 (`domain` ← `use_cases` ← `adaptor` ← `external`). In CI the agent only proposes; deterministic code prepares its
 context, validates its output and posts the review. See [`AGENTS.md`](AGENTS.md) for the rules of each layer.
