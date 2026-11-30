@@ -93,9 +93,9 @@ def excluded(
     path: str,
     policy: Policy,
 ) -> bool:
-    """Source the policy leaves out of the ratings: what its `scope` doesn't name (when it has any), and what its
+    """Source the policy leaves out of the ratings: what its `include` doesn't name (when it has any), and what its
     `exclude` names (vendored or generated code)."""
-    if policy.scope and not any(fnmatch.fnmatch(path, g) for g in policy.scope):
+    if policy.include and not any(fnmatch.fnmatch(path, g) for g in policy.include):
         return True
     return any(fnmatch.fnmatch(path, g) for g in policy.exclude)
 
@@ -221,7 +221,7 @@ def dependents(
     outside: Optional[dict[str, str]] = None,
 ) -> tuple[defaultdict[str, set[str]], defaultdict[str, set[str]]]:
     """(fan_in, fan_out): for each module, the modules that depend on it and the modules it depends on.
-    `outside` ({file: name}) names the source files no module holds (out of the policy's scope): each still depends on
+    `outside` ({file: name}) names the source files no module holds (out of the policy's `include`): each still depends on
     the modules it imports, under its name, though no module's fan_out counts it."""
     outside = outside or {}
     fan_in, fan_out = defaultdict(set), defaultdict(set)

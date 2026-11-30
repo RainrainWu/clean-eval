@@ -15,6 +15,7 @@ from clean_eval.use_cases.heatmap import (
     GENERATED,
     agent_judgement,
     count_loc,
+    input_globs,
     rate,
     rate_revision,
     rate_working_tree,
@@ -155,10 +156,10 @@ class TestRate:
 
     @pytest.mark.parametrize(
         ("source_files", "graph", "policy"),
-        [(lf("api_and_core_sources"), lf("api_and_core_graph"), {"scope": ["src/core/*"]})],
+        [(lf("api_and_core_sources"), lf("api_and_core_graph"), {"include": ["src/core/*"]})],
         indirect=True,
     )
-    def test_only_scoped_code_is_rated_and_what_is_outside_still_depends_on_it(
+    def test_only_included_code_is_rated_and_what_is_outside_still_depends_on_it(
         self,
         source_files,
         graph,
@@ -176,10 +177,10 @@ class TestRate:
 
     @pytest.mark.parametrize(
         ("source_files", "graph", "policy"),
-        [(lf("api_and_core_sources"), lf("api_and_core_graph"), {"scope": ["nowhere/*"]})],
+        [(lf("api_and_core_sources"), lf("api_and_core_graph"), {"include": ["nowhere/*"]})],
         indirect=True,
     )
-    def test_a_scope_that_matches_nothing_is_named_in_the_error(
+    def test_an_include_that_matches_nothing_is_named_in_the_error(
         self,
         source_files,
         graph,
@@ -187,7 +188,7 @@ class TestRate:
         today,
         demo_snapshot,
     ):
-        with pytest.raises(NoPythonSource, match=r"within scope \(nowhere/\*\)"):
+        with pytest.raises(NoPythonSource, match=r"within include \(nowhere/\*\)"):
             rate(demo_snapshot, source_files, graph, policy, today)
 
     @pytest.mark.parametrize(
@@ -206,6 +207,22 @@ class TestRate:
     ):
         with pytest.raises(NoPythonSource):
             rate(demo_snapshot, source_files, graph, policy, today)
+
+
+class TestInputGlobs:
+    """An input's globs, one per line: blank lines and surrounding spaces left out."""
+
+    @pytest.mark.parametrize(
+        ("text", "globs"),
+        [("", ()), ("src/a/*", ("src/a/*",)), ("\n src/a/*\n\nlibs/*  \n", ("src/a/*", "libs/*"))],
+        ids=["empty", "one", "padded lines"],
+    )
+    def test_globs(
+        self,
+        text,
+        globs,
+    ):
+        assert input_globs(text) == globs
 
 
 class TestRateWorkingTree:

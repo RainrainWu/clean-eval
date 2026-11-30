@@ -106,8 +106,8 @@ class TestIgnoredAndExcludedPaths:
     ):
         assert not analysis.ignored(path, policy)  # they steer behaviour
 
-    @pytest.mark.parametrize("policy", [{"scope": ["src/*"], "exclude": ["src/gen/*"]}], indirect=True)
-    def test_the_policy_rates_only_what_it_scopes_less_what_it_excludes(
+    @pytest.mark.parametrize("policy", [{"include": ["src/*"], "exclude": ["src/gen/*"]}], indirect=True)
+    def test_the_policy_rates_only_what_it_includes_less_what_it_excludes(
         self,
         policy,
     ):

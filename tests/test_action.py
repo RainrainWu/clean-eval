@@ -110,6 +110,27 @@ class TestRiskHeatMap:
         assert fake_bin.claude_invocation() is None  # no agent unless use-claude
 
 
+@pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "include": "\n src/billing/*\n"}], indirect=True)
+@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+class TestRiskHeatMapInclude:
+    """risk-heat-map with include: only the paths its globs name (one per line) are rated, and the notes say so."""
+
+    def test_only_the_included_paths_are_rated(
+        self,
+        action_run,
+        action,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        result = json.loads(
+            Path(
+                action.outputs()["result"],
+            ).read_text()
+        )
+        assert result["loc_total"] == 10  # src/billing only, not src/users
+        assert any(note.startswith("Scope: only src/billing/* are rated") for note in result["notes"])
+        assert any("include from the action's input" in note for note in result["notes"])
+
+
 @pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "use_claude": "true"}], indirect=True)
 class TestRiskHeatMapWithClaude:
     """risk-heat-map with use-claude: the sandboxed agent levels the aspects; its levels are validated and its reasons

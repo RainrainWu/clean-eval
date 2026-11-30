@@ -185,7 +185,7 @@ def rated_sources(
     files: list[SourceFile],
     policy: Policy,
 ) -> list[SourceFile]:
-    """The files the ratings cover: source (not tests) that the policy scopes in and does not exclude."""
+    """The files the ratings cover: source (not tests) that the policy includes and does not exclude."""
     return [f for f in files if not f.is_test and not analysis.excluded(f.path, policy)]
 
 
@@ -193,7 +193,7 @@ def no_python_error(
     snapshot: Snapshot,
     policy: Policy,
 ) -> NoPythonSource:
-    scope = " within scope (%s)" % ", ".join(policy.scope) if policy.scope else ""
+    scope = " within include (%s)" % ", ".join(policy.include) if policy.include else ""
     return NoPythonSource(
         "no Python source files%s in %s at %s" % (scope, snapshot.repo, snapshot.ref),
     )
@@ -362,9 +362,9 @@ def rate(
         "Knowledge graph (%s): %d nodes, %d edges"
         % (graph.stats.get("source", "graph"), graph.stats.get("nodes", 0), graph.stats.get("edges", 0)),
     )
-    if policy.scope:
+    if policy.include:
         notes.insert(
-            1, "Scope: only %s are rated; code outside it still counts as a dependent" % ", ".join(policy.scope)
+            1, "Scope: only %s are rated; code outside it still counts as a dependent" % ", ".join(policy.include)
         )
     total_loc = sum(f.loc for f in src) or 1
     ratings = rate_modules(mods, files, graph, policy, coverage or {}, total_loc, signals_cache)
@@ -606,6 +606,13 @@ def publish_heatmap(
     )
 
 
+def input_globs(
+    text: str,
+) -> tuple[str, ...]:
+    """The globs of an input that lists one per line, blank lines left out."""
+    return tuple(line.strip() for line in text.splitlines() if line.strip())
+
+
 def run_heatmap_action(
     git: Git,
     fs: FileSystem,
@@ -624,6 +631,10 @@ def run_heatmap_action(
     the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap)."""
     log.step("Rate every module")
     policy, source = load_policy(fs, folders.workspace)
+    included = input_globs(settings.heatmap.include)
+    if included:
+        policy = policy.model_copy(update={"include": included})
+        source += "; include from the action's input"
     heatmap = rate_working_tree(git, fs, coverage, clock, policy)
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))
