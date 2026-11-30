@@ -93,7 +93,10 @@ def excluded(
     path: str,
     policy: Policy,
 ) -> bool:
-    """Source the policy leaves out of the ratings (vendored or generated code)."""
+    """Source the policy leaves out of the ratings: what its `scope` doesn't name (when it has any), and what its
+    `exclude` names (vendored or generated code)."""
+    if policy.scope and not any(fnmatch.fnmatch(path, g) for g in policy.scope):
+        return True
     return any(fnmatch.fnmatch(path, g) for g in policy.exclude)
 
 
@@ -215,15 +218,21 @@ def module_of(
 def dependents(
     graph: Graph,
     file_mod: dict[str, str],
+    outside: Optional[dict[str, str]] = None,
 ) -> tuple[defaultdict[str, set[str]], defaultdict[str, set[str]]]:
-    """(fan_in, fan_out): for each module, the modules that depend on it and the modules it depends on."""
+    """(fan_in, fan_out): for each module, the modules that depend on it and the modules it depends on.
+    `outside` ({file: name}) names the source files no module holds (out of the policy's scope): each still depends on
+    the modules it imports, under its name, though no module's fan_out counts it."""
+    outside = outside or {}
     fan_in, fan_out = defaultdict(set), defaultdict(set)
     for sf, targets in graph.links.items():
         for tf in targets:
             ms, mt = file_mod.get(sf), file_mod.get(tf)
             if ms and mt and ms != mt:
                 fan_out[ms].add(mt)
-                fan_in[mt].add(ms)
+            source = ms or outside.get(sf)
+            if source and mt and source != mt:
+                fan_in[mt].add(source)
     return fan_in, fan_out
 
 

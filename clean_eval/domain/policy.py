@@ -272,6 +272,7 @@ class Policy(BaseModel):
     max_modules: AtLeastOne = 60
     split_min_loc: AtLeastOne = 200
     split_max_files: AtLeastOne = 25
+    scope: tuple[str, ...] = ()  # globs of the only source paths rated (none: all of them), before `exclude` applies
     exclude: tuple[str, ...] = ()  # globs of source paths that are not rated (vendored or generated code)
     # Paths a change may touch without carrying risk of its own: documentation and images. Not every Markdown file:
     # agent instructions (SKILL.md, CLAUDE.md, AGENTS.md) and review rules steer behaviour, so they stay risky.
@@ -481,6 +482,7 @@ STRUCTURAL = frozenset(
         "max_modules",
         "split_min_loc",
         "split_max_files",
+        "scope",
         "exclude",
         "ignore_paths",
         "test_dirs",

@@ -154,6 +154,43 @@ class TestRate:
         assert not any("core" in name for name in names), names
 
     @pytest.mark.parametrize(
+        ("source_files", "graph", "policy"),
+        [(lf("api_and_core_sources"), lf("api_and_core_graph"), {"scope": ["src/core/*"]})],
+        indirect=True,
+    )
+    def test_only_scoped_code_is_rated_and_what_is_outside_still_depends_on_it(
+        self,
+        source_files,
+        graph,
+        policy,
+        today,
+        demo_snapshot,
+    ):
+        rated = rate(demo_snapshot, source_files, graph, policy, today, None, None, 2)
+        (core,) = rated.modules
+        assert core.loc == 100
+        assert core.facts is not None
+        assert core.facts.fan_in == 1  # src/api, outside the scope, imports it
+        assert rated.loc_total == 100
+        assert rated.notes[1].startswith("Scope: only src/core/* are rated")
+
+    @pytest.mark.parametrize(
+        ("source_files", "graph", "policy"),
+        [(lf("api_and_core_sources"), lf("api_and_core_graph"), {"scope": ["nowhere/*"]})],
+        indirect=True,
+    )
+    def test_a_scope_that_matches_nothing_is_named_in_the_error(
+        self,
+        source_files,
+        graph,
+        policy,
+        today,
+        demo_snapshot,
+    ):
+        with pytest.raises(NoPythonSource, match=r"within scope \(nowhere/\*\)"):
+            rate(demo_snapshot, source_files, graph, policy, today)
+
+    @pytest.mark.parametrize(
         ("source_files", "graph"),
         [([], lf("api_and_core_graph")), ([lf("unit_test_file")], lf("api_and_core_graph"))],
         indirect=True,
