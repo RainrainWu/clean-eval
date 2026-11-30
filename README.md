@@ -1,6 +1,22 @@
 # clean-eval
 Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices.
 
+## Skills
+
+Claude Code skills in `.claude/skills/` form a feedback loop, used in this order. Requires [uv](https://docs.astral.sh/uv/) and git, and an
+authenticated `gh` for reviews by PR number.
+
+![Skills in order of use](docs/skills-flow.svg)
+
+| Skill | What it does |
+|---|---|
+| `/risk-heat-map` | Rates every module on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and draws the treemap below. |
+| `/pr-review [PR#\|branch]` | Reviews a change against the rules in `pr-review/references/rules/`, with depth scaled by the riskiest module it touches, and comments the verdict on the PR. |
+| `/retro [period]` | Looks back on merged PRs, links later fixes and reverts to their causes, and recommends tuning for the risk model and rules. |
+
+A repository can tune them in `.clean-eval/` (`risk-model.json`, `rules/<name>.md`, `review.json`). CI reads it from the
+PR's base commit, so a PR can't relax the rules it is judged by.
+
 ## GitHub Actions
 
 Add the composite action to any repository's workflow:
@@ -45,20 +61,6 @@ Notes:
 - `@v1` follows the latest 1.x release; pin a release or commit SHA to change versions only on purpose.
 - The action never commits. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Every input and
   output is listed in [`action.yml`](action.yml).
-
-## Skills
-
-Claude Code skills in `.claude/skills/` form a feedback loop. Requires [uv](https://docs.astral.sh/uv/) and git, and an
-authenticated `gh` for reviews by PR number.
-
-| Skill | What it does |
-|---|---|
-| `/risk-heat-map` | Rates every module on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and draws the treemap below. |
-| `/pr-review [PR#\|branch]` | Reviews a change against the rules in `pr-review/references/rules/`, with depth scaled by the riskiest module it touches, and comments the verdict on the PR. |
-| `/retro [period]` | Looks back on merged PRs, links later fixes and reverts to their causes, and recommends tuning for the risk model and rules. |
-
-A repository can tune them in `.clean-eval/` (`risk-model.json`, `rules/<name>.md`, `review.json`). CI reads it from the
-PR's base commit, so a PR can't relax the rules it is judged by.
 
 ## Risk Heat Map
 
