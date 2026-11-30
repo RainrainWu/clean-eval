@@ -6,7 +6,6 @@ from enum import StrEnum
 from typing import (
     Annotated,
     Optional,
-    Self,
 )
 
 from pydantic import (
@@ -16,7 +15,6 @@ from pydantic import (
     RootModel,
     computed_field,
     field_validator,
-    model_validator,
 )
 
 from clean_eval.domain.policy import (
@@ -104,25 +102,6 @@ class RulesTable(BaseModel):
         self,
     ) -> dict[str, ReviewRule]:
         return {r.id: r for r in self.rules}
-
-
-class CheckedRules(RulesTable):
-    """Rules an unattended retro may keep: at least one rule row, and no ID twice."""
-
-    @model_validator(mode="after")
-    def check_usable(
-        self,
-    ) -> Self:
-        if not self.rules:
-            raise ValueError(
-                "the rules have no rule rows",
-            )
-        ids = [r.id for r in self.rules]
-        if len(ids) != len(set(ids)):
-            raise ValueError(
-                "duplicate rule IDs: %s" % ", ".join(sorted({i for i in ids if ids.count(i) > 1})),
-            )
-        return self
 
 
 class RuleSelection(BaseModel):

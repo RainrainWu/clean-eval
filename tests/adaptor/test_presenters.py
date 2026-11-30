@@ -1,5 +1,5 @@
 """The presenters (adaptor/presenters.py): the treemap layout, the README diagram and block, the Markdown summary,
-and the review comment."""
+the review comment and the retro's report."""
 
 import pytest
 from pytest_lazy_fixtures import lf
@@ -125,3 +125,22 @@ class TestReviewComment:
         review_comment,
     ):
         assert "| major | — | a \\| b c | — |" in MarkdownReportPresenter().comment(review_comment).splitlines()
+
+
+class TestRetroReport:
+    """A retro's report: its counts, the rules to add and to change, each with its comments in a table (linked, names
+    escaped, on one line), the cases no proposal takes, what was dropped and the notes."""
+
+    def test_the_layout(
+        self,
+        retro_outcome,
+    ):
+        text = MarkdownReportPresenter().retro_report(retro_outcome)
+        assert text.startswith("## clean-eval retro: 2026-01-01 → 2026-02-01\n")
+        assert "5 PRs merged, 2 with comments by people · 1 rules to add · 0 rules to change" in text
+        assert "#### Q-20 (minor, Low)" in text
+        assert "| #1 | [dev](https://h/3) | gap | `a\\|b.py:3` | please log retries | — |" in text
+        assert "### Rules to change\n\nNone." in text
+        assert "| #2 | someone | disagreement | — | q | — |" in text
+        assert "- change ZZ-01: no rule ZZ-01 to change" in text
+        assert text.endswith("### Notes\n\n- n\n")

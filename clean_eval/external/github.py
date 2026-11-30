@@ -298,7 +298,7 @@ class GitHubGateway(CodeHost):
             run_gh("auth", "status")
         except RemoteError as e:
             raise HeatmapError(
-                "--with-gh needs an authenticated gh CLI: %s" % e,
+                "the code host's reviews need an authenticated gh CLI: %s" % e,
             )
 
     def review_threads(

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from clean_eval.domain.rating import AspectScores
-from clean_eval.domain.retro import MergedPR
+from clean_eval.domain.retro import ReviewThreads
 from clean_eval.domain.review import Secrets
 from clean_eval.use_cases.rules.heatmap import (
     MARKERS,
@@ -24,9 +24,6 @@ from clean_eval.use_cases.rules.heatmap import (
 
 # The aspect scores of the module the `ratings` fixture rates by default.
 ASPECT_SCORES: frozendict[str, Any] = frozendict({"biz": 40, "effects": 10, "entropy": 20, "unverified": 30})
-MERGED_PR: frozendict[str, Any] = frozendict(
-    {"sha": "a" * 40, "base": "b" * 40, "author": "a", "ts": 1, "subject": "s"}
-)
 
 
 # A rated module: its aspect scores, and aspect scores with one outstanding aspect.
@@ -266,20 +263,13 @@ def legacy_review_rules():
 """
 
 
-# The merged-PR history the retro reads.
+# The review conversations the retro reads.
 
 
 @pytest.fixture
-def merged_prs(
-    request,
-):
-    """MergedPRs, one per spec in `request.param` (dicts of MergedPR fields over MERGED_PR: commit aaaa... merged onto
-    bbbb...; `modules` as ModuleRecord dicts); one PR that touched no module when not parametrized."""
-    return [MergedPR.model_validate({**MERGED_PR, **spec}) for spec in getattr(request, "param", [{}])]
-
-
-@pytest.fixture
-def unrated_only_pr():
-    """A merged PR (a `merged_prs` spec) that touched only a module no rated module covers, infra, in the band unrated
-    modules had then, Moderate."""
-    return {"modules": [{"module": "infra", "band": "Moderate", "rated": False}]}
+def long_review_threads():
+    """A PR's review threads (ReviewThreads) of 205 comments by dev, numbered conversation-0 to conversation-204: more
+    than a retro keeps of one PR."""
+    return ReviewThreads(
+        comments=[{"author": "dev", "body": "c", "id": "conversation-%d" % n} for n in range(205)],
+    )

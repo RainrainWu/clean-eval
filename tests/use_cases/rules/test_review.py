@@ -18,7 +18,6 @@ from clean_eval.use_cases.rules.review import (
     MARKER_RE,
     MAX_REPORT_CHARS,
     change_risk,
-    check_rules,
     combine_rule_packs,
     compose_review,
     finalize_review,
@@ -221,7 +220,7 @@ class TestFinalizeReview:
         assert (rule.severity, rule.min_tier) == ("major", "Moderate")
         floored = finalize_review(agent_review, risk_report, parse_rules(review_rules), Secrets()).findings[0]
         assert (floored.rule, floored.severity) == ("Q-02", "major")  # still a known rule, still floored
-        assert {row.id for row in check_rules(review_rules).rules} == {"CA-01", "Q-02", "Q-04"}
+        assert set(parse_rules(review_rules).by_id) == {"CA-01", "Q-02", "Q-04"}
 
     @pytest.mark.parametrize("finding", [{"rule": "ZZ-99"}], indirect=True)
     def test_an_unknown_rule_becomes_new(

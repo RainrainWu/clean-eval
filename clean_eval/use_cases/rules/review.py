@@ -20,7 +20,6 @@ from clean_eval.domain.rating import (
 )
 from clean_eval.domain.review import (
     AgentReview,
-    CheckedRules,
     Finding,
     HostReview,
     InlineComment,
@@ -224,15 +223,6 @@ def parse_rules(
 ) -> RulesTable:
     """The RulesTable of a rules text (rows of its Markdown tables)."""
     return RulesTable(
-        rules=rule_rows(text),
-    )
-
-
-def check_rules(
-    text: str,
-) -> CheckedRules:
-    """The rules of a rules text an unattended retro may keep; a ValidationError when it has no rows or repeats an ID."""
-    return CheckedRules(
         rules=rule_rows(text),
     )
 

@@ -33,11 +33,7 @@ class TestFromTheEnvironment:
     ):
         assert (settings.run.workspace, settings.run.out) == ("/runner/work/repo", "/runner/temp/clean-eval")
         assert (settings.review.pr, settings.review.post, settings.review.fail_on) == (7, False, "blocker")
-        assert (settings.retro.since, settings.retro.until, settings.retro.apply) == (
-            dt.date(2026, 1, 1),
-            dt.date(2026, 2, 1),
-            True,
-        )
+        assert (settings.retro.since, settings.retro.until) == (dt.date(2026, 1, 1), dt.date(2026, 2, 1))
         assert (settings.agent.model, settings.agent.max_turns) == ("claude-opus-5-5", 9)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/runner/outputs", "/runner/summary.md")
         assert settings.github.in_actions
@@ -55,9 +51,8 @@ class TestFromTheEnvironment:
         assert (
             settings.review.fail_on,
             settings.retro.since,
-            settings.retro.apply,
             settings.heatmap.use_claude,
-        ) == ("never", None, False, False)
+        ) == ("never", None, False)
         assert (settings.agent.claude_code_version, settings.agent.max_turns) == (CLAUDE_CODE_VERSION, 60)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/dev/null", "/dev/null")
         assert not settings.github.in_actions
@@ -279,7 +274,7 @@ class TestTheActionsInputs:
         [
             ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT"}),
             ("pr-review", {"CE_PR", "CE_POST", "CE_FAIL_ON", "CE_README"}),
-            ("retro", {"CE_SINCE", "CE_UNTIL", "CE_APPLY"}),
+            ("retro", {"CE_SINCE", "CE_UNTIL"}),
         ],
         indirect=["action_yml"],
         ids=["risk-heat-map", "pr-review", "retro"],

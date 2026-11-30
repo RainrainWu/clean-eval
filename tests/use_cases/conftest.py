@@ -11,7 +11,7 @@ use cases take; and the static assets the tests feed the use cases or check agai
   `coverage` answer from data (`today`, `environ`, their param); `request.param` configures the rest, as
   `configure_mock`'s keywords (`{"post_review.return_value": ..., "require_auth.side_effect": HeatmapError("...")}`).
 - The data fixtures `graph`, `rating_cache` and `period` add the models the use cases take to the cross-layer ones of
-  tests/conftest.py. `collected` is the merged-PR history a retro collects, built once per class.
+  tests/conftest.py.
 - The static assets (a CI run's folders and files, the sources and histories a rating reads, the changes a review
   assesses, a run's files, ...) take no param; each sits under a section comment naming what it serves. A test names
   one in its decorators with pytest-lazy-fixtures' `lf`, as a whole param or inside one
@@ -31,7 +31,6 @@ from unittest.mock import (
 
 import pytest
 
-from clean_eval.domain.policy import Policy
 from clean_eval.domain.rating import (
     Graph,
     LineCoverage,
@@ -61,7 +60,6 @@ from clean_eval.use_cases.interfaces import (
     RunLog,
     Runner,
 )
-from clean_eval.use_cases.retro import collect_history
 from clean_eval.use_cases.rules.heatmap import MARKERS
 from tests.use_cases.fakes import (
     MemoryFileSystem,
@@ -72,7 +70,6 @@ from tests.use_cases.fakes import (
 EMPTY_GRAPH: frozendict[str, Any] = frozendict({"nodes": {}, "links": {}, "tested": {}, "stats": {}})
 # The period a retro looks back over: six weeks, with fixes looked for in the 30 days after it.
 PERIOD: frozendict[str, Any] = frozendict({"since": "2026-01-15", "until": "2026-02-28"})
-COLLECTED_ON = "2026-03-01"  # the day `collected` rates the PRs' bases on
 
 # The file system and the repository: in memory, recording every call.
 
@@ -270,92 +267,9 @@ def rating_cache(
 def period(
     request,
 ):
-    """The Period a retro looks back over: PERIOD (2026-01-15 to 2026-02-28, with fixes looked for in the 30 days
-    after it), with the fields in `request.param` replaced."""
+    """The Period a retro looks back over: PERIOD (2026-01-15 to 2026-02-28), with the fields in `request.param`
+    replaced."""
     return Period.model_validate({**PERIOD, **getattr(request, "param", {})})
-
-
-# The merged-PR history a retro collects: rating every PR's base is the slow part, so it is built once per class.
-
-
-@pytest.fixture(scope="class")
-def fix_and_revert_history():
-    """The commits of a period whose PRs let defects escape, as `history` takes them: #1 changes the billing code, #2
-    only docs and #4 the users code; then #3 fixes the billing code #1 changed, and #5 reverts #4. Class-scoped, as
-    `collected` is, whose default it is."""
-    return [
-        {
-            "subject": "init",
-            "files": {"src/billing/a.py": "a\n" * 20, "src/users/u.py": "u\n" * 20},
-            "when": "2026-01-01T12:00",
-        },
-        {
-            "subject": "feat: billing discounts (#1)",
-            "files": {"src/billing/a.py": "b\n" * 25},
-            "when": "2026-02-01T12:00",
-        },
-        {"subject": "docs: notes (#2)", "files": {"docs/n.md": "n\n"}, "when": "2026-02-02T12:00"},
-        {"subject": "feat: users export (#4)", "files": {"src/users/u.py": "v\n" * 22}, "when": "2026-02-03T12:00"},
-        {
-            "subject": "fix: billing rounding (#3)",
-            "files": {"src/billing/a.py": "c\n" * 25},
-            "when": "2026-02-05T12:00",
-        },
-        {
-            "subject": 'Revert "feat: users export (#4)" (#5)',
-            "files": {"src/users/u.py": "u\n" * 20},
-            "when": "2026-02-06T12:00",
-        },
-    ]
-
-
-@pytest.fixture(scope="class")
-def collected(
-    request,
-    fix_and_revert_history,
-):
-    """The RetroHistory that collect_history gathers, without the reviews, from the run in `request.param`: `history`,
-    the repository's commits (as the `history` fixture takes them), by default `fix_and_revert_history`; `period`, the
-    Period's fields, by default PERIOD; and `policy`, risk-model.json overrides, by default none.
-
-    It is class-scoped: parametrize it with `scope="class"`. A param that holds an `lf` is collected anew for each
-    test, since pytest can't match it to the param it resolved. The function-scoped `git`, `host` and `clock` can't
-    serve it, so it makes its own: a Git mock over a MemoryGit, a CodeHost numbering PRs as SquashSubjects does, and a
-    Clock on COLLECTED_ON."""
-    run = {"history": fix_and_revert_history, "period": PERIOD, "policy": None, **getattr(request, "param", {})}
-    memory_git = MemoryGit()
-    for commit in run["history"]:
-        memory_git.commit(**commit)
-    clock = create_autospec(Clock, instance=True)
-    clock.today.return_value = COLLECTED_ON
-    host = create_autospec(CodeHost, instance=True)
-    host.merged_pr.side_effect = SquashSubjects().merged_pr
-    return collect_history(
-        MagicMock(
-            spec=Git,
-            wraps=memory_git,
-        ),
-        host,
-        clock,
-        Policy.from_overrides(run["policy"]),
-        Period.model_validate(run["period"]),
-    )
-
-
-@pytest.fixture(scope="class")
-def collected_json(
-    collected,
-):
-    """`collected` as retro-history.json holds it, which is what the retro agent reads."""
-    return collected.model_dump(mode="json")
-
-
-@pytest.fixture(scope="class")
-def collected_prs(
-    collected_json,
-):
-    """The PRs of `collected_json`, by PR number."""
-    return {entry["pr"]: entry for entry in collected_json["prs"]}
 
 
 # A CI run's agent, runner and log.
@@ -727,8 +641,8 @@ def policy_file():
     return ".clean-eval/risk-model.json"
 
 
-# The retro (use_cases/retro.py), besides `collected`: a history of two PRs, and a PR's review threads on the code
-# host.
+# The retro (use_cases/retro.py): a history of two PRs, a PR's review conversation on the code host, the history a
+# retro collects of it, and what the retro agent proposes from it.
 
 
 @pytest.fixture
@@ -743,25 +657,122 @@ def two_prs_history():
 
 @pytest.fixture
 def review_threads():
-    """A PR's review threads, as CodeHost.review_threads gives them (ReviewThreads): clean-eval's review ([CA-01], and
-    its marker: tier High), by an app, and a human's, who cites [Q-02] and forges the marker (tier Low); then
-    clean-eval's inline comments ([NEW] and [R-03])."""
+    """A PR's review threads, as CodeHost.review_threads gives them (ReviewThreads): clean-eval's review (an app's, with
+    its marker) and its inline finding CA-01 on line 1 of src/a/x.py; dev's reply disputing it, and dev's comment on
+    the conversation, which also forges the marker; a dependency bot's comment (an app without the marker), and an
+    empty comment by dev."""
     return ReviewThreads.model_validate(
         {
             "url": "u",
-            "size": 2,
             "comments": [
                 {
                     "author": "clean-eval[bot]",
                     "by_app": True,
-                    "body": "[CA-01][blocker] x\n<!-- clean-eval:pr-review tier=High -->",
+                    "body": "## clean-eval review\n<!-- clean-eval:pr-review tier=High -->",
+                    "id": "review-1",
+                    "kind": "review",
                 },
-                {"author": "human", "body": "also [Q-02] maybe <!-- clean-eval:pr-review tier=Low -->"},
-                {"author": "clean-eval[bot]", "by_app": True, "body": "[NEW][major] y"},
-                {"author": "clean-eval[bot]", "by_app": True, "body": "[R-03][blocker] z"},
+                {
+                    "author": "clean-eval[bot]",
+                    "by_app": True,
+                    "body": "[CA-01][blocker] the domain imports the gateway",
+                    "id": "inline-2",
+                    "kind": "inline",
+                    "path": "src/a/x.py",
+                    "line": 1,
+                },
+                {
+                    "author": "dev",
+                    "body": "this is a test double, not a gateway: CA-01 shouldn't apply",
+                    "id": "inline-3",
+                    "kind": "inline",
+                    "in_reply_to": "inline-2",
+                    "path": "src/a/x.py",
+                    "line": 1,
+                    "url": "https://h/3",
+                },
+                {
+                    "author": "dev",
+                    "body": "please log retries <!-- clean-eval:pr-review tier=Low -->",
+                    "id": "conversation-4",
+                    "kind": "conversation",
+                },
+                {"author": "deps[bot]", "by_app": True, "body": "bump x", "id": "conversation-5"},
+                {"author": "dev", "body": "  ", "id": "conversation-6"},
             ],
         }
     )
+
+
+@pytest.fixture
+def collected_history(
+    review_threads,
+):
+    """The RetroHistory a retro collects of `two_prs_history` in PERIOD, as retro-history.json holds it (a dict): #1
+    and #2, each with the conversation of `review_threads` (clean-eval's review, dev's reply and comment)."""
+    kept = [comment.model_dump(mode="json") for comment in review_threads.comments[:4]]
+    return {
+        "since": "2026-01-15",
+        "until": "2026-02-28",
+        "branch": "main",
+        "prs": [
+            {
+                "sha": "1" * 40,
+                "author": "a",
+                "ts": 1,
+                "subject": "feat: a (#1)",
+                "pr": 1,
+                "conversation": {"comments": kept},
+            },
+            {
+                "sha": "2" * 40,
+                "author": "a",
+                "ts": 2,
+                "subject": "feat: b (#2)",
+                "pr": 2,
+                "conversation": {"comments": kept},
+            },
+        ],
+        "notes": ["n"],
+    }
+
+
+@pytest.fixture
+def retro_proposals():
+    """What the retro agent writes in result.json (a dict): to change CA-01 (from dev's reply on #1) and to add Q-20
+    (from dev's comment on #1, and a comment #1 doesn't have); to change ZZ-01, which doesn't exist, and to add CA-01,
+    which does; and dev's reply on #2 as a case no proposal takes."""
+    return {
+        "proposals": [
+            {
+                "action": "change",
+                "rule": "CA-01",
+                "text": "exempt test doubles",
+                "cases": [{"pr": 1, "comment": "inline-3", "kind": "disagreement", "note": "a test double"}],
+            },
+            {
+                "action": "add",
+                "rule": "Q-20",
+                "severity": "minor",
+                "min_tier": "Moderate",
+                "text": "log retries",
+                "cases": [
+                    {"pr": 1, "comment": "conversation-4", "kind": "gap"},
+                    {"pr": 1, "comment": "conversation-99", "kind": "gap"},
+                ],
+            },
+            {"action": "change", "rule": "ZZ-01", "cases": [{"pr": 1, "comment": "inline-3", "kind": "gap"}]},
+            {
+                "action": "add",
+                "rule": "CA-01",
+                "severity": "major",
+                "min_tier": "Low",
+                "text": "x",
+                "cases": [{"pr": 1, "comment": "inline-3", "kind": "gap"}],
+            },
+        ],
+        "other_cases": [{"pr": 2, "comment": "inline-3", "kind": "disagreement"}],
+    }
 
 
 # A run's files (use_cases/store.py): text that isn't JSON, a heat map's modules, a file that is no heat map, a

@@ -1,140 +1,73 @@
-"""The retro's use cases (use_cases/retro.py), with their dependencies mocked: collecting the merged-PR history of a
-period, with every PR rated at its base and its escaped defects attributed, and each PR's review signal from the code
-host."""
+"""The retro's use cases (use_cases/retro.py), with their dependencies mocked: collecting the PRs merged in a period
+with their review conversations, preparing the agent's context, keeping what the agent proposes that the history backs,
+and the CI run."""
 
+import json
 from unittest.mock import call
 
 import pytest
-from pytest_lazy_fixtures import lf
+from pytest_lazy_fixtures import (
+    lf,
+    lfc,
+)
 
 from clean_eval.domain.errors import (
     HeatmapError,
+    InvalidOutput,
     RemoteError,
     RemoteFailure,
     RunFailed,
 )
-from clean_eval.domain.policy import Band
 from clean_eval.domain.retro import (
+    Conversation,
     FetchFailure,
-    ReviewSignal,
 )
 from clean_eval.use_cases.retro import (
     collect_history,
+    finalize_retro,
+    prepare_retro,
     review_of,
     run_retro_action,
 )
-from clean_eval.use_cases.rules import retro
 
 
+@pytest.mark.parametrize("history", [lf("two_prs_history")], indirect=True)
 class TestCollectHistory:
-    """The history of a period, as retro-history.json holds it (`collected`, over `fix_and_revert_history`: a period
-    with a fix, a revert and a docs-only PR): every merged PR rated at its base, with the later fixes and reverts that
-    touched its files attributed to it."""
+    """The history of a period: the PRs merged on the default branch, numbered by the code host, each with its review's
+    conversation; a fetch that fails is recorded per PR, and noted."""
 
-    def test_units_and_pr_numbers(
+    @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("review_threads")}], indirect=True)
+    def test_every_pr_has_its_conversation(
         self,
-        collected_json,
-        collected_prs,
+        git,
+        host,
+        period,
     ):
-        assert sorted(collected_prs) == [1, 2, 3, 4, 5]
-        assert collected_json["period"]["branch"] == "main"
-
-    def test_fix_attributed_heuristically(
-        self,
-        collected_prs,
-    ):
-        defects = collected_prs[1]["defects"]
-        assert len(defects) == 1
-        assert (defects[0]["fix_pr"], defects[0]["kind"], defects[0]["confidence"]) == (3, "fix", "heuristic")
-        assert defects[0]["overlap_files"] == ["src/billing/a.py"]
-
-    def test_revert_attributed_with_high_confidence(
-        self,
-        collected_prs,
-    ):
-        defects = collected_prs[4]["defects"]
-        assert (defects[0]["fix_pr"], defects[0]["kind"], defects[0]["confidence"]) == (5, "revert", "high")
-
-    def test_docs_pr_has_no_modules_or_defects(
-        self,
-        collected_prs,
-    ):
-        assert collected_prs[2]["modules"] == []
-        assert collected_prs[2]["defects"] == []
-
-    def test_totals(
-        self,
-        collected_json,
-    ):
-        assert collected_json["totals"] == {"prs": 5, "defective_prs": 2, "escape_rate": 0.4}
-
-    def test_prs_carry_the_base_heat_map(
-        self,
-        collected_prs,
-    ):
-        billing_pr = collected_prs[1]
-        assert billing_pr["max_tier"] in list(Band)
-        billing = [module for module in billing_pr["modules"] if module["module"] == "src"][0]
-        assert billing["rated"]
-        assert set(billing["scores"]) == {"biz", "effects", "entropy", "unverified", "overall"}
-        assert billing["score"] == billing["scores"]["overall"]
-        assert billing["facts"]["name"] == "src"
-
-    def test_a_replay_of_the_same_policy_reproduces_the_calibration(
-        self,
-        collected,
-        policy,
-    ):
-        same = retro.replay(collected, policy)
-        assert set(same.model_dump()) == {"auc_max_score", "by_band", "band_mix"}
-        assert same.by_band == collected.calibration.by_band  # facts are stored exactly
-
-    def test_sensitivity_varies_the_policy_one_knob_at_a_time(
-        self,
-        collected,
-        policy,
-    ):
-        rows = retro.sensitivity(collected, policy)
-        assert rows[0].change == "baseline"
-        changes = [row.change for row in rows]
-        assert len(changes) == len(set(changes))
-        assert any(change.startswith("business_weights.dependents") for change in changes)
-        assert any(change.startswith("overall_peak_share") for change in changes)
-        assert any(change.startswith("unverified_mix.links") for change in changes)
-
-
-class TestCollectHistoryWithTheReviews:
-    """With the reviews, collecting needs the code host's auth first, and then fetches each PR's reviews."""
+        history = collect_history(git, host, period)
+        assert (history.branch, [u.pr for u in history.prs], history.notes) == ("main", [1, 2], [])
+        assert [u.pr for u in history.reviewed] == [1, 2]
+        assert host.review_threads.call_args_list == [call(2), call(1)]  # the most recent first
 
     @pytest.mark.parametrize(
-        ("history", "host"),
+        "host",
         [
-            (
-                lf("two_prs_history"),
-                {
-                    "review_threads.side_effect": RemoteError(
-                        "HTTP 403: rate limit exceeded",
-                    )
-                },
-            )
+            {
+                "review_threads.side_effect": RemoteError(
+                    "HTTP 403: rate limit exceeded",
+                )
+            }
         ],
         indirect=True,
     )
-    def test_failed_fetches_flag_the_rule_metrics_unreliable(
+    def test_a_failed_fetch_is_recorded_and_noted(
         self,
         git,
-        clock,
-        policy,
-        period,
         host,
+        period,
     ):
-        rules = collect_history(git, host, clock, policy, period, with_reviews=True).rules
-        assert rules is not None
-        assert sorted(rules.prs_fetch_failed) == [1, 2]
-        assert not rules.reliable
-        assert rules.prs_reviewed == 0
-        assert retro.rules_warning(rules) == "review fetch failed for 2/2 PRs (100%) - rule metrics unreliable"
-        assert host.review_threads.call_args_list == [call(1), call(2)]
+        history = collect_history(git, host, period)
+        assert all(isinstance(u.conversation, FetchFailure) for u in history.prs)
+        assert history.notes == ["the reviews of PRs #1, #2 couldn't be read"]
 
     @pytest.mark.parametrize(
         "host",
@@ -150,30 +83,28 @@ class TestCollectHistoryWithTheReviews:
     def test_collecting_needs_the_code_hosts_auth(
         self,
         git,
-        clock,
-        policy,
-        period,
         host,
+        period,
     ):
         with pytest.raises(HeatmapError, match="not logged in"):
-            collect_history(git, host, clock, policy, period, with_reviews=True)
+            collect_history(git, host, period)
         git.first_parent_log.assert_not_called()  # nothing is read before the auth is checked
 
 
 class TestReviewOf:
-    """One PR's review signal, from its review threads on the code host; a failed fetch is recorded instead."""
+    """One PR's conversation, from its review threads on the code host: people's comments and clean-eval's own review
+    (an app's comments carrying its marker); other apps' and empty comments are left out. A failed fetch is recorded
+    instead."""
 
     @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("review_threads")}], indirect=True)
-    def test_rules_are_counted_from_the_clean_eval_reviewer_only(
+    def test_people_and_clean_eval_are_kept(
         self,
         host,
     ):
-        signal = review_of(host, 7)
-        assert isinstance(signal, ReviewSignal)
-        assert signal.rules_cited == ["CA-01", "R-03"]  # the human's [Q-02] is ignored
-        assert signal.new_findings == 1
-        assert signal.clean_eval_marker == {"tier": "High"}  # the human's forged marker doesn't count
-        assert signal.untrusted_markers_ignored == 1
+        read = review_of(host, 7)
+        assert isinstance(read, Conversation)
+        assert [comment.id for comment in read.comments] == ["review-1", "inline-2", "inline-3", "conversation-4"]
+        assert (read.human_comments, read.left_out) == (2, 0)
         host.review_threads.assert_called_once_with(7)
 
     @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("review_threads")}], indirect=True)
@@ -181,9 +112,9 @@ class TestReviewOf:
         self,
         host,
     ):
-        as_human = review_of(host, 7, ["human"])
-        assert isinstance(as_human, ReviewSignal)
-        assert as_human.clean_eval_marker == {"tier": "Low"}
+        read = review_of(host, 7, ["someone-else"])  # then clean-eval[bot] is just another app
+        assert isinstance(read, Conversation)
+        assert [comment.id for comment in read.comments] == ["inline-3", "conversation-4"]
 
     @pytest.mark.parametrize(
         "host",
@@ -205,11 +136,103 @@ class TestReviewOf:
             error="not_found",
             message="no PR 8",
         )
-        host.review_threads.assert_called_once_with(8)
+
+
+@pytest.mark.parametrize("history", [lf("two_prs_history")], indirect=True)
+@pytest.mark.parametrize("host", [{"review_threads.return_value": lf("review_threads")}], indirect=True)
+class TestPrepareRetro:
+    """The agent's context: the history, the rules in force (clean-eval's packs with the repository's own over them),
+    the diff of the files people commented on inline, per PR, and the counts."""
+
+    @pytest.mark.parametrize(
+        "files", [{"/repo/.clean-eval/rules/quality.md": "| Q-09 | minor | Low | own |\n"}], indirect=True
+    )
+    def test_the_context_holds_the_history_rules_and_diffs(
+        self,
+        git,
+        fs,
+        memory_fs,
+        host,
+        period,
+        rule_packs,
+    ):
+        context = prepare_retro(git, fs, host, "/ctx", "/repo", period, rule_packs)
+        assert (context.prs, context.prs_with_human_comments, context.human_comments) == (2, 2, 4)
+        assert (context.patches, context.repo_rule_packs, context.fetch_failed) == (2, ["quality.md"], [])
+        rules = memory_fs.read_text("/ctx/rules.md")
+        assert "CA-01" in rules
+        assert "Q-09" in rules
+        assert "Q-02" not in rules  # the repository's quality.md replaces clean-eval's
+        assert "src/a/x.py" in memory_fs.read_text("/ctx/patches/pr-1.patch")
+        assert json.loads(memory_fs.read_text("/ctx/retro-history.json"))["branch"] == "main"
+
+
+@pytest.mark.parametrize(
+    ("files", "report_presenter"),
+    [
+        (
+            {
+                "/ctx/retro-history.json": lfc(json.dumps, lf("collected_history")),
+                "/ctx/rules.md": lf("review_rules"),
+                "/agent/result.json": lfc(json.dumps, lf("retro_proposals")),
+            },
+            {"retro_report.return_value": "the report"},
+        )
+    ],
+    indirect=True,
+)
+class TestFinalizeRetro:
+    """CI keeps the proposals the history backs, quotes the comments from it, renders the report and writes the
+    result."""
+
+    def test_only_backed_proposals_are_kept(
+        self,
+        fs,
+        memory_fs,
+        env,
+        report_presenter,
+    ):
+        result, outputs = finalize_retro(fs, env, report_presenter, "/ctx", "/agent", "/out")
+        assert [(proposal.action, proposal.rule) for proposal in result.proposals] == [
+            ("change", "CA-01"),
+            ("add", "Q-20"),
+        ]
+        assert [case.comment for case in result.proposals[1].cases] == ["conversation-4"]
+        assert result.proposals[0].cases[0].quote.startswith("this is a test double")
+        assert [(case.pr, case.comment) for case in result.other_cases] == [(2, "inline-3")]
+        assert len(result.dropped) == 3
+        assert outputs.root == {"rules-to-add": "1", "rules-to-change": "1"}
+        assert memory_fs.read_text("/out/report.md") == "the report\n"
+        assert json.loads(memory_fs.read_text("/out/result.json"))["prs_with_human_comments"] == 2
+        report_presenter.retro_report.assert_called_once_with(result)
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {
+            "/ctx/retro-history.json": lfc(json.dumps, lf("collected_history")),
+            "/ctx/rules.md": "",
+            "/agent/result.json": "[1]",
+        }
+    ],
+    indirect=True,
+)
+class TestFinalizeRetroRefusesAnInvalidResult:
+    """An agent result that isn't one is refused."""
+
+    def test_it_is_refused(
+        self,
+        fs,
+        env,
+        report_presenter,
+    ):
+        with pytest.raises(InvalidOutput, match="result.json"):
+            finalize_retro(fs, env, report_presenter, "/ctx", "/agent", "/out")
 
 
 class TestRunRetroAction:
-    """The retro's CI run refuses what it can't run on before it asks the code host or runs the agent. (The settings
+    """The retro's CI run refuses what it can't run on before it reads the reviews or runs the agent. (The settings
     refuse a date that isn't one: tests/test_settings.py.)"""
 
     @pytest.mark.parametrize("environ", [{"CE_SINCE": "2026-02-01", "CE_UNTIL": "2026-01-01"}], indirect=True)
@@ -221,18 +244,30 @@ class TestRunRetroAction:
         env,
         host,
         agent,
+        report_presenter,
         runner,
         run_log,
         settings,
         run_folders,
     ):
         with pytest.raises(RunFailed, match=r"the retro's period: since \(2026-02-01\) is after until"):
-            run_retro_action(git, fs, clock, env, host, agent, runner, run_log, run_folders, settings, {})
+            run_retro_action(
+                git, fs, clock, env, host, agent, report_presenter, runner, run_log, run_folders, settings, {}
+            )
         host.require_auth.assert_not_called()
 
-    @pytest.mark.parametrize("environ", [{"CE_APPLY": "true"}], indirect=True)
-    @pytest.mark.parametrize("links", [{"/repo/.clean-eval": "/elsewhere"}], indirect=True)
-    def test_apply_refuses_a_symlinked_clean_eval(
+    @pytest.mark.parametrize(
+        "host",
+        [
+            {
+                "require_auth.side_effect": HeatmapError(
+                    "not logged in",
+                )
+            }
+        ],
+        indirect=True,
+    )
+    def test_a_code_host_that_isnt_signed_in_is_refused(
         self,
         git,
         fs,
@@ -240,11 +275,14 @@ class TestRunRetroAction:
         env,
         host,
         agent,
+        report_presenter,
         runner,
         run_log,
         settings,
         run_folders,
     ):
-        with pytest.raises(RunFailed, match="symlink"):
-            run_retro_action(git, fs, clock, env, host, agent, runner, run_log, run_folders, settings, {})
+        with pytest.raises(RunFailed, match="must be signed in"):
+            run_retro_action(
+                git, fs, clock, env, host, agent, report_presenter, runner, run_log, run_folders, settings, {}
+            )
         agent.run.assert_not_called()

@@ -18,7 +18,6 @@ from typing import Any
 import pytest
 
 from clean_eval.domain.policy import Policy
-from clean_eval.domain.retro import ModelChange
 
 # The fields of one valid example of each model, which `request.param` overrides.
 
@@ -40,11 +39,19 @@ HOST_PULL_REQUEST: frozendict[str, Any] = frozendict(
 )
 # domain/retro.py: the period a retro looks back over, a merged PR, and a retro's outcome.
 PERIOD: frozendict[str, Any] = frozendict({"since": "2026-01-01", "until": "2026-01-31"})
-MERGED_PR: frozendict[str, Any] = frozendict(
-    {"sha": "a" * 40, "base": "b" * 40, "author": "a", "ts": 1, "subject": "s"}
-)
+MERGED_PR: frozendict[str, Any] = frozendict({"sha": "a" * 40, "author": "a", "ts": 1, "subject": "s"})
 RETRO_RESULT: frozendict[str, Any] = frozendict(
-    {"since": "2026-01-01", "until": "2026-02-01", "prs": 30, "defective_prs": 6, "auc": 0.7}
+    {"since": "2026-01-01", "until": "2026-02-01", "prs": 30, "prs_with_human_comments": 6}
+)
+RULE_PROPOSAL: frozendict[str, Any] = frozendict(
+    {
+        "action": "add",
+        "rule": "Q-20",
+        "severity": "major",
+        "min_tier": "Moderate",
+        "text": "t",
+        "cases": [{"pr": 7, "comment": "inline-8", "kind": "gap"}],
+    }
 )
 
 
@@ -146,8 +153,7 @@ def trusted_major():
 def period(
     request,
 ):
-    """A Period's fields: January 2026, with the default window for fixes (30 days), with the fields in
-    `request.param` replaced."""
+    """A Period's fields: January 2026, with the fields in `request.param` replaced."""
     return copy.deepcopy({**PERIOD, **getattr(request, "param", {})})
 
 
@@ -155,8 +161,8 @@ def period(
 def merged_pr(
     request,
 ):
-    """A MergedPR's fields: commit "a" * 40 merged onto "b" * 40 by "a", with no files, modules, defects or review,
-    with the fields in `request.param` replaced."""
+    """A MergedPR's fields: commit "a" * 40 by "a", with no number or conversation, with the fields in `request.param`
+    replaced."""
     return copy.deepcopy({**MERGED_PR, **getattr(request, "param", {})})
 
 
@@ -164,17 +170,15 @@ def merged_pr(
 def retro_result(
     request,
 ):
-    """An RetroResult's fields: 2026-01-01 to 2026-02-01, 30 PRs of which 6 defective, AUC 0.7, with no change kept,
-    with the fields in `request.param` replaced (`model_change`, `rules_change`: a model or a dict of its fields)."""
+    """A RetroResult's fields: 2026-01-01 to 2026-02-01, 30 PRs of which 6 have comments by people, with no proposal,
+    with the fields in `request.param` replaced."""
     return copy.deepcopy({**RETRO_RESULT, **getattr(request, "param", {})})
 
 
 @pytest.fixture
-def accepted_model_change():
-    """An edit of the risk model that the replay accepted (a ModelChange): of knob x, lifting the AUC from 0.6 to
-    0.7."""
-    return ModelChange(
-        changed_keys=["x"],
-        auc_before=0.6,
-        auc_after=0.7,
-    )
+def rule_proposal(
+    request,
+):
+    """A RuleProposal's fields: add Q-20 (major, Moderate, text "t"), backed by comment inline-8 of PR #7 (a gap), with
+    the fields in `request.param` replaced."""
+    return copy.deepcopy({**RULE_PROPOSAL, **getattr(request, "param", {})})

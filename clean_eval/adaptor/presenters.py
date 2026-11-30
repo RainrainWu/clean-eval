@@ -14,6 +14,12 @@ from clean_eval.domain.rating import (
     Heatmap,
     ModuleRisk,
 )
+from clean_eval.domain.retro import (
+    CitedComment,
+    ProposalAction,
+    RetroResult,
+    RuleProposal,
+)
 from clean_eval.domain.review import (
     Finding,
     ReviewComment,
@@ -267,6 +273,38 @@ def violation_rows(
     return [[rule, *finding_cells(f)] for f in violation.findings]
 
 
+# A retro's report: the one layout of its rule proposals, each with the review comments that call for it.
+
+CASE_COLUMNS = ("PR", "Comment", "Kind", "Where", "Quote", "Why")
+PROPOSAL_HEADINGS = frozendict(
+    {
+        ProposalAction.ADD: "Rules to add",
+        ProposalAction.CHANGE: "Rules to change",
+    }
+)
+
+
+def case_row(
+    case: CitedComment,
+) -> list[str]:
+    """A cited comment's cells: its PR, a link to it with its author, what it shows, where it is, its quote and why."""
+    who = table_cell(case.author or "someone")
+    link = "[%s](%s)" % (who, case.url) if case.url else who
+    where = markdown_name(case.path + (":%d" % case.line if case.line else "")) if case.path else "—"
+    return ["#%d" % case.pr, link, str(case.kind), where, table_cell(case.quote), table_cell(case.note) or "—"]
+
+
+def proposal_lines(
+    proposal: RuleProposal,
+) -> list[str]:
+    """A proposal's section: its rule and what it is to be, why, and the comments that call for it."""
+    settings = [str(value) for value in (proposal.severity, proposal.min_tier) if value is not None]
+    lines = ["#### %s%s" % (proposal.rule, " (%s)" % ", ".join(settings) if settings else ""), ""]
+    lines += [table_cell(proposal.text), ""] if proposal.text else []
+    lines += ["_Why:_ %s" % table_cell(proposal.rationale), ""] if proposal.rationale else []
+    return lines + table(CASE_COLUMNS, [case_row(case) for case in proposal.cases]) + [""]
+
+
 def modules_cell(
     modules: list[ModuleRisk],
 ) -> str:
@@ -347,4 +385,26 @@ class MarkdownReportPresenter(ReportPresenter):
             "",
             comment.notes.strip() or "_No notes._",
         ]
+        return "\n".join(lines) + "\n"
+
+    def retro_report(
+        self,
+        result: RetroResult,
+    ) -> str:
+        lines = [
+            "## clean-eval retro: %s → %s" % (result.since, result.until),
+            "",
+            "%d PRs merged, %d with comments by people · %d rules to add · %d rules to change"
+            % (result.prs, result.prs_with_human_comments, result.rules_to_add, result.rules_to_change),
+            "",
+        ]
+        for action, heading in PROPOSAL_HEADINGS.items():
+            proposals = [proposal for proposal in result.proposals if proposal.action == action]
+            lines += ["### %s" % heading, ""]
+            lines += [line for proposal in proposals for line in proposal_lines(proposal)] or ["None.", ""]
+        others = [case_row(case) for case in result.other_cases]
+        lines += ["### Cases no proposal takes", "", *(table(CASE_COLUMNS, others) if others else ["None."]), ""]
+        dropped = ["- %s" % table_cell(reason) for reason in result.dropped]
+        lines += ["### Dropped", "", *(dropped or ["Nothing."]), ""]
+        lines += ["### Notes", "", *(["- %s" % note for note in result.notes] or ["_No notes._"])]
         return "\n".join(lines) + "\n"

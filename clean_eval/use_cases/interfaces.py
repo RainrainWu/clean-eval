@@ -18,7 +18,10 @@ from clean_eval.domain.rating import (
     Heatmap,
     LineCoverage,
 )
-from clean_eval.domain.retro import ReviewThreads
+from clean_eval.domain.retro import (
+    RetroResult,
+    ReviewThreads,
+)
 from clean_eval.domain.review import (
     AgentRun,
     AgentTask,
@@ -547,6 +550,14 @@ class ReportPresenter(ABC):
     ) -> str:
         """A review's comment on the change, in Markdown, in the one layout every review comment has (the pr-review
         skill's references/comment.md): the verdict, the risk, the rules violated, what no rule covers, the notes."""
+
+    @abstractmethod
+    def retro_report(
+        self,
+        result: RetroResult,
+    ) -> str:
+        """A retro's report, in Markdown, in its one layout: the rules to add, then the rules to change, each with the
+        review comments that call for it; the cases no proposal takes; what was dropped, and the notes."""
 
 
 class RunLog(ABC):

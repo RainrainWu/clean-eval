@@ -1119,27 +1119,27 @@ opened. The complete license is preserved in
           <text x="688.6" y="379" class="t-muted" font-size="8" text-anchor="middle">periodic trigger</text>
         </g>
 
-        <g id="node-retro" data-node-id="retro" data-node-label="/retro" tabindex="0" role="button" aria-label="Focus /retro, merged PRs vs risk, Retro" aria-pressed="false" data-node-kind="backend" data-node-sublabel="merged PRs vs risk" data-node-context="Retro">
-          <title>/retro · merged PRs vs risk · Retro</title>
+        <g id="node-retro" data-node-id="retro" data-node-label="/retro" tabindex="0" role="button" aria-label="Focus /retro, human review comments, Retro" aria-pressed="false" data-node-kind="backend" data-node-sublabel="human review comments" data-node-context="Retro">
+          <title>/retro · human review comments · Retro</title>
           <rect x="815.2" y="341" width="150" height="52" rx="8" class="c-mask"/>
           <rect x="815.2" y="341" width="150" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 11; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(821.2 347) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" x="890.2" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">/retro</text>
-          <text x="890.2" y="379" class="t-muted" font-size="8" text-anchor="middle">merged PRs vs risk</text>
+          <text x="890.2" y="379" class="t-muted" font-size="8" text-anchor="middle">human review comments</text>
         </g>
 
-        <g id="node-tuning" data-node-id="tuning" data-node-label="Tuning advice" tabindex="0" role="button" aria-label="Focus Tuning advice, risk model + rules, Retro" aria-pressed="false" data-node-kind="database" data-node-sublabel="risk model + rules" data-node-context="Retro">
-          <title>Tuning advice · risk model + rules · Retro</title>
+        <g id="node-tuning" data-node-id="tuning" data-node-label="Rule proposals" tabindex="0" role="button" aria-label="Focus Rule proposals, rules to add or change, Retro" aria-pressed="false" data-node-kind="database" data-node-sublabel="rules to add or change" data-node-context="Retro">
+          <title>Rule proposals · rules to add or change · Retro</title>
           <rect x="997.2" y="341" width="150" height="52" rx="8" class="c-mask"/>
           <rect x="997.2" y="341" width="150" height="52" rx="8" class="c-database" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1003.2 347) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="1072.2" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Tuning advice</text>
-          <text x="1072.2" y="379" class="t-muted" font-size="8" text-anchor="middle">risk model + rules</text>
+          <text data-node-label="" x="1072.2" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Rule proposals</text>
+          <text x="1072.2" y="379" class="t-muted" font-size="8" text-anchor="middle">rules to add or change</text>
         </g>
 
         <!-- Edge labels -->

@@ -1,6 +1,6 @@
 [project]
 name = "clean-eval"
-version = "1.3.0"
+version = "2.0.0"
 description = "Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices."
 readme = "README.md"
 requires-python = ">=3.15"

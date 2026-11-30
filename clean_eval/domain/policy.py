@@ -474,23 +474,4 @@ class Policy(BaseModel):
         return cls.from_overrides(overrides, source)
 
 
-# Knobs a calibration may change on its own; the rest decide what is measured (module shape, path conventions).
-STRUCTURAL = frozenset(
-    {
-        "depth",
-        "max_modules",
-        "split_min_loc",
-        "split_max_files",
-        "include",
-        "exclude",
-        "ignore_paths",
-        "test_dirs",
-        "test_file",
-        "tooling",
-        "keywords",
-        "migration_path",
-        "not_applicable",
-    }
-)
-TUNABLE = frozenset(Policy.model_fields) - STRUCTURAL - {"version"}
 DEFAULT = Policy()

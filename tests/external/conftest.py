@@ -14,7 +14,7 @@ call out to, and the CI commands' arguments over real folders.
 A fixture reads its customisation from `request.param` and has a default without one. A test sets the param with
 `@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)`, on the test or on its whole class. The fixtures built
 from it follow: `repo`, `git` and `shas` from `history`; `fs` from `files` and `links`; the CI commands' arguments from
-the data of their run (`tuning`, `retro_history`, `agent_files`, `context_files`, `agent_review`, `risk_report`, ...)."""
+the data of their run (`retro_history`, `agent_files`, `context_files`, `agent_review`, `risk_report`, ...)."""
 
 import base64
 import datetime as dt
@@ -50,10 +50,6 @@ from clean_eval.external.git import GitGateway
 from clean_eval.use_cases.interfaces import (
     CodeHost,
     Environment,
-)
-from clean_eval.use_cases.retro import (
-    SNAPSHOT,
-    snapshot_tuning,
 )
 from clean_eval.use_cases.rules.review import (
     finalize_review,
@@ -958,130 +954,46 @@ def refused_every_time():
     )
 
 
-# The data of a retro: the merged-PR history, and the repository's tuning files before and after the agent ran.
+# The data of a retro: the history `prepare retro` collects, and what the agent proposes from it.
 
 
 @pytest.fixture
-def retro_history_prs(
-    request,
-    facts,
-):
-    """The merged PRs of `retro_history`, as `history` collects them (dicts): `hot` defective PRs on widely depended-on
-    modules hot0, hot1, ... and `cold` clean PRs on leaf modules cold0, ..., each module with `facts`; (hot, cold) from
-    `request.param`, (6, 16) by default. Under the default policy every hot PR outscores every cold one."""
-    hot, cold = getattr(request, "param", (6, 16))
-    prs = []
-    for number in range(hot + cold):
-        defective = number < hot
-        name = "hot%d" % number if defective else "cold%d" % (number - hot)
-        defect = {
-            "fix_sha": "%040x" % (1000 + number),
-            "subject": "fix",
-            "kind": "fix",
-            "confidence": "heuristic",
-            "days_after": 1.0,
-            "overlap_files": [name + ".py"],
-        }
-        module_facts = facts.model_copy(update={"name": name, "fan_in": 6 if defective else 0})
-        prs.append(
-            {
-                "sha": "%040x" % number,
-                "base": "%040x" % (500 + number),
-                "author": "dev",
-                "ts": number,
-                "subject": "pr",
-                "pr": number,
-                "max_tier": "Moderate",
-                "max_score": 0,
-                "defects": [defect] if defective else [],
-                "modules": [
-                    {
-                        "module": name,
-                        "band": "Moderate",
-                        "score": 0,
-                        "rated": True,
-                        "facts": module_facts.model_dump(mode="json"),
-                    }
-                ],
-            }
-        )
-    return prs
-
-
-@pytest.fixture
-def retro_history(
-    retro_history_prs,
-):
-    """An retro-history.json as `history` collects it (a dict), of `retro_history_prs`: AUC 1.0 with both hot and cold
-    PRs, and undefined without both kinds."""
-    hot = sum(1 for pr in retro_history_prs if pr["defects"])
-    cold = len(retro_history_prs) - hot
-    prs = retro_history_prs
+def retro_history():
+    """A retro-history.json as `prepare retro` writes it (a dict): one PR, #1, on whose review dev commented
+    "please log retries" (conversation-4)."""
+    comment = {"author": "dev", "body": "please log retries", "id": "conversation-4", "kind": "conversation"}
     return {
-        "period": {
-            "since": "2026-01-01",
-            "until": "2026-02-01",
-            "branch": "main",
-            "defect_window_days": 30,
-            "policy_version": 2,
-        },
-        "totals": {"prs": hot + cold, "defective_prs": hot},
-        "calibration": {"auc_max_score": 1.0 if hot and cold else None},
-        "prs": prs,
+        "since": "2026-01-01",
+        "until": "2026-02-01",
+        "branch": "main",
+        "prs": [
+            {
+                "sha": "1" * 40,
+                "author": "a",
+                "ts": 1,
+                "subject": "s (#1)",
+                "pr": 1,
+                "conversation": {"comments": [comment]},
+            }
+        ],
     }
 
 
 @pytest.fixture
-def tuning(
-    request,
-):
-    """The repository's .clean-eval/ before the CI agent ran (what `prepare retro` snapshots): {path in it: content}
-    from `request.param` (a str is written as is, anything else as JSON); an empty folder when not parametrized."""
-    return dict(getattr(request, "param", {}))
-
-
-@pytest.fixture
-def tuning_edits(
-    request,
-):
-    """What the CI agent did to .clean-eval/: {path in it: its new content, or None for a file it removed} from
-    `request.param` (a str is written as is, anything else as JSON); nothing when not parametrized."""
-    return dict(getattr(request, "param", {}))
-
-
-# What the CI agent writes for a retro, which `finalize --skill retro` judges (test_cli.py): risk-model.json contents
-# (its edits, and one that was there before) and a recommendation.
-
-
-@pytest.fixture
-def valid_model_edit():
-    """A risk-model.json the CI agent may write (a dict): it validates, and keeps the AUC of `retro_history`."""
-    return {"business_weights": {"dependents": 0.4}}
-
-
-@pytest.fixture
-def structural_model_edit():
-    """A risk-model.json that changes the model's structure (its depth), which CI may not change."""
-    return {"depth": 1}
-
-
-@pytest.fixture
-def flat_model_edit():
-    """A risk-model.json that drops the only terms telling the hot modules of `retro_history` from the cold ones, so
-    every PR scores the same (AUC 0.5 < 1.0)."""
-    return {"business_weights": {"dependents": 0}, "effects_mix": {"dependents": 0}}
-
-
-@pytest.fixture
-def earlier_model():
-    """A risk-model.json that was in .clean-eval/ before the CI agent ran."""
-    return {"depth": 2, "business_weights": {"dependents": 0.35}}
-
-
-@pytest.fixture
-def recommendation():
-    """A recommendation as the retro agent lists it in result.json: a change of risk-model.json, with its evidence."""
-    return {"target": "risk-model.json", "change": "c", "evidence": "e"}
+def retro_proposal():
+    """What the retro agent writes in result.json (a dict): to add Q-20, backed by dev's comment on #1."""
+    return {
+        "proposals": [
+            {
+                "action": "add",
+                "rule": "Q-20",
+                "severity": "minor",
+                "min_tier": "Low",
+                "text": "log retries",
+                "cases": [{"pr": 1, "comment": "conversation-4", "kind": "gap"}],
+            }
+        ]
+    }
 
 
 # The CI commands' arguments (argv lists for `cli_runner`), over the folders their steps leave.
@@ -1089,31 +1001,17 @@ def recommendation():
 
 @pytest.fixture
 def finalize_retro_args(
-    request,
     ci_folders,
-    tuning,
-    tuning_edits,
     retro_history,
-    rule_packs,
+    review_rules,
     context_files,
     agent_files,
     write_files,
 ):
     """The arguments of `finalize --skill retro` over `ci_folders`, as `prepare retro` and the agent leave them: the
-    workspace's .clean-eval/ held `tuning` when it was snapshotted into the context, then the agent made `tuning_edits`
-    and wrote `agent_files`; the context holds `retro_history`, clean-eval's `rule_packs` (in rules.defaults/) and
-    `context_files`. `request.param` is the options after the folders: ["--apply"] by default ([] for a run without
-    it)."""
-    tuning_dir = Path(
-        ci_folders.ws,
-        ".clean-eval",
-    )
-    tuning_dir.mkdir()
-    write_files(tuning_dir, tuning)
-    snapshot_tuning(FileSystemGateway(), ci_folders.ws, ci_folders.ctx + "/" + SNAPSHOT)
-    write_files(tuning_dir, tuning_edits)
-    defaults = {"rules.defaults/" + name: text for name, text in rule_packs.items()}
-    write_files(ci_folders.ctx, {"retro-history.json": retro_history, **defaults, **context_files})
+    context holds `retro_history`, the rules in force (`review_rules`, as rules.md) and `context_files`; the agent
+    wrote `agent_files`."""
+    write_files(ci_folders.ctx, {"retro-history.json": retro_history, "rules.md": review_rules, **context_files})
     write_files(ci_folders.agent, agent_files)
     return [
         "finalize",
@@ -1125,11 +1023,8 @@ def finalize_retro_args(
         ci_folders.agent,
         "--out",
         ci_folders.out,
-        "--workspace",
-        ci_folders.ws,
         "--gh-output",
         ci_folders.gh_output,
-        *getattr(request, "param", ["--apply"]),
     ]
 
 

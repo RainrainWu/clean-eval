@@ -1,121 +1,100 @@
 ---
 name: retro
-description: Look back on the PRs merged over a period (e.g. "last 90 days", "since 2026-08-01"), link later fixes and reverts to the PRs that caused them, measure how well the risk heat map and each review rule did, and propose concrete refinements to risk-model.json weights/thresholds and the review rules, with the cases behind them. Use when asked for a retrospective of the reviews, or to evaluate, calibrate or tune the risk model or review rules.
+description: Look back on the PRs merged over a period (e.g. "last 90 days", "since 2026-08-01"), read what people said in their reviews, and propose which review rules to add or change, each backed by the review comments that call for it - a problem people raised that no rule covers, or a reviewer disputing how clean-eval read a rule. Use when asked for a retrospective of the reviews, or to find gaps or disagreements in the review rules.
 ---
 
-# Retro — look back on the reviews, refine the rules
+# Retro — learn from the review conversations, refine the rules
 
-Looks back over merged PRs in a period, links later fix/revert commits to the PRs that likely caused
-them ("escaped defects"), and checks whether the risk score and review rules would have caught them.
-Output is **advice with evidence**; nothing changes without approval (interactive) or `apply=true` (CI).
+Reads the review conversations of the PRs merged in a period and finds two kinds of case:
+- **Gap:** a person raised a problem that no rule covers, or that a rule covers but clean-eval's review on that PR
+  didn't flag.
+- **Disagreement:** a person replied to a clean-eval finding to dispute it or read the rule differently, or reviewers
+  disagreed with each other about what a rule asks.
+
+It turns them into **proposals**: rules to add and rules to change, each listing the review comments behind it. Output
+is advice with evidence; nothing changes without a person deciding. Later fixes and reverts are not evidence here: they
+are as often a product decision or a clarification between colleagues as a missed problem. The risk model
+(`.clean-eval/risk-model.json`) is tuned by hand, not by the retro.
 
 **Paths.** `$SK` = `${CLEAN_EVAL_SKILLS:-.claude/skills}` (where the clean-eval skills live) and `CE` =
 `uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval` (the clean-eval package, in its own uv environment); write commands with those literal prefixes.
-- Collector: `CE history` (rates each PR's base from git objects)
-- Tuning targets — always the repo-specific files:
-  - `.clean-eval/risk-model.json` — overrides of the heat map's policy (`clean_eval/domain/policy.py`; contract in the
-    risk-heat-map skill's `references/rate.md`, "Policy overrides"). Absent means the defaults; add only the keys you change.
-  - `.clean-eval/rules/<name>.md` — the repository's own rule files. To change a bundled one, copy
-    `$SK/pr-review/references/rules/<name>.md` there first: it then replaces the bundled file. A new name adds a file. Rule
-    IDs stay unique across all files.
 
 ## Steps
 
 1. **Period.** Turn the request into `--since`/`--until` dates (default end: today; default period: last 90 days).
-   Leave `--defect-window-days` at 30 unless asked; PRs merged in the last 30 days have incomplete look-ahead.
 
-2. **Collect.** Use `--with-gh` when `gh` is authenticated (adds review comments and rule citations):
+2. **Collect** (needs an authenticated `gh`):
    ```bash
    uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval history --since <YYYY-MM-DD> --until <YYYY-MM-DD> \
-     [--with-gh] --out <tmp or output dir>/retro-history.json
+     --out <tmp or output dir>/retro-history.json
    ```
-   Read `totals`, `calibration`, `modules`, `rules` first; dip into `prs` for detail. Under ~20 PRs or ~5
-   defective PRs, say the sample is too small for weight changes and limit advice to qualitative findings.
-   If `rules.reliable` is false (too many `gh` fetches failed — see `prs_fetch_failed`), don't draw rule-usefulness
-   conclusions and report the failure count under Caveats.
+   Each PR has its `conversation`: the comments people made and clean-eval's own review, each with its `id`, `kind`
+   (`review`, `inline`, `conversation`), `author`, `in_reply_to`, `path`, `line` and `url`. A comment by an app is
+   clean-eval's (`by_app: true`); every other comment is a person's. `notes` say what couldn't be read or was left out.
 
-3. **Verify defects.** Fix→PR links are heuristic (shared files + fix/revert wording). For defective PRs with
-   `confidence: heuristic` (sample up to ~15, prioritising High/Critical and Low-band misses), read both diffs
-   (`git show <sha>`) and decide if the fix really repaired that PR's change. Drop false links, recompute the
-   affected numbers, and report how many were dropped.
+3. **Rules in force.** `uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval rules --rev HEAD` prints them: clean-eval's rule files with the repository's
+   own (`.clean-eval/rules/`) over them. Judge the comments against these, not against the rules a PR was reviewed
+   with: the proposals are for the rules as they are now.
 
-4. **Analyse the risk model.**
-   - `auc_max_score` (the overall score vs escaped defects): ≥0.7 good, 0.6–0.7 fair, <0.6 weak. `by_band.escape_rate`
-     should rise Low → Moderate → High → Critical;
-     flag any inversion.
-   - `aspect_auc` (Business Impact `biz`, `effects`, `entropy`, `unverified`): an aspect near/below 0.5 isn't
-     predictive here → lower the weights inside it, or its share of `overall` via `overall_peak_share`; the strongest →
-     raise. Keep changes ≤ ±0.15 per weight per retro to avoid overfitting.
-   - `band_mix`: if >60% of PRs land in one band, the saturations (`business_saturation`, `entropy_saturation`, ...)
-     or standards (`long_func_lines`, ...) are too loose or too tight — propose moving them.
-   - Modules with high `escape_rate` but low `mean_score` → which aspect under-rates them (read their facts in `prs`)?
-     A missing write pattern, test links the graph can't see, a too-coarse module (`depth`); the reverse → over-flagged.
-   - PRs whose only touched modules are unrated (non-Python, new) take `unrated_band`; check their escape rate.
-   - **Replay** proposed changes to tunable knobs on the collected history (milliseconds, no git): write the candidate
-     overrides to a file, then `CE history --from-history <history.json> --replay <candidate-overrides.json>`, or
-     `--sensitivity` for every one-knob change at once. Compare AUC / band escape rates before vs after; only
-     recommend changes that don't make AUC worse. Structural changes (`depth`, `exclude`, path patterns) change what
-     is measured and need a full re-collect with `--model`.
+4. **Find the cases.** Read each conversation, following replies through `in_reply_to`. For an inline comment, read
+   the diff it is on (`git show <sha> -- <path>`). For each person's comment that shows a gap or a disagreement, note
+   its PR and `id`. Skip praise, questions answered in the thread, style preferences no rule should encode, and
+   discussions of the product rather than the code.
 
-5. **Analyse review rules** (needs `--with-gh`; otherwise read review comments for a sample via `gh`, or skip and say so).
-   - Rules cited often on PRs that stayed clean and never blocked anything → downgrade severity, raise min tier, or retire.
-   - Rules never cited → unenforceable or irrelevant here?
-   - `defective_prs_with_no_rule_cited` and verified defects → name the defect pattern from the fix diff and
-     either map it to an existing rule (sharpen its check or lower its min tier) or draft a **new rule**
-     (next free ID in its section, severity, min tier, one-sentence check).
-   - Recurring `[NEW]` findings in pr-review comments (`new_findings` per PR) → promote to rules.
-   - Low share of PRs carrying the `clean-eval:pr-review` marker → rule metrics cover only those PRs; say so.
-     Markers count only from the reviewer identity (any `…[bot]` login, or `--reviewer-login`); others are
-     ignored (`untrusted_markers_ignored`), so a commenter can't steer the metrics.
+5. **Propose.** Group the cases by the rule change they call for:
+   - **Add** a rule: the next free ID in its file (`CA-`, `D-`, `Q-`, `R-`, ... as the rule files number them), its
+     severity (`blocker`, `major`, `minor`), its minimum tier (`Low`, `Moderate`, `High`, `Critical`) and its text,
+     one sentence a reviewer can check.
+   - **Change** a rule: its ID, and the text, severity or tier it should have.
 
-6. **Report**:
+   Every proposal cites at least one comment, and the rationale says what the comments have in common. A case that
+   backs no proposal (a one-off, or outside what rules can express) is listed apart. Prefer one sharp proposal backed
+   by several comments over several thin ones.
+
+6. **Report** (interactive), in this layout:
    ```
-   ## Retro <since> → <until>  (N PRs, D with escaped defects, rate X%)
-   ### Risk model — AUC 0.55 (weak)
-   | Band | PRs | Defective | Escape rate |
-   Findings … (with PR/commit evidence)
-   ### Review rules
-   Findings …
-   ### Recommended changes
-   1. risk-model.json: business_weights.dependents 0.30 → 0.40 — biz AUC 0.67 (best); replay AUC 0.64 → 0.66
-   2. rules/quality.md: add Q-13 "…" (major, Moderate) — would have caught #478 → #502, #511 → #530
-   ### Caveats (sample size, heuristic links, incomplete look-ahead)
+   ## clean-eval retro: <since> → <until>
+   N PRs merged, M with comments by people · A rules to add · C rules to change
+   ### Rules to add
+   #### Q-20 (minor, Low)
+   <rule text>
+   _Why:_ <rationale>
+   | PR | Comment | Kind | Where | Quote | Why |
+   ### Rules to change
+   ### Cases no proposal takes
+   ### Notes
    ```
-   Every recommendation cites its evidence. Interactive: ask which to apply. When applying: edit the
-   `.clean-eval/` files, and offer `/risk-heat-map` to refresh the README with the new policy.
+   Link each comment by its `url`. Ask which proposals to apply. When applying: edit `.clean-eval/rules/<name>.md`
+   (to change a bundled rule, copy `$SK/pr-review/references/rules/<name>.md` there first: it then replaces the
+   bundled file), keeping rule IDs unique across all files.
 
 ## CI mode
 
 When the prompt says you're running in CI, you have **no shell, no network and no GitHub access** — only file
-tools. The action has already done steps 1–2 and the mechanical part of 3–4, read-only, in the context directory
-named in the prompt:
+tools, and you may write only to the agent directory. The action has already done steps 1–3, read-only, in the
+context directory named in the prompt:
 
 | File | Contents |
 |---|---|
-| `context.json` | period, PR and defect counts, baseline AUC, whether rule metrics are reliable |
+| `context.json` | the period, how many PRs and how many with comments by people, the PRs whose reviews couldn't be read, the repository's own rule files, notes |
 | `retro-history.json` | the step-2 output |
-| `sensitivity.json` | replays of every one-knob change (`overall_peak_share` ±0.1; every weight in `business_weights`, `effects_mix`, `entropy_weights`, `unverified_mix` ±0.1 and → 0): AUC, band escape rates and band mix — use these instead of running replays |
-| `defects/index.json` + `defects/NN-prX-{pr,fix}.patch` | the PR and fix diffs (overlapping files) for up to 30 defect links, highest-risk first — use these for step 3 |
-| `risk-model.orig.json`, `rules.orig/` | the repository's current overrides (`{}` when none) and its own rule files (none when it has none) |
-| `risk-model.defaults.json`, `rules.defaults/` | every policy field with its default, and clean-eval's rule files (a file in `rules.orig/` replaces the one of its name) |
+| `rules.md` | the rules in force, as one text |
+| `patches/pr-<number>.patch` | for the PRs people commented on inline, the diff of the files they commented on |
 
-**Coverage:** do step 3 from the patches — read the PR and fix patch for at least the first 10 links in
-`defects/index.json` (all of them if fewer), say how many you read and how many links you dropped as false, and
-base AUC/escape-rate conclusions on the verified set. Don't ask anything. With `apply=false`, write nothing outside
-the agent directory. With `apply=true` you may
-edit `.clean-eval/risk-model.json` (overrides: start from `risk-model.orig.json`, add only what you change) and the
-rule files in `.clean-eval/rules/`: edit one of the repository's (from `rules.orig/`), copy one of clean-eval's from
-`rules.defaults/` to change it, or add one. The action then accepts a model edit only if it is a valid policy
-that changes nothing but tunable knobs (weights, mixes, saturations, points, standards, `overall_peak_share`,
-`unrated_band`; never `depth`, `exclude` or the path patterns), and only if its replay AUC
-is not below the baseline — otherwise it restores the file. It keeps the rule files you changed only if the rules of
-all files, over clean-eval's, still parse into unique rule IDs; otherwise it restores them all.
-Any other file you create or change under `.clean-eval/` is restored to its previous state.
-The action also refuses model edits when the sample is under 20 PRs or 5 defective PRs, or AUC is undefined.
-Then write to the agent directory:
-- `report.md` — the step-6 report, saying which recommendations you applied.
-- `result.json` — exactly:
-  ```json
-  {"recommendations": [{"target": "risk-model.json|rules/<pack>.md", "change": "…", "evidence": "…"}]}
-  ```
-  The action takes PR counts and AUC from the history itself and reports whether each edit was accepted.
+Do steps 4 and 5, then write `result.json` to the agent directory, exactly:
+```json
+{
+  "proposals": [
+    {"action": "add", "rule": "Q-20", "severity": "minor", "min_tier": "Low", "text": "…", "rationale": "…",
+     "cases": [{"pr": 12, "comment": "inline-345", "kind": "gap", "note": "…"}]},
+    {"action": "change", "rule": "CA-03", "text": "…", "rationale": "…",
+     "cases": [{"pr": 15, "comment": "inline-678", "kind": "disagreement", "note": "…"}]}
+  ],
+  "other_cases": [{"pr": 18, "comment": "conversation-90", "kind": "gap", "note": "…"}]
+}
+```
+`comment` is the comment's `id` in `retro-history.json`; `kind` is `gap` or `disagreement`; `note` says in a sentence
+what the comment shows. For a change, give only what changes (`severity`, `min_tier` and `text` are optional). Write no
+report: the action renders it from your result. It keeps a proposal only if the rule to change exists, the rule to add
+has a new ID with a severity, tier and text, and at least one comment it cites is in the history; it quotes each
+comment from the history itself, and says what it dropped.

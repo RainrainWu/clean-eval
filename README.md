@@ -12,7 +12,7 @@ authenticated `gh` for reviews by PR number.
 |---|---|
 | `/risk-heat-map` | Rates every module on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and draws the treemap below. |
 | `/pr-review [PR#\|branch]` | Reviews a change against the rules in `pr-review/references/rules/`, with depth scaled by the riskiest module it touches, and comments the verdict on the PR. |
-| `/retro [period]` | Looks back on merged PRs, links later fixes and reverts to their causes, and recommends tuning for the risk model and rules. |
+| `/retro [period]` | Reads what people said in the reviews of merged PRs, and proposes review rules to add or change, each backed by the comments that call for it. |
 
 A repository can tune them in `.clean-eval/` (`risk-model.json`, `rules/<name>.md`, `review.json`). CI reads it from the
 PR's base commit, so a PR can't relax the rules it is judged by.
@@ -27,7 +27,7 @@ Each skill is an action of its own: `RainrainWu/clean-eval/risk-heat-map`, `Rain
   with:
     fetch-depth: 0                 # required: risk scoring reads git history
     persist-credentials: false     # recommended: keep the token out of .git/config
-- uses: RainrainWu/clean-eval/pr-review@v1
+- uses: RainrainWu/clean-eval/pr-review@v2
   with:
     anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
@@ -44,7 +44,7 @@ permissions:
   pull-requests: write
   id-token: write                  # lets the job request its OIDC token
 steps:
-  - uses: RainrainWu/clean-eval/pr-review@v1
+  - uses: RainrainWu/clean-eval/pr-review@v2
     with:
       anthropic-federation-rule-id: ${{ vars.ANTHROPIC_PR_FEDERATION_RULE_ID }}
       anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
@@ -61,11 +61,11 @@ Notes:
   `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.
 - `risk-heat-map` reads `coverage.xml` at the root or one level below for the Unverified aspect; run your tests first
   with pytest-cov (`--cov-report=xml`), and point `coverage-report` at the report when it is elsewhere.
-- `@v1` follows the latest 1.x release; pin a release or commit SHA to change versions only on purpose.
+- `@v2` follows the latest 2.x release; pin a release or commit SHA to change versions only on purpose.
 - The actions never commit. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Each action lists
   its inputs and outputs in its `action.yml`: [`risk-heat-map`](risk-heat-map/action.yml),
   [`pr-review`](pr-review/action.yml), [`retro`](retro/action.yml).
-- The root action, `RainrainWu/clean-eval@v1` with a `skill` input, runs any of the three; it is the Marketplace entry.
+- The root action, `RainrainWu/clean-eval@v2` with a `skill` input, runs any of the three; it is the Marketplace entry.
 
 ## Risk Heat Map
 
