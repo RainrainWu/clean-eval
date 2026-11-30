@@ -90,6 +90,8 @@ class TestRefusedOverrides:
                 id="{'business_weights': every default at 0}",
             ),
             {"version": "2"},
+            {"review_effort": {"Huge": "low"}},
+            {"review_effort": {"Low": "fast"}},
             {"effects_scale": "40"},
             {"effects_scale": float("nan")},
             {"business_weights": {"size": float("inf")}},
@@ -129,6 +131,34 @@ class TestFromText:
         with pytest.raises(InvalidPolicy) as raised:
             Policy.from_text("{not json", "risk-model.json")
         assert "risk-model.json is not valid JSON" in str(raised.value)
+
+
+class TestReviewEffort:
+    """The effort a review runs at, by its worst band: low for Low, medium for Moderate, high above; an override of one
+    band keeps the others' defaults."""
+
+    def test_the_default_effort_rises_with_the_band(
+        self,
+        default_policy,
+    ):
+        assert [default_policy.review_effort[band] for band in ("Low", "Moderate", "High", "Critical")] == [
+            "low",
+            "medium",
+            "high",
+            "high",
+        ]
+
+    @pytest.mark.parametrize("policy", [{"review_effort": {"Low": "medium", "Critical": "max"}}], indirect=True)
+    def test_an_override_names_only_the_bands_it_changes(
+        self,
+        policy,
+    ):
+        assert [policy.review_effort[band] for band in ("Low", "Moderate", "High", "Critical")] == [
+            "medium",
+            "medium",
+            "high",
+            "max",
+        ]
 
 
 class TestPolicy:

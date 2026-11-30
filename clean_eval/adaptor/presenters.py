@@ -231,7 +231,7 @@ VERDICT_LABELS = frozendict(
     }
 )
 MODULES_SHOWN = 5  # the riskiest modules a comment names; it counts the rest
-SUMMARY_COLUMNS = ("Risk", "Modules", "Rules checked", "Findings")
+SUMMARY_COLUMNS = ("Risk", "Effort", "Modules", "Rules checked", "Findings")
 VIOLATION_COLUMNS = ("Rule", "Severity", "Where", "Finding", "Fix")
 UNCOVERED_COLUMNS = ("Severity", "Where", "Finding", "Fix")
 
@@ -362,6 +362,7 @@ class MarkdownReportPresenter(ReportPresenter):
     ) -> str:
         summary = [
             "%s %s, score %d" % (BAND_STYLE[comment.max_tier][1], comment.max_tier, comment.max_score),
+            str(comment.effort or "—"),
             modules_cell(comment.modules),
             "%d of %d (min tier up to %s)" % (comment.rules_checked, comment.rules_total, comment.max_tier),
             " · ".join("%d %s" % (count, severity) for severity, count in comment.severity_counts.items()),

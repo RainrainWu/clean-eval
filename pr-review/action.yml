@@ -81,6 +81,9 @@ outputs:
   max-tier:
     description: "Most severe risk band touched, from the heat map of the PR's base (Low | Moderate | High | Critical)"
     value: ${{ steps.run.outputs.max-tier }}
+  effort:
+    description: "The effort the review ran at (low | medium | high | xhigh | max), mapped from the worst band by the risk model's review_effort"
+    value: ${{ steps.run.outputs.effort }}
   blockers:
     description: "Number of blocker findings"
     value: ${{ steps.run.outputs.blockers }}

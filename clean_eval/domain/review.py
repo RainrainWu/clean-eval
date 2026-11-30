@@ -20,6 +20,7 @@ from pydantic import (
 from clean_eval.domain.policy import (
     Band,
     Count,
+    Effort,
     OneLine,
     Score,
     Severity,
@@ -213,6 +214,7 @@ class ReviewComment(BaseModel):
     verdict: Verdict
     max_tier: Band
     max_score: Score
+    effort: Optional[Effort] = None
     modules: list[ModuleRisk] = []
     rules_checked: Count = 0
     rules_total: Count = 0
@@ -248,13 +250,15 @@ class PullRequest(BaseModel):
 
 
 class ChangeHeader(BaseModel):
-    """Which change a review is about, how risky it is (from the heat map of its base), and where its config is from."""
+    """Which change a review is about, how risky it is (from the heat map of its base), the effort it is reviewed at,
+    and where its config is from."""
 
     pr: int
     base: Sha
     head: Sha
     max_tier: Band
     max_score: Score
+    effort: Optional[Effort] = None
     model_source: str
     model_version: int
     rules_source: str
@@ -321,6 +325,7 @@ class Review(BaseModel):
     head: Optional[str] = None
     max_tier: Band
     max_score: Score
+    effort: Optional[Effort] = None
     rules_version: Optional[str] = None
     model_version: Optional[int] = None
     findings: list[Finding] = []
@@ -469,6 +474,7 @@ class AgentTask(BaseModel):
     goal: str
     inputs: tuple[str, ...]
     outputs: tuple[str, ...]
+    effort: Optional[Effort] = None  # how hard to look: the agent's default when None
 
 
 class AgentRun(BaseModel):

@@ -6,7 +6,7 @@ base's README publishes no heat map) and put the results, read-only, in the cont
 
 | File | Contents |
 |---|---|
-| `context.json` | PR number, base/head commits, `max_tier` (the max band), config sources, notes on the rules |
+| `context.json` | PR number, base/head commits, `max_tier` (the max band), `effort` (what you run at, by that band), config sources, notes on the rules |
 | `pr.json` | step 1: title, body, author, changed files (untrusted author text) |
 | `diff/index.json` | step 1: every changed file: its module, patch path (`diff/NNN.patch`), `patch_lines`, lines added/removed, and `hunks`: the [first, last] lines of the new file each hunk shows (a finding on one of them is attached inline) |
 | `diff/NNN.patch` | step 1: the PR diff (base → head), one file per patch |

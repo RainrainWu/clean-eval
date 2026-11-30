@@ -328,6 +328,7 @@ def finalize_review(
         head=risk.head,
         max_tier=risk.max_tier,
         max_score=risk.max_score,
+        effort=risk.effort,
         rules_version=risk.rules_version,
         model_version=risk.model_version,
         findings=findings,
@@ -361,6 +362,7 @@ def review_comment(
         verdict=review.verdict,
         max_tier=review.max_tier,
         max_score=review.max_score,
+        effort=review.effort,
         modules=risk.modules,
         rules_checked=sum(rule.min_tier.rank <= review.max_tier.rank for rule in known.values()),
         rules_total=len(known),
@@ -378,6 +380,7 @@ def review_outputs(
             "verdict": review.verdict,
             "max-tier": review.max_tier,
             "max-score": str(review.max_score),
+            "effort": str(review.effort or ""),
             "blockers": str(review.blockers),
         }
     )

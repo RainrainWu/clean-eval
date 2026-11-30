@@ -160,6 +160,7 @@ class TestFinalizeReview:
             "verdict=request_changes",  # CA-01 is a blocker, whatever severity the agent gave it
             "max-tier=%s" % risk_report.max_tier,
             "max-score=%d" % risk_report.max_score,
+            "effort=high",
             "blockers=1",
         ]
         report = Path(

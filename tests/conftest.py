@@ -172,6 +172,7 @@ RISK_REPORT: frozendict[str, Any] = frozendict(
         "head": "c" * 40,
         "max_tier": "High",
         "max_score": 52,
+        "effort": "high",
         "model_source": "clean-eval default",
         "model_version": 2,
         "rules_source": "clean-eval default",
@@ -489,7 +490,7 @@ def agent_review(
 def risk_report(
     request,
 ):
-    """The RiskReport (risk.json) of the change under review: RISK_REPORT (PR 1 changes a.py, High band, score 52) with
+    """The RiskReport (risk.json) of the change under review: RISK_REPORT (PR 1 changes a.py, High band, score 52, reviewed at high effort) with
     the fields in `request.param` replaced."""
     return RiskReport.model_validate({**RISK_REPORT, **getattr(request, "param", {})})
 
@@ -1089,6 +1090,20 @@ def discounts_workspace():
             "message": "feat: discounts",
             "files": {"src/billing/a.py": "b\n" * 10, "src/new/n.py": "n\n"},
         },
+    ]
+
+
+@pytest.fixture
+def max_effort_at_base_workspace():
+    """A pull request's workspace whose base's risk model reviews every band at the max effort."""
+    effort = '{"review_effort": {"Low": "max", "Moderate": "max", "High": "max", "Critical": "max"}}'
+    return [
+        {
+            "message": "init",
+            "files": {"src/a.py": "1\n", "README.md": PUBLISHED_README, ".clean-eval/risk-model.json": effort},
+            "days_ago": 3,
+        },
+        {"branch": "feature", "message": "change", "files": {"src/a.py": "2\n"}},
     ]
 
 

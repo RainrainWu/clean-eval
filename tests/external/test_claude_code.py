@@ -326,6 +326,24 @@ class TestRunAsTheSettingsSay:
         command = claude_runs.call_args.args[0]
         assert command[command.index("--model") + 1] == "claude-opus-5-5"
         assert command[command.index("--max-turns") + 1] == "9"
+        assert "--effort" not in command  # a task without an effort leaves Claude Code's default
+
+
+@pytest.mark.parametrize("environ", [lf("agent_variables")], indirect=True)
+@pytest.mark.parametrize("agent_task", [{"effort": "high"}], indirect=True)
+class TestRunAtTheTasksEffort:
+    """A task's effort is passed to Claude Code as --effort."""
+
+    def test_the_effort_is_passed_on(
+        self,
+        claude_code,
+        claude_runs,
+        run_folders,
+        agent_task,
+    ):
+        claude_code.run(agent_task, run_folders, [])
+        command = claude_runs.call_args.args[0]
+        assert command[command.index("--effort") + 1] == "high"
 
 
 @pytest.mark.parametrize("environ", [lf("federated_job")], indirect=True)
