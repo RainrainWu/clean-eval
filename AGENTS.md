@@ -23,8 +23,8 @@ uv run ruff format .                                     # format: Black's style
 uv run ty check                                          # type check: the package, the tests and .github/scripts
 uv run python -I clean_eval rate --out <dir>             # rate this repository -> <dir>/data.json
 uv run python -I clean_eval report <dir>/data.json       # the summary table
-uv run python -I clean_eval assess --base master --head HEAD   # the risk a change carries
-uv run python -I clean_eval rules --rev master           # the review rules a change based at master is held to
+uv run python -I clean_eval assess --base main --head HEAD   # the risk a change carries
+uv run python -I clean_eval rules --rev main             # the review rules a change based at main is held to
 uv run python -I clean_eval history --since 2026-01-01 --until 2026-02-01   # merged PRs and their reviews (needs gh)
 ```
 
@@ -144,7 +144,7 @@ them).
 
 ## Releases
 
-Releases are semver tags on `master`, and the version lives in `pyproject.toml`.
+Releases are semver tags on `main`, and the version lives in `pyproject.toml`.
 1. Bump the version in a PR with `uv version --bump minor` (or `major` / `patch`; `uv version X.Y.Z-rc.N` for a
    pre-release). It updates `uv.lock` too.
 2. After it merges, tag the merge commit `vX.Y.Z` and push the tag.
