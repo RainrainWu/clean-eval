@@ -171,7 +171,7 @@ class TestRate:
         (core,) = rated.modules
         assert core.loc == 100
         assert core.facts is not None
-        assert core.facts.fan_in == 1  # src/api, outside the scope, imports it
+        assert core.facts.fan_in == 1
         assert rated.loc_total == 100
         assert rated.notes[1].startswith("Scope: only src/core/* are rated")
 

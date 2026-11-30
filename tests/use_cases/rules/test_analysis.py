@@ -236,7 +236,7 @@ class TestGraphQueries:
         in_scope = {path: module for path, module in three_files_modules.items() if path != "a.py"}
         fan_in, fan_out = analysis.dependents(graph, in_scope, {"a.py": "outer"})
         assert fan_in["B"] == {"outer"}
-        assert not fan_out  # no module's fan_out counts a file outside them
+        assert not fan_out
 
     def test_functions_by_module_leave_test_code_out(
         self,

@@ -126,7 +126,7 @@ class TestRiskHeatMapInclude:
                 action.outputs()["result"],
             ).read_text()
         )
-        assert result["loc_total"] == 10  # src/billing only, not src/users
+        assert result["loc_total"] == 10
         assert any(note.startswith("Scope: only src/billing/* are rated") for note in result["notes"])
         assert any("include from the action's input" in note for note in result["notes"])
 
