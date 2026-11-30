@@ -1,11 +1,11 @@
 # The unit, architecture and end-to-end tests (fake gh/claude, no network, no secrets), ruff's lint and format checks and
-# ty's type check, on every push to a pull request and to master, in the environment uv.lock pins.
+# ty's type check, on every push to a pull request and to main, in the environment uv.lock pins.
 name: tests
 on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

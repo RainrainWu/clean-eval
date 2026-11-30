@@ -1,7 +1,8 @@
 # Publish a release when a semver tag is pushed: vX.Y.Z, or vX.Y.Z-alpha.N / -beta.N / -rc.N for a pre-release.
-# `check` verifies the tag (semver, on master, equal to pyproject.toml's version, newer than every release tag) and runs
+# `check` verifies the tag (semver, on main, equal to pyproject.toml's version, newer than every release tag) and runs
 # the tests at it, with read-only access. `publish` then creates the GitHub Release with generated notes and, for a
-# stable release, moves the major tag (v1) that `uses: RainrainWu/clean-eval@v1` follows; it runs no repository code.
+# stable release, moves the major tag (v2) that `uses: RainrainWu/clean-eval/<skill>@v2` follows; it runs no repository
+# code.
 # How to cut a release: AGENTS.md, "Releases".
 name: release
 on:
@@ -28,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0               # master's history and every tag, for the checks
+          fetch-depth: 0               # main's history and every tag, for the checks
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:

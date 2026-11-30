@@ -1,8 +1,8 @@
-# Dogfood: run this repo's actions on its own PRs (`uses: ./pr-review` runs the PR's own action code, so this is a
-# smoke test, not an independent review). The test suite runs in tests.yml.
+# Dogfood: run this repo's actions on a checkout of it (`uses: ./pr-review` runs the checkout's own action code, so
+# this is a smoke test, not an independent review). Manual only for now (Actions tab, "Run workflow"): the pr-review job
+# needs an ANTHROPIC_API_KEY secret. The test suite runs in tests.yml on every PR.
 name: self-test
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:

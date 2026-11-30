@@ -1,10 +1,10 @@
 """Check a release tag before the release workflow publishes it, and print what the workflow needs as step outputs.
 
-usage: python -I .github/scripts/check_release.py <tag> [--branch origin/master]
+usage: python -I .github/scripts/check_release.py <tag> [--branch origin/main]
 
 A release tag is a semantic version: vMAJOR.MINOR.PATCH, or a pre-release vMAJOR.MINOR.PATCH-alpha.N, -beta.N or -rc.N
 (the pre-releases Python versions can express too; no build metadata). It must:
-  - point at a commit on the release branch (default: origin/master);
+  - point at a commit on the release branch (default: origin/main);
   - equal the version in pyproject.toml at that commit, as `uv version` writes it (1.2.0, or 1.3.0rc1 for v1.3.0-rc.1);
     `uv sync --locked` then checks uv.lock agrees;
   - be newer, by semver precedence, than every other release tag.
@@ -67,7 +67,7 @@ def git(
 
 def check(
     tag,
-    branch="origin/master",
+    branch="origin/main",
 ):
     """The step outputs for releasing `tag`; ReleaseError says why it can't be released."""
     version = parse(tag)
@@ -119,7 +119,7 @@ def check(
 
 @click.command(help="Check a release tag and print the release workflow's step outputs.")
 @click.argument("tag")
-@click.option("--branch", default="origin/master", show_default=True, help="the branch releases are cut from")
+@click.option("--branch", default="origin/main", show_default=True, help="the branch releases are cut from")
 @click.pass_context
 def main(
     context,
