@@ -23,7 +23,8 @@ Rate every sub-module of **this** repository and refresh the README's heat map: 
 
 `OUT` = `<scratchpad>/risk-heat-map/<repo>-<YYYYMMDD>` (must not exist). `CE rate --out <OUT>` rates the tracked
 Python files of the working tree and writes `<OUT>/data.json`. Options: `--depth N` (default 3); `--rev <rev>` rates a
-revision from git objects.
+revision from git objects; `--coverage <path>` reads that coverage report (default: `coverage.xml` at the root or one
+level below).
 
 ## Step 2 - Level
 

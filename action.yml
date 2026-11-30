@@ -74,6 +74,12 @@ inputs:
     description: "risk-heat-map: where the SVG treemap the README shows is written, relative to the repo root"
     required: false
     default: docs/risk-heatmap.svg
+  coverage-report:
+    description: >-
+      risk-heat-map: the coverage report (Cobertura XML, e.g. coverage.xml as pytest-cov writes it), relative to the repo root.
+      Empty: coverage.xml at the root or one level below, if any. A report that isn't there fails the run.
+    required: false
+    default: ""
   include:
     description: >-
       risk-heat-map: globs of the only source paths to rate, one per line (e.g. services/billing/*), instead of the
@@ -167,6 +173,7 @@ runs:
         CE_DIAGRAM: ${{ inputs.diagram }}
         CE_USE_CLAUDE: ${{ inputs.use-claude }}
         CE_INCLUDE: ${{ inputs.include }}
+        CE_COVERAGE_REPORT: ${{ inputs.coverage-report }}
         CE_MODEL: ${{ inputs.model }}
         CE_MAX_TURNS: ${{ inputs.max-turns }}
         CE_CLAUDE_VERSION: ${{ inputs.claude-code-version }}

@@ -34,6 +34,7 @@ import pytest
 from clean_eval.domain.policy import Policy
 from clean_eval.domain.rating import (
     Graph,
+    LineCoverage,
     RatingCache,
     Snapshot,
 )
@@ -213,10 +214,14 @@ def host(
 def coverage(
     request,
 ):
-    """A CoverageReport whose line rates ({path: share of lines covered}) are `request.param`; none when not
-    parametrized."""
+    """A CoverageReport whose report, coverage.xml, holds the line rates ({path: share of lines covered}) in
+    `request.param`; no report when not parametrized."""
+    rates = dict(getattr(request, "param", {}))
     mock = create_autospec(CoverageReport, instance=True)
-    mock.line_rates.return_value = dict(getattr(request, "param", {}))
+    mock.line_rates.return_value = LineCoverage(
+        report="coverage.xml" if rates else None,
+        line_rates=rates,
+    )
     return mock
 
 

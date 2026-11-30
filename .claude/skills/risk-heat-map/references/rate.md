@@ -55,7 +55,9 @@ lines 0.04 · TODO density 0.02; a module with no functions uses a neutral value
 
 Static: `0.5 * (1 - linked functions / functions) + 0.5 * (1 - min(1, ratio / 0.8))`, scaled to 100; a function is linked
 when the graph links a test to it, `ratio` is the linked test files' lines over source lines. No functions scores 20; with
-a `coverage.xml` in the working tree, averaged with `1 - line rate`. +5 for one test scale only, +10 when Side Effects
+a Cobertura coverage report in the working tree, averaged with `1 - line rate`. Its file names are mapped to repository
+paths through the report's `<source>` folders, so `--cov=src` reports match; the heat map's notes say which report was
+read and how many rated files it covered. +5 for one test scale only, +10 when Side Effects
 score 40+ and no integration or e2e test is linked. **N/A** (no score, no level): build manifests (GHA workflows,
 pre-commit hooks), infrastructure manifests (terraform, kustomize, helm, k8s) and test code.
 

@@ -154,6 +154,11 @@ class HeatmapSettings(BaseModel):
         alias="CE_USE_CLAUDE",
         description="risk-heat-map: let the agent level the four aspects",
     )
+    coverage_report: Optional[str] = Field(
+        None,
+        alias="CE_COVERAGE_REPORT",
+        description="risk-heat-map: the coverage report (coverage.xml), relative to the workspace (default: found)",
+    )
     include: str = Field(
         "",
         alias="CE_INCLUDE",

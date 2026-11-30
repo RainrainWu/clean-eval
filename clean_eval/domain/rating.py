@@ -110,6 +110,16 @@ class FileSyntax(BaseModel):
 # The knowledge graph as the business rules see it: relationships between files, functions and tests.
 
 
+class LineCoverage(BaseModel):
+    """What a working tree's coverage report says: the report read (its path relative to the tree, None when there is
+    none) and each file's share of lines covered, by its path relative to the tree."""
+
+    report: Optional[str] = None
+    line_rates: dict[str, Fraction] = Field(
+        default_factory=dict,
+    )
+
+
 class Graph(BaseModel):
     nodes: dict[str, tuple[str, str, bool]]  # qualified name -> (kind, repo-relative file, is_test), Python only
     links: dict[str, set[str]]  # file -> files it imports or calls into (resolved edges only)

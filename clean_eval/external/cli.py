@@ -478,6 +478,7 @@ def heatmap_options(
 @click.option("--rev", help="rate this revision, read from git objects (default: the working tree)")
 @click.option("--depth", type=int, help="levels of modules: 1 is the top-level folders (default from the policy: 3)")
 @click.option("--max-modules", type=int, help="at most this many modules (default from the policy: 60)")
+@click.option("--coverage", help="the coverage report (coverage.xml), relative to --repo (default: found)")
 @click.option("--out", required=True, help="folder for data.json")
 def rate(
     repo: str,
@@ -485,6 +486,7 @@ def rate(
     rev: Optional[str],
     depth: Optional[int],
     max_modules: Optional[int],
+    coverage: Optional[str],
     out: str,
 ) -> None:
     policy, source = load_policy(FS, repo, model)
@@ -492,7 +494,14 @@ def rate(
         heatmap = rate_revision(git(repo), CLOCK, rev, policy, RatingCache(), depth, max_modules)
     else:
         heatmap = rate_working_tree(
-            git(repo), FS, coverage_report(), CLOCK, policy, depth=depth, max_modules=max_modules
+            git(repo),
+            FS,
+            coverage_report(),
+            CLOCK,
+            policy,
+            depth=depth,
+            max_modules=max_modules,
+            coverage_report=coverage,
         )
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(FS, heatmap, FS.join(out, "data.json"))
