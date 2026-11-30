@@ -154,6 +154,11 @@ class HeatmapSettings(BaseModel):
         alias="CE_USE_CLAUDE",
         description="risk-heat-map: let the agent level the four aspects",
     )
+    include: str = Field(
+        "",
+        alias="CE_INCLUDE",
+        description="risk-heat-map: globs of the only source paths rated, one per line (instead of the risk model's)",
+    )
 
 
 class AgentSettings(BaseModel):

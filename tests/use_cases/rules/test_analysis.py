@@ -106,6 +106,15 @@ class TestIgnoredAndExcludedPaths:
     ):
         assert not analysis.ignored(path, policy)  # they steer behaviour
 
+    @pytest.mark.parametrize("policy", [{"include": ["src/*"], "exclude": ["src/gen/*"]}], indirect=True)
+    def test_the_policy_rates_only_what_it_includes_less_what_it_excludes(
+        self,
+        policy,
+    ):
+        assert not analysis.excluded("src/x.py", policy)
+        assert analysis.excluded("lib/x.py", policy)
+        assert analysis.excluded("src/gen/x.py", policy)
+
     @pytest.mark.parametrize("policy", [{"exclude": ["vendor/*"]}], indirect=True)
     def test_the_policy_excludes_paths_by_glob(
         self,
@@ -218,6 +227,16 @@ class TestGraphQueries:
     ):
         fan_in, fan_out = analysis.dependents(graph, three_files_modules)
         assert (fan_in["B"], fan_out["A"]) == ({"A"}, {"B"})
+
+    def test_files_outside_every_module_still_depend_on_the_modules_they_import(
+        self,
+        graph,
+        three_files_modules,
+    ):
+        in_scope = {path: module for path, module in three_files_modules.items() if path != "a.py"}
+        fan_in, fan_out = analysis.dependents(graph, in_scope, {"a.py": "outer"})
+        assert fan_in["B"] == {"outer"}
+        assert not fan_out
 
     def test_functions_by_module_leave_test_code_out(
         self,

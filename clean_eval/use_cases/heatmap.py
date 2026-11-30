@@ -185,16 +185,27 @@ def rated_sources(
     files: list[SourceFile],
     policy: Policy,
 ) -> list[SourceFile]:
-    """The files the ratings cover: source (not tests) that the policy doesn't exclude."""
+    """The files the ratings cover: source (not tests) that the policy includes and does not exclude."""
     return [f for f in files if not f.is_test and not analysis.excluded(f.path, policy)]
 
 
 def no_python_error(
     snapshot: Snapshot,
+    policy: Policy,
 ) -> NoPythonSource:
+    scope = " within include (%s)" % ", ".join(policy.include) if policy.include else ""
     return NoPythonSource(
-        "no Python source files in %s at %s" % (snapshot.repo, snapshot.ref),
+        "no Python source files%s in %s at %s" % (scope, snapshot.repo, snapshot.ref),
     )
+
+
+def outside_folders(
+    files: list[SourceFile],
+    file_mod: dict[str, str],
+) -> dict[str, str]:
+    """The source files no module holds, {path: "outside:" + its folder}: they are not rated, but what they import
+    counts. The prefix keeps a folder from being taken for the module of the same name."""
+    return {f.path: "outside:" + f.path.rpartition("/")[0] for f in files if not f.is_test and f.path not in file_mod}
 
 
 def module_effects(
@@ -313,7 +324,7 @@ def rate_modules(
     and depends on; each test file's size and modules; the coverage report's `line_rates`; and the lines of rated code
     (`total_loc`)."""
     file_mod = {f.path: m for m, fl in mods.items() for f in fl}
-    fan_in, fan_out = dependents(graph, file_mod)
+    fan_in, fan_out = dependents(graph, file_mod, outside_folders(files, file_mod))
     funcs_of, test_mods = functions_by_module(graph, file_mod), test_files_to_modules(graph, file_mod)
     test_loc = {f.path: f.loc for f in files if f.is_test}
     signals = {f.path: file_signals(f, signals_cache) for fl in mods.values() for f in fl}
@@ -345,12 +356,16 @@ def rate(
     src = rated_sources(files, policy)
     mods, notes = split_modules(src, policy, depth, max_modules)
     if not mods:
-        raise no_python_error(snapshot)
+        raise no_python_error(snapshot, policy)
     notes.insert(
         0,
         "Knowledge graph (%s): %d nodes, %d edges"
         % (graph.stats.get("source", "graph"), graph.stats.get("nodes", 0), graph.stats.get("edges", 0)),
     )
+    if policy.include:
+        notes.insert(
+            1, "Scope: only %s are rated; code outside it still counts as a dependent" % ", ".join(policy.include)
+        )
     total_loc = sum(f.loc for f in src) or 1
     ratings = rate_modules(mods, files, graph, policy, coverage or {}, total_loc, signals_cache)
     notes.append("Unverified uses test links from the graph" + ("" if coverage else "; no coverage report in the repo"))
@@ -378,7 +393,7 @@ def rate_working_tree(
     """The Heatmap of the working tree as it is on disk, with the line coverage its report holds."""
     snapshot, files = read_working_tree(git, fs, policy)
     if not rated_sources(files, policy):
-        raise no_python_error(snapshot)
+        raise no_python_error(snapshot, policy)
     return rate(
         snapshot,
         files,
@@ -404,7 +419,7 @@ def rate_revision(
     across revisions, so rating many of them reads and parses each file version once."""
     snapshot, files = read_revision(git, rev, policy, cache.blobs)
     if not rated_sources(files, policy):
-        raise no_python_error(snapshot)
+        raise no_python_error(snapshot, policy)
     return rate(
         snapshot,
         files,
@@ -591,6 +606,13 @@ def publish_heatmap(
     )
 
 
+def input_globs(
+    text: str,
+) -> tuple[str, ...]:
+    """The globs of an input that lists one per line, blank lines left out."""
+    return tuple(line.strip() for line in text.splitlines() if line.strip())
+
+
 def run_heatmap_action(
     git: Git,
     fs: FileSystem,
@@ -609,6 +631,10 @@ def run_heatmap_action(
     the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap)."""
     log.step("Rate every module")
     policy, source = load_policy(fs, folders.workspace)
+    included = input_globs(settings.heatmap.include)
+    if included:
+        policy = policy.model_copy(update={"include": included})
+        source += "; include from the action's input"
     heatmap = rate_working_tree(git, fs, coverage, clock, policy)
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))

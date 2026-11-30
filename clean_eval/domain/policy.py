@@ -243,7 +243,6 @@ V1_KEYS = frozenset(
         "module_roots",
         "module_depth",
         "modules",
-        "include",
         "new_module_tier",
         "test_roots",
         "test_file_pattern",
@@ -272,7 +271,8 @@ class Policy(BaseModel):
     max_modules: AtLeastOne = 60
     split_min_loc: AtLeastOne = 200
     split_max_files: AtLeastOne = 25
-    exclude: tuple[str, ...] = ()  # globs of source paths that are not rated (vendored or generated code)
+    include: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
     # Paths a change may touch without carrying risk of its own: documentation and images. Not every Markdown file:
     # agent instructions (SKILL.md, CLAUDE.md, AGENTS.md) and review rules steer behaviour, so they stay risky.
     ignore_paths: tuple[str, ...] = (
@@ -481,6 +481,7 @@ STRUCTURAL = frozenset(
         "max_modules",
         "split_min_loc",
         "split_max_files",
+        "include",
         "exclude",
         "ignore_paths",
         "test_dirs",

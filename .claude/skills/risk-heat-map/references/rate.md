@@ -75,5 +75,15 @@ A repository tunes the numbers above in `.clean-eval/risk-model.json`: a JSON ob
 `Policy` in `clean_eval/domain/policy.py`, each overriding its default (dictionaries merge key by key; keys starting with
 `_` are comments). Every value is checked; an unknown key or a v1-model file (`window_days`, `likelihood_weights`, ...)
 is refused with a message. `/retro` may change only the tunable knobs (weights, mixes, saturations, points, standards,
-`overall_peak_share`, `unrated_band`) and never the structural ones (`depth`, `max_modules`, `split_*`, `exclude`,
+`overall_peak_share`, `unrated_band`) and never the structural ones (`depth`, `max_modules`, `split_*`, `include`, `exclude`,
 `ignore_paths` and the path patterns). Example: `{"business_weights": {"dependents": 0.4}, "unrated_band": "High"}`.
+
+### Rating only some paths of a large code base
+
+`include` is a list of globs of source paths (`["services/billing/*", "libs/core/*"]`); when it is set, only matching
+files are rated, and `exclude` then drops files within them. Code outside the scope is not rated or drawn, but the
+modules it imports still count it as a dependent (Business Impact), and the heat map's notes state the scope. A changed
+path outside every rated module is unrated in a review: it takes `unrated_band`, which is the knob for how risky such a
+change is. A review reads `include` from the PR's base commit, so a PR can't narrow the scope it is judged by. The action's
+`include` input replaces it for a `risk-heat-map` run only; keep the two the same, or the heat map and the reviews rate
+different scopes.
