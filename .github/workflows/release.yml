@@ -2,7 +2,7 @@
 # `check` verifies the tag (semver, on master, equal to pyproject.toml's version, newer than every release tag) and runs
 # the tests at it, with read-only access. `publish` then creates the GitHub Release with generated notes and, for a
 # stable release, moves the major tag (v1) that `uses: RainrainWu/clean-eval@v1` follows; it runs no repository code.
-# How to cut a release: README.md, "Releasing".
+# How to cut a release: AGENTS.md, "Releases".
 name: release
 on:
   push:
