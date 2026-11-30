@@ -28,9 +28,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false  # create-pull-request authenticates with its own token
       - id: retro
-        uses: RainrainWu/clean-eval@v1
+        uses: RainrainWu/clean-eval/retro@v1
         with:
-          skill: retro
           anthropic-federation-rule-id: ${{ vars.ANTHROPIC_MAIN_FEDERATION_RULE_ID }}
           anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           anthropic-service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}

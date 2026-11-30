@@ -1,0 +1,122 @@
+name: clean-eval retro
+description: Look back on merged PRs, measure how well the risk model and review rules predicted later fixes, and propose tuning.
+author: RainrainWu
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  # --- Claude credentials: one of an API key, an OAuth token, or keyless workload identity
+  # federation (the anthropic-federation-* inputs; the job needs `id-token: write`). For Bedrock/Vertex, leave them
+  # all empty and set CLAUDE_CODE_USE_BEDROCK / CLAUDE_CODE_USE_VERTEX (plus cloud credentials) in the step's env.
+  anthropic-api-key:
+    description: Anthropic API key
+    required: false
+  claude-code-oauth-token:
+    description: Claude Code OAuth token (alternative to anthropic-api-key)
+    required: false
+  anthropic-federation-rule-id:
+    description: >-
+      Keyless sign-in, instead of a key or token: the workload identity federation rule (fdrl_...) under which the
+      job's GitHub OIDC token is traded for a short-lived credential. The job needs `id-token: write`.
+    required: false
+  anthropic-organization-id:
+    description: With anthropic-federation-rule-id, the Anthropic organization's ID
+    required: false
+  anthropic-service-account-id:
+    description: With anthropic-federation-rule-id, the service account (svac_...) to act as
+    required: false
+  anthropic-workspace-id:
+    description: With anthropic-federation-rule-id, the workspace, when the rule covers more than one
+    required: false
+  github-token:
+    description: Token for gh (read PRs, post reviews). Needs pull-requests:write to post.
+    required: false
+    default: ${{ github.token }}
+
+  # --- retro
+  since:
+    description: "Period start YYYY-MM-DD (default: 90 days ago)"
+    required: false
+  until:
+    description: "Period end YYYY-MM-DD (default: today)"
+    required: false
+  apply:
+    description: "Let the agent edit .clean-eval/risk-model.json and the rule files in .clean-eval/rules/ (true|false). A model edit is kept only if it is well-formed, changes only tunable keys and doesn't lower AUC on replay; a rules edit, only if the rules still parse into unique rule IDs. The action never commits; follow with a create-PR step."
+    required: false
+    default: "false"
+
+  # --- common
+  working-directory:
+    description: Repository root to operate on (must be a full-history checkout)
+    required: false
+    default: ${{ github.workspace }}
+  model:
+    description: Claude model override (e.g. claude-opus-5-5)
+    required: false
+  max-turns:
+    description: Max agent turns
+    required: false
+    default: "60"
+  claude-code-version:
+    description: "@anthropic-ai/claude-code npm version to install if claude is not on PATH (pinned; bump deliberately)"
+    required: false
+    default: "2.1.328"
+  extra-prompt:
+    description: Extra instructions appended to the skill prompt
+    required: false
+
+outputs:
+  output-dir:
+    description: Directory containing report.md, result.json, claude.log, and the agent's context/ and agent/ folders
+    value: ${{ steps.run.outputs.output-dir }}
+  result:
+    description: Path to result.json
+    value: ${{ steps.run.outputs.result }}
+  auc:
+    description: "AUC of risk score vs escaped defects"
+    value: ${{ steps.run.outputs.auc }}
+
+runs:
+  using: composite
+  steps:
+    # clean-eval's own environment, from its lockfile (hash-checked), outside every checkout. uv runs in clean-eval's
+    # folder (the action's parent) with --no-config, so nothing in the repository under review can change what is
+    # installed.
+    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      with:
+        version: "0.13.7"
+        enable-cache: false
+    - id: env
+      shell: bash
+      working-directory: ${{ github.action_path }}/..
+      env:
+        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/clean-eval-venv
+      run: |
+        uv sync --frozen --no-config --no-dev
+        echo "python=$UV_PROJECT_ENVIRONMENT/bin/python" >> "$GITHUB_OUTPUT"
+    - id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # The inputs reach the command as CE_* variables, never interpolated into this script, so no input can inject
+      # shell code. The skill (retro) is the command's argument; the command reads the rest into its settings
+      # (clean_eval/settings.py; `clean_eval action --help` lists them).
+      env:
+        CE_PYTHON: ${{ steps.env.outputs.python }}
+        CE_WORKSPACE: ${{ inputs.working-directory }}
+        CE_OUTPUT_DIR: ${{ runner.temp }}/clean-eval
+        CE_SINCE: ${{ inputs.since }}
+        CE_UNTIL: ${{ inputs.until }}
+        CE_APPLY: ${{ inputs.apply }}
+        CE_MODEL: ${{ inputs.model }}
+        CE_MAX_TURNS: ${{ inputs.max-turns }}
+        CE_CLAUDE_VERSION: ${{ inputs.claude-code-version }}
+        CE_EXTRA_PROMPT: ${{ inputs.extra-prompt }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key || env.ANTHROPIC_API_KEY }}
+        CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.claude-code-oauth-token || env.CLAUDE_CODE_OAUTH_TOKEN }}
+        ANTHROPIC_FEDERATION_RULE_ID: ${{ inputs.anthropic-federation-rule-id || env.ANTHROPIC_FEDERATION_RULE_ID }}
+        ANTHROPIC_ORGANIZATION_ID: ${{ inputs.anthropic-organization-id || env.ANTHROPIC_ORGANIZATION_ID }}
+        ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ inputs.anthropic-service-account-id || env.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+        ANTHROPIC_WORKSPACE_ID: ${{ inputs.anthropic-workspace-id || env.ANTHROPIC_WORKSPACE_ID }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: '"$CE_PYTHON" -I "$GITHUB_ACTION_PATH/../clean_eval" action retro'

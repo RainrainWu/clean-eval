@@ -18,17 +18,23 @@ PACKAGE = (
     )
     / "clean_eval"
 )
-# The command action.yml's last step runs: its `run:` line, which bash runs with the step's environment.
-RUN_LINE = re.findall(
-    r"^ +run: '(.+)'$",
-    (
-        Path(
-            ROOT,
-        )
-        / "action.yml"
-    ).read_text(),
-    re.MULTILINE,
-)[-1]
+SKILL_ACTIONS = ("risk-heat-map", "pr-review", "retro")  # the folders of the skills' own actions
+# The command each action's last step runs, by its folder ("" for the root action): its `run:` line, which bash runs
+# with the step's environment.
+RUN_LINES = frozendict(
+    {
+        folder: re.findall(
+            r"^ +run: '(.+)'$",
+            Path(
+                ROOT,
+                folder,
+                "action.yml",
+            ).read_text(),
+            re.MULTILINE,
+        )[-1]
+        for folder in ("", *SKILL_ACTIONS)
+    }
+)
 # The variables of the machine running the tests that a run must not inherit: the action's, the runner's, Claude's.
 NOT_INHERITED = ("CE_", "GITHUB_", "CLAUDE", "ANTHROPIC_", "ACTIONS_", "RUNNER_")
 FAKE_KEY = "sk-ant-api03-" + "k" * 40  # the Anthropic API key the agent may see
@@ -80,19 +86,28 @@ class Action:
     def run(
         self,
         checkout=None,
+        root=False,
         **inputs,
     ):
-        """Run the action's command in `checkout` (by default the workspace) with `inputs` as the action's inputs
-        (`fail_on="blocker"` sets CE_FAIL_ON), as action.yml's step runs it: its `run:` line, by bash, with
-        clean-eval's Python and its checkout as the action's; return the finished process."""
+        """Run an action's command in `checkout` (by default the workspace) with `inputs` as the action's inputs
+        (`fail_on="blocker"` sets CE_FAIL_ON), as its action.yml's step runs it: its `run:` line, by bash, with
+        clean-eval's Python and the action's folder; return the finished process. The action is the `skill` input's
+        own (whose run line names the skill), or the root one, given `skill` as CE_SKILL, when `root` is set or the
+        skill has no action of its own."""
         self.configure_fakes()
+        folder = "" if root or inputs.get("skill") not in SKILL_ACTIONS else inputs.pop("skill")
         where = str(checkout or self.workspace.path)
         env = {name: value for name, value in os.environ.items() if not name.startswith(NOT_INHERITED)}
         env.update(self.fake_bin.env())
         env.update(
             {
                 "CE_PYTHON": sys.executable,
-                "GITHUB_ACTION_PATH": str(ROOT),
+                "GITHUB_ACTION_PATH": str(
+                    Path(
+                        ROOT,
+                        folder,
+                    )
+                ),
                 "CE_WORKSPACE": where,
                 "CE_OUTPUT_DIR": str(self.out),
                 "GITHUB_OUTPUT": str(self.gh_out),
@@ -104,7 +119,7 @@ class Action:
         )
         env.update({"CE_" + name.upper(): value for name, value in inputs.items()})
         self.gh_out.write_text("")
-        return subprocess.run(["bash", "-c", RUN_LINE], capture_output=True, text=True, env=env, cwd=where)
+        return subprocess.run(["bash", "-c", RUN_LINES[folder]], capture_output=True, text=True, env=env, cwd=where)
 
     def outputs(
         self,

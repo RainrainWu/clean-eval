@@ -2,7 +2,8 @@
 
 clean-eval checks that agent-written code follows clean architecture. It has three parts:
 - the Claude Code skills in `.claude/skills/` (`/risk-heat-map`, `/pr-review`, `/retro`);
-- a composite GitHub Action (`action.yml` → `clean_eval action`) that runs those skills in CI;
+- composite GitHub Actions that run those skills in CI: one per skill (`risk-heat-map/`, `pr-review/`, `retro/`), and
+  the root `action.yml` (the Marketplace entry), which takes the skill as an input; each runs `clean_eval action`;
 - the `clean_eval/` Python package, which holds all the logic.
 
 The skills are instructions only. The skills, the action and people all run the package as one command line.
@@ -87,7 +88,7 @@ them).
   outputs, `claude.log`) is the product's, not a tool's.
 - **The rated repository's code is data.** Read it only as text (`ast`, regexes, git objects); never import, install or
   run it.
-- **Every Python call runs isolated, with `python -I`.** This applies in `action.yml`, the skills and the docs, so a module
+- **Every Python call runs isolated, with `python -I`.** This applies in the actions (`action.yml`), the skills and the docs, so a module
   planted in a checkout (a `json.py`, a `pydantic.py`) can't shadow the standard library or a dependency.
 - **Imports are absolute** (`from clean_eval.domain.policy import Policy`), never relative. An import of several
   names lists them in parentheses, one per line, with a trailing comma, which keeps ruff from joining them again.
@@ -95,7 +96,7 @@ them).
   modules that need it import it (`TestEachConstantHasOneHome`): two copies drift apart.
 - **Configuration from the environment is a field of `Settings`** (`clean_eval/settings.py`), never a variable read
   elsewhere by name. A new action input is a new field, in the group it belongs with, and `tests/test_settings.py`
-  checks that `action.yml` and `Settings` name the same variables. `Settings` reads only the environment, never a `.env` file: in CI the working
+  checks that every `action.yml` and `Settings` name the same variables. `Settings` reads only the environment, never a `.env` file: in CI the working
   directory is the checkout under review.
 - **Every function in `clean_eval/` is annotated** (ruff's `ANN`), and ty checks each call against the annotations.
   - Write `Optional[...]` and `Union[...]` from `typing`, as the domain models do.
