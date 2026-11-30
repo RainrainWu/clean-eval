@@ -25,8 +25,8 @@ uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestCla
   fixture parametrized over the in-memory fake and the gateway, so each check runs on both. When either changes,
   extend the contract.
 - **Top-level tests** span the layers: `test_architecture.py` (the architecture rules), `test_action.py`
-  (the GitHub Action's command end to end, run by its `action.yml` line with fake `claude` and `gh`),
-  `test_settings.py` (`clean_eval/settings.py`, which sits beside the layers, and its match with `action.yml`) and
+  (the GitHub Actions' command end to end, run by each `action.yml`'s line with fake `claude` and `gh`),
+  `test_settings.py` (`clean_eval/settings.py`, which sits beside the layers, and its match with every `action.yml`) and
   `test_release.py` (the release check).
 - **Packages.** Every test folder needs an `__init__.py`: the layers' test modules share names (`test_review.py`,
   `test_heatmap.py`), and the tests import `tests.*`.

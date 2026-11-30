@@ -32,9 +32,8 @@ jobs:
           fetch-depth: 0              # risk scoring needs full history
           persist-credentials: false  # keep the token out of .git/config
       - id: review
-        uses: RainrainWu/clean-eval@v1
+        uses: RainrainWu/clean-eval/pr-review@v1
         with:
-          skill: pr-review
           anthropic-federation-rule-id: ${{ vars.ANTHROPIC_PR_FEDERATION_RULE_ID }}
           anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           anthropic-service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}

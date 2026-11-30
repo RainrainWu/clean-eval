@@ -109,6 +109,16 @@ class TestRiskHeatMap:
         assert action.outputs()["readme-changed"] == "false"
         assert fake_bin.claude_invocation() is None  # no agent unless use-claude
 
+    @pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+    def test_the_root_action_runs_the_skill_it_is_given(
+        self,
+        action,
+        workspace,
+    ):
+        result = action.run(root=True, skill="risk-heat-map")
+        assert result.returncode == 0, result.stderr
+        assert action.outputs()["readme-changed"] == "true"
+
 
 @pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "include": "\n src/billing/*\n"}], indirect=True)
 @pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)

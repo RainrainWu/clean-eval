@@ -19,9 +19,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false  # create-pull-request authenticates with its own token
       - id: heatmap
-        uses: RainrainWu/clean-eval@v1
+        uses: RainrainWu/clean-eval/risk-heat-map@v1
         with:
-          skill: risk-heat-map
       - if: steps.heatmap.outputs.readme-changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:

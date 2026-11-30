@@ -1,6 +1,6 @@
 """A run's settings (clean_eval/settings.py), read from the environment as the command line reads them (`settings`, or
 `settings_environment` and Settings() for one that must be refused): each setting from its variable, typed; an empty
-variable as unset; nothing from files; secrets kept hidden; and action.yml's inputs, all of them settings."""
+variable as unset; nothing from files; secrets kept hidden; and the inputs of every action.yml, all of them settings."""
 
 import datetime as dt
 import re
@@ -248,20 +248,75 @@ class TestSignIns:
 
 
 class TestTheActionsInputs:
-    """action.yml passes each input to the command as a variable the settings read, and every CE_* setting is one of
-    its inputs; the Claude Code it installs by default is the settings' default."""
+    """Each action passes its inputs to the command as variables the settings read, and declares no input it doesn't
+    pass: the root action every CE_* setting, a skill's own action its skill's and the shared ones. The Claude Code
+    each installs by default is the settings' default."""
 
-    def test_the_action_and_the_settings_name_the_same_variables(
+    @pytest.mark.parametrize("action_yml", ["", "risk-heat-map", "pr-review", "retro"], indirect=True)
+    def test_every_input_reaches_a_setting(
         self,
         action_yml,
     ):
         step = action_yml.split("    - id: run")[1]
-        # what the run step sets but no setting reads: the interpreter, and the skill (the command's argument)
+        declared = set(re.findall(r"^  ([a-z][a-z-]*):$", action_yml.split("\noutputs:")[0], re.MULTILINE))
+        used = set(re.findall(r"inputs\.([a-z][a-z-]*)", step))
         passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE)) - {"CE_PYTHON", "CE_SKILL"}
         read = {name for names in Settings.group_variables().values() for name in names}
+        assert declared - used - {"skill"} == set()
         assert passed - read == set()
+
+    def test_the_root_action_passes_every_setting(
+        self,
+        action_yml,
+    ):
+        step = action_yml.split("    - id: run")[1]
+        passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE))
+        read = {name for names in Settings.group_variables().values() for name in names}
         assert {name for name in read if name.startswith("CE_")} - passed == set()
 
+    @pytest.mark.parametrize(
+        ("action_yml", "own"),
+        [
+            ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE"}),
+            ("pr-review", {"CE_PR", "CE_POST", "CE_FAIL_ON", "CE_README"}),
+            ("retro", {"CE_SINCE", "CE_UNTIL", "CE_APPLY"}),
+        ],
+        indirect=["action_yml"],
+        ids=["risk-heat-map", "pr-review", "retro"],
+    )
+    def test_a_skills_action_passes_its_settings_and_the_shared_ones(
+        self,
+        action_yml,
+        own,
+    ):
+        step = action_yml.split("    - id: run")[1]
+        passed = {name for name in re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE) if name.startswith("CE_")}
+        shared = {"CE_PYTHON", "CE_WORKSPACE", "CE_OUTPUT_DIR"} | Settings.group_variables()["agent"]
+        assert passed == shared | own
+
+    def test_the_skills_actions_together_pass_every_setting(
+        self,
+        skill_actions,
+    ):
+        passed = set().union(
+            *(re.findall(r"^        (CE_[A-Z_]+): ", text, re.MULTILINE) for text in skill_actions.values())
+        )
+        read = {name for names in Settings.group_variables().values() for name in names}
+        assert {name for name in read if name.startswith("CE_")} - passed == set()
+
+    def test_every_action_sets_up_clean_eval_the_same_way(
+        self,
+        action_yml,
+        skill_actions,
+    ):
+        setup = re.compile(r"uses: astral-sh/setup-uv@\S+.*|version: \"[^\"]+\"|uv sync .*")
+        expected = setup.findall(action_yml)
+        assert expected
+        for skill, text in skill_actions.items():
+            assert setup.findall(text) == expected, skill
+            assert text.endswith('"$GITHUB_ACTION_PATH/../clean_eval" action %s\'\n' % skill)
+
+    @pytest.mark.parametrize("action_yml", ["", "risk-heat-map", "pr-review", "retro"], indirect=True)
     def test_the_action_installs_the_claude_code_the_settings_default_to(
         self,
         action_yml,

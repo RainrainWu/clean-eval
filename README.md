@@ -19,16 +19,16 @@ PR's base commit, so a PR can't relax the rules it is judged by.
 
 ## GitHub Actions
 
-Add the composite action to any repository's workflow:
+Each skill is an action of its own: `RainrainWu/clean-eval/risk-heat-map`, `RainrainWu/clean-eval/pr-review` and
+`RainrainWu/clean-eval/retro`. Add one to any repository's workflow:
 
 ```yaml
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0                 # required: risk scoring reads git history
     persist-credentials: false     # recommended: keep the token out of .git/config
-- uses: RainrainWu/clean-eval@v1
+- uses: RainrainWu/clean-eval/pr-review@v1
   with:
-    skill: pr-review               # risk-heat-map | pr-review | retro
     anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
@@ -44,9 +44,8 @@ permissions:
   pull-requests: write
   id-token: write                  # lets the job request its OIDC token
 steps:
-  - uses: RainrainWu/clean-eval@v1
+  - uses: RainrainWu/clean-eval/pr-review@v1
     with:
-      skill: pr-review
       anthropic-federation-rule-id: ${{ vars.ANTHROPIC_PR_FEDERATION_RULE_ID }}
       anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
       anthropic-service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
@@ -61,8 +60,10 @@ Notes:
 - On a large code base, `include` (globs, one per line) makes `risk-heat-map` rate only those paths; put the same
   `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.
 - `@v1` follows the latest 1.x release; pin a release or commit SHA to change versions only on purpose.
-- The action never commits. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Every input and
-  output is listed in [`action.yml`](action.yml).
+- The actions never commit. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Each action lists
+  its inputs and outputs in its `action.yml`: [`risk-heat-map`](risk-heat-map/action.yml),
+  [`pr-review`](pr-review/action.yml), [`retro`](retro/action.yml).
+- The root action, `RainrainWu/clean-eval@v1` with a `skill` input, runs any of the three; it is the Marketplace entry.
 
 ## Risk Heat Map
 

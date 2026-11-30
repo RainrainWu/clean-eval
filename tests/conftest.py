@@ -298,12 +298,29 @@ def retro_run():
 
 
 @pytest.fixture
-def action_yml():
-    """action.yml, the GitHub Action, as text."""
+def action_yml(
+    request,
+):
+    """A GitHub Action's action.yml, as text: the root one (the Marketplace's, for every skill), or the one of the
+    folder in `request.param` (`pr-review`, one skill's)."""
     return Path(
         ROOT,
+        getattr(request, "param", ""),
         "action.yml",
     ).read_text()
+
+
+@pytest.fixture
+def skill_actions():
+    """The action.yml of each skill's own action, as text: {skill: text}."""
+    return {
+        skill: Path(
+            ROOT,
+            skill,
+            "action.yml",
+        ).read_text()
+        for skill in ("risk-heat-map", "pr-review", "retro")
+    }
 
 
 # The domain models the code under test reads.
