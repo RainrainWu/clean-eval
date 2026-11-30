@@ -14,7 +14,6 @@ from clean_eval.domain.errors import (
     InvalidPolicy,
     InvalidRequest,
     NoPythonSource,
-    RemoteError,
     RunFailed,
 )
 from clean_eval.domain.policy import (
@@ -33,7 +32,6 @@ from clean_eval.domain.review import (
     AgentTask,
     ChangeHeader,
     DiffIndex,
-    HostReview,
     LogLevel,
     PatchEntry,
     PostOutcome,
@@ -47,10 +45,8 @@ from clean_eval.domain.review import (
     Secrets,
     Skill,
     StepOutputs,
-    Verdict,
 )
 from clean_eval.settings import (
-    FailOn,
     Settings,
 )
 from clean_eval.use_cases.ci import (
@@ -87,7 +83,6 @@ from clean_eval.use_cases.rules.review import (
     review_outputs,
     sanitize_report,
     select_rules,
-    stale_reviews,
     truncate,
 )
 from clean_eval.use_cases.store import (
@@ -377,9 +372,8 @@ def prepare_review(
     return context
 
 
-# Use case: post the validated review on its PR as one review, with the findings on diff lines attached inline, then
-# dismiss this reviewer's earlier "changes requested" reviews, so a fixed PR isn't left blocked. Through the CodeHost,
-# FileSystem and Environment interfaces (the environment names the secrets to redact from host errors).
+# Use case: post the validated review on its PR as one review, a comment that never blocks a merge, with the findings on
+# diff lines attached inline. Through the CodeHost, FileSystem and Environment interfaces (the environment names the secrets to redact from host errors).
 
 
 def lines_on_diff(
@@ -413,16 +407,15 @@ def post_on_the_host(
     lines: Optional[dict[str, set[int]]],
     secrets: Secrets,
     outcome: PostOutcome,
-) -> Optional[HostReview]:
-    """Post the review of PR `pr` at `head`, as much of it as the code host takes; the posted review, or None. Each
-    attempt is logged in `outcome`, its errors redacted."""
-    body, request_changes, comments = compose_review(review, report, lines)
+) -> None:
+    """Post the review of PR `pr` at `head`, as much of it as the code host takes. Each attempt is logged in `outcome`,
+    its errors redacted, and whether it went up."""
+    body, comments = compose_review(review, report, lines)
     posting = host.post_review(
         pr,
         ReviewPost(
             commit=head,
             body=body,
-            request_changes=request_changes,
             comments=comments,
         ),
     )
@@ -433,32 +426,6 @@ def post_on_the_host(
             error = host_error_text(attempt.error, secrets, 300)
             outcome.log.append((LogLevel.WARNING, "review post failed (%s): %s" % (attempt.tried, error)))
     outcome.posted = posting.review is not None
-    return posting.review
-
-
-def dismiss_stale_reviews(
-    host: CodeHost,
-    pr: int,
-    head: str,
-    posted: HostReview,
-    secrets: Secrets,
-    outcome: PostOutcome,
-) -> None:
-    """Dismiss this reviewer's earlier reviews of PR `pr` that request changes, superseded by `posted`, so a fixed PR
-    isn't left blocked. Each step is logged in `outcome`."""
-    try:
-        reviews = host.reviews(pr)
-    except RemoteError as e:
-        error = host_error_text(str(e), secrets, 200)
-        outcome.log.append((LogLevel.WARNING, "could not list reviews to dismiss stale ones: %s" % error))
-        return
-    for review_id in stale_reviews(reviews, posted.author, posted.id):
-        try:
-            host.dismiss_review(pr, review_id, "Superseded by the clean-eval review of %s" % head[:8])
-            outcome.log.append((LogLevel.INFO, "dismissed stale review %s" % review_id))
-        except RemoteError as e:
-            error = host_error_text(str(e), secrets, 200)
-            outcome.log.append((LogLevel.WARNING, "could not dismiss review %s: %s" % (review_id, error)))
 
 
 def post_review(
@@ -470,15 +437,12 @@ def post_review(
     head: str,
     ctx: Optional[str] = None,
 ) -> PostOutcome:
-    """Post out/result.json and out/report.md as the review of PR `pr` at commit `head`, and dismiss the reviews it
-    supersedes; the PostOutcome."""
+    """Post out/result.json and out/report.md as the review of PR `pr` at commit `head`; the PostOutcome."""
     secrets = env.secrets()
     outcome = PostOutcome()
     review = Review.model_validate(read_json(fs, fs.join(out, "result.json")))
     report = fs.read_text(fs.join(out, "report.md"))
-    posted = post_on_the_host(host, pr, head, review, report, lines_on_diff(fs, ctx), secrets, outcome)
-    if posted is not None:
-        dismiss_stale_reviews(host, pr, head, posted, secrets, outcome)
+    post_on_the_host(host, pr, head, review, report, lines_on_diff(fs, ctx), secrets, outcome)
     return outcome
 
 
@@ -543,19 +507,14 @@ def trusted_review(
     report: ReportPresenter,
     log: RunLog,
     folders: RunFolders,
-    fail_on: FailOn,
 ) -> Optional[tuple[Review, StepOutputs]]:
     """The review CI trusts, finalized from what the agent proposed, and its step outputs. Agent output that can't be
-    trusted is RunFailed, failing closed, unless `fail_on` is never: then it is a warning, and None."""
+    trusted is a warning, and None: nothing is posted, and the run goes on, since the review is advice."""
     try:
         return finalize_pr_review(fs, env, report, folders.context, folders.agent, folders.out)
     except InvalidOutput as error:
-        if fail_on == FailOn.NEVER:
-            log.warning("invalid agent output, so nothing is posted: %s" % error)
-            return None
-        raise RunFailed(
-            "invalid agent output with fail-on=%s (failing closed): %s" % (fail_on, error),
-        )
+        log.warning("invalid agent output, so nothing is posted: %s" % error)
+        return None
 
 
 def post_and_log(
@@ -578,21 +537,6 @@ def post_and_log(
         log.warning("could not post the review")
 
 
-def fail_as_told(
-    review: Review,
-    fail_on: FailOn,
-) -> None:
-    """RunFailed as `fail_on` says: `request_changes` on that verdict, `blocker` on a blocker finding."""
-    if fail_on == FailOn.REQUEST_CHANGES and review.verdict == Verdict.REQUEST_CHANGES:
-        raise RunFailed(
-            "review verdict: request_changes",
-        )
-    if fail_on == FailOn.BLOCKER and review.blockers:
-        raise RunFailed(
-            "%d blocker finding(s)" % review.blockers,
-        )
-
-
 def run_review_action(
     host: CodeHost,
     git: Git,
@@ -610,10 +554,9 @@ def run_review_action(
     """The PR review's CI run for the settings' PR: prepare its context with the heat map the settings' README publishes
     and the rules at its base (clean-eval's rule packs `default_packs` under the base's own, warning about any note on
     them), let the agent review it, finalize the review CI trusts, post it when the settings say `post`, and report it
-    to the runner. Blocked (InvalidRequest) when the base's README publishes no heat map. RunFailed as the settings'
-    `fail_on` says (fail_as_told), and on agent output that can't be trusted unless `fail_on` is never
-    (trusted_review)."""
-    pr, fail_on = settings.review.pr, settings.review.fail_on
+    to the runner. Blocked (InvalidRequest) when the base's README publishes no heat map. The review is advice: the run
+    never fails on what it found, and agent output that can't be trusted is a warning (trusted_review)."""
+    pr = settings.review.pr
     if pr is None:
         raise RunFailed(
             "pr-review needs a PR number (input 'pr')",
@@ -624,7 +567,7 @@ def run_review_action(
         log.warning("review rules: %s" % note)
     agent.require()
     run_agent(agent, fs, env, log, folders, review_task(pr))
-    trusted = trusted_review(fs, env, report, log, folders, fail_on)
+    trusted = trusted_review(fs, env, report, log, folders)
     if trusted is None:
         return
     review, outputs = trusted
@@ -633,4 +576,3 @@ def run_review_action(
     report_run(fs, runner, folders, "PR Review #%d" % pr, outputs)
     if settings.review.post:
         post_and_log(host, fs, env, log, folders, pr, context.head)
-    fail_as_told(review, fail_on)

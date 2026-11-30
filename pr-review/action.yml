@@ -43,10 +43,6 @@ inputs:
     description: "Post the review on the PR (true|false). The action posts one review from the validated result; the agent never gets write access."
     required: false
     default: "true"
-  fail-on:
-    description: "Fail the step on never | request_changes | blocker"
-    required: false
-    default: never
   readme:
     description: "The README whose published heat map, at the PR's base, it requires"
     required: false
@@ -80,7 +76,7 @@ outputs:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
   verdict:
-    description: "The verdict, approve | comment | request_changes — derived from validated findings (any blocker → request_changes)"
+    description: "The verdict, approve | comment | request_changes — derived from validated findings (any blocker → request_changes); advice only, the review is always posted as a comment"
     value: ${{ steps.run.outputs.verdict }}
   max-tier:
     description: "Most severe risk band touched, from the heat map of the PR's base (Low | Moderate | High | Critical)"
@@ -119,7 +115,6 @@ runs:
         CE_OUTPUT_DIR: ${{ runner.temp }}/clean-eval
         CE_PR: ${{ inputs.pr }}
         CE_POST: ${{ inputs.post }}
-        CE_FAIL_ON: ${{ inputs.fail-on }}
         CE_README: ${{ inputs.readme }}
         CE_MODEL: ${{ inputs.model }}
         CE_MAX_TURNS: ${{ inputs.max-turns }}

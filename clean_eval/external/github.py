@@ -33,6 +33,7 @@ from clean_eval.use_cases.interfaces import CodeHost
 NOT_FOUND = re.compile(r"Could not resolve to a PullRequest|HTTP 404|Not Found", re.I)
 FORBIDDEN = re.compile(r"HTTP 403|Resource not accessible by integration", re.I)
 PR_FIELDS = "number,title,body,author,url,baseRefName,headRefName,baseRefOid,headRefOid,isCrossRepository"
+COMMENT_EVENT = "COMMENT"  # the review event that leaves a review without approving or requesting changes
 THREAD_FIELDS = "labels,additions,deletions,url"
 MERGE_SUBJECT = re.compile(r"Merge pull request #(\d+)")  # the subject of a merge commit GitHub writes
 SQUASH_SUBJECT = re.compile(r"\(#(\d+)\)")  # a squash commit's subject ends with "(#123)": the last one is the PR's
@@ -224,7 +225,6 @@ def host_review(
             {
                 "id": shown.get("id"),
                 "author": login(shown.get("user")),
-                "requests_changes": shown.get("state") == "CHANGES_REQUESTED",
                 "body": shown.get("body") or "",
             }
         )
@@ -235,14 +235,10 @@ def host_review(
 def review_attempts(
     post: ReviewPost,
 ) -> list[tuple[str, list[InlineComment]]]:
-    """(event, inline comments) to post `post` with, in turn: GitHub refuses a whole review when one of its inline
-    comments is on a line outside the diff (HTTP 422), and a reviewer can't request changes on its own PR."""
-    event = "REQUEST_CHANGES" if post.request_changes else "COMMENT"
-    attempts = []
-    for attempt in ((event, post.comments), (event, []), ("COMMENT", post.comments), ("COMMENT", [])):
-        if attempt not in attempts:
-            attempts.append(attempt)
-    return attempts
+    """(event, inline comments) to post `post` with, in turn: always a comment, first with its inline comments, then
+    without them, since GitHub refuses a whole review when one of its inline comments is on a line outside the diff
+    (HTTP 422)."""
+    return [(COMMENT_EVENT, post.comments), (COMMENT_EVENT, [])] if post.comments else [(COMMENT_EVENT, [])]
 
 
 def review_payload(
@@ -355,31 +351,6 @@ class GitHubGateway(CodeHost):
             )
         return ReviewPosting(
             attempts=attempts,
-        )
-
-    def reviews(
-        self,
-        number: int,
-    ) -> list[HostReview]:
-        found = gh_json("api", "--paginate", reviews_path(number))
-        # an entry not readable as a review is never one of ours to dismiss
-        return [review for review in map(host_review, found if isinstance(found, list) else ()) if review is not None]
-
-    def dismiss_review(
-        self,
-        number: int,
-        review_id: int,
-        message: str,
-    ) -> None:
-        run_gh(
-            "api",
-            "-X",
-            "PUT",
-            "%s/%s/dismissals" % (reviews_path(number), review_id),
-            "-f",
-            "message=" + message,
-            "-f",
-            "event=DISMISS",
         )
 
     def merged_pr(

@@ -198,20 +198,10 @@ class TestFinalizeReview:
 @pytest.mark.parametrize("agent_review", [{"findings": [lf("blocker_finding"), lf("unplaced_finding")]}], indirect=True)
 class TestPost:
     """`post` puts the validated review up as one review of the PR's head commit, of which the code host takes as much
-    as it accepts, logs each attempt, and then dismisses this reviewer's stale change requests; it fails only when
-    nothing went up."""
+    as it accepts, and logs each attempt; it fails only when nothing went up."""
 
-    @pytest.mark.parametrize(
-        "host",
-        [
-            {
-                "post_review.return_value": lf("posted_after_a_refusal"),
-                "reviews.return_value": lf("reviews_once_posted"),
-            }
-        ],
-        indirect=True,
-    )
-    def test_the_review_goes_up_and_the_stale_ones_are_dismissed(
+    @pytest.mark.parametrize("host", [{"post_review.return_value": lf("posted_after_a_refusal")}], indirect=True)
+    def test_the_review_goes_up(
         self,
         host,
         post_args,
@@ -221,16 +211,13 @@ class TestPost:
         result = cli_runner.invoke(cli.clean_eval, post_args)
         assert result.exit_code == 0
         number, post = host.post_review.call_args.args
-        assert (number, post.commit, post.request_changes) == (1, risk_report.head, True)
+        assert (number, post.commit) == (1, risk_report.head)
         assert [comment.line for comment in post.comments] == [3]  # no diff in the context: every line is tried
         assert "clean-eval:pr-review tier=%s" % risk_report.max_tier in post.body
         assert "rules=CA-01,Q-02" in post.body
         assert "score=%d " % risk_report.max_score in post.body  # scores are integers 0-100
-        assert "::warning::review post failed (event=REQUEST_CHANGES, inline comments=1): " in result.stderr
-        assert "posted review on #1: event=REQUEST_CHANGES, inline comments=0" in result.stdout
-        host.dismiss_review.assert_called_once_with(
-            1, 10, "Superseded by the clean-eval review of %s" % risk_report.head[:8]
-        )
+        assert "::warning::review post failed (event=COMMENT, inline comments=1): " in result.stderr
+        assert "posted review on #1: event=COMMENT, inline comments=0" in result.stdout
 
     @pytest.mark.parametrize("host", [{"post_review.return_value": lf("refused_every_time")}], indirect=True)
     def test_a_review_that_never_went_up_fails(
@@ -243,7 +230,6 @@ class TestPost:
         assert result.exit_code == 1
         assert "(the token needs pull-requests: write)" in result.stderr
         host.post_review.assert_called_once()
-        host.reviews.assert_not_called()
 
     @pytest.mark.parametrize(
         "host",
@@ -252,7 +238,6 @@ class TestPost:
                 "post_review.return_value": ReviewPosting(
                     review=HostReview(),
                 ),
-                "reviews.return_value": [],
             }
         ],
         indirect=True,
@@ -265,7 +250,6 @@ class TestPost:
     ):
         assert cli_runner.invoke(cli.clean_eval, post_args).exit_code == 0
         host.post_review.assert_called_once()
-        host.dismiss_review.assert_not_called()  # without its id and author, no review of the PR is known stale
 
 
 @pytest.mark.parametrize(
@@ -292,7 +276,6 @@ class TestPost:
                     author="x[bot]",
                 ),
             ),
-            "reviews.return_value": [],
         }
     ],
     indirect=True,

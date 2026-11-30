@@ -106,7 +106,7 @@ uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestCla
     `report_presenter` are `create_autospec(<interface>, instance=True)`, so a call that doesn't match the interface
     fails. `request.param` configures them, as `configure_mock`'s keywords:
     `{"review_threads.return_value": (view, inline), "post_review.side_effect": RemoteError("...")}`.
-- **Assert on the calls** (`host.dismiss_review.assert_called_once_with(...)`, `git.diff.call_args_list`), and make
+- **Assert on the calls** (`host.post_review.assert_called_once_with(...)`, `git.diff.call_args_list`), and make
   one call fail with `side_effect`.
 - **Gateways** (`tests/external/`):
   - Mock what a gateway calls out to (`subprocess.run` of `gh` or `claude`, the environment) when the test

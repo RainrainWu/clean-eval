@@ -19,7 +19,7 @@ use cases take; and the static assets the tests feed the use cases or check agai
   derives a variant with `lfc`.
 
 A test can still change one call of any mock (`fs.read_text.side_effect = HeatmapError("...")`) and assert on the calls
-(`host.dismiss_review.assert_called_once_with(...)`)."""
+(`host.post_review.assert_called_once_with(...)`)."""
 
 import json
 import os

@@ -38,8 +38,7 @@ jobs:
           anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           anthropic-service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           # anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          post: "true"
-          fail-on: blocker     # never | request_changes | blocker
+          post: "true"         # always as a comment: the review is advice, and never blocks a merge
       - if: always()
         uses: actions/upload-artifact@v4
         with:

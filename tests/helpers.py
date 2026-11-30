@@ -166,8 +166,6 @@ if args[:2] == ["pr", "view"]:
 if args[0] == "api":
     path = next(a for a in args[1:] if a.startswith("repos/"))
     method = args[args.index("-X") + 1] if "-X" in args else "GET"
-    if path.endswith("/dismissals"):
-        reply("dismiss")
     if path.endswith("/reviews") and method == "POST":
         reply("post_review")
     if path.endswith("/reviews"):

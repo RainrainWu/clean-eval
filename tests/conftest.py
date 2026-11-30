@@ -282,7 +282,6 @@ def review_run():
         "CE_OUTPUT_DIR": "/runner/temp/clean-eval",
         "CE_PR": "7",
         "CE_POST": "false",
-        "CE_FAIL_ON": "blocker",
         "CE_MODEL": "claude-opus-5-5",
         "CE_MAX_TURNS": "9",
         "GITHUB_OUTPUT": "/runner/outputs",

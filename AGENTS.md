@@ -85,7 +85,7 @@ them).
 - **Knowledge of an external tool lives in its gateway.** The domain and the use cases speak only in business terms:
   no command, field name, format, convention, limit or error code of git, GitHub, GitHub Actions, Claude Code or a
   coverage report. A gateway maps what its tool prints into domain models, and the domain's models onto what its tool
-  takes (a `ReviewPost`'s `request_changes` becomes GitHub's `event`). The action's own contract (its inputs, its
+  takes (a `ReviewPost` becomes GitHub's review JSON, always a comment). The action's own contract (its inputs, its
   outputs, `claude.log`) is the product's, not a tool's.
 - **The rated repository's code is data.** Read it only as text (`ast`, regexes, git objects); never import, install or
   run it.
