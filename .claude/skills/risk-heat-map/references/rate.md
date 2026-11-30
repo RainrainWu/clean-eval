@@ -88,3 +88,11 @@ path outside every rated module is unrated in a review: it takes `unrated_band`,
 change is. A review reads `include` from the PR's base commit, so a PR can't narrow the scope it is judged by. The action's
 `include` input replaces it for a `risk-heat-map` run only; keep the two the same, or the heat map and the reviews rate
 different scopes.
+
+### How hard a review looks
+
+`review_effort` maps each band to the effort a PR review runs its agent at, by the worst band the change touches:
+`{"Low": "low", "Moderate": "medium", "High": "high", "Critical": "high"}` by default, each one of `low`, `medium`,
+`high`, `xhigh` or `max`. Every change is reviewed, a riskier one harder. Override only the bands you change
+(`{"review_effort": {"Critical": "max"}}`); a review reads it from the PR's base commit. A model that doesn't support
+a level runs at the highest one it does, at or below it.

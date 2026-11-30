@@ -35,6 +35,7 @@ TEMPLATE_COMMENT: frozendict[str, Any] = frozendict(
     {
         "verdict": "request_changes",
         "max_tier": "High",
+        "effort": "high",
         "max_score": 62,
         "modules": [
             {"module": "src/payments", "band": "High", "score": 62, "rated": True},

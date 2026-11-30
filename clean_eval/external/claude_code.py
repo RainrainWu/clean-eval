@@ -31,6 +31,7 @@ import urllib.request
 from typing import Optional
 
 from clean_eval.domain.errors import HeatmapError
+from clean_eval.domain.policy import Effort
 from clean_eval.domain.review import (
     AgentRun,
     AgentTask,
@@ -184,9 +185,12 @@ def claude_command(
     folders: RunFolders,
     write_roots: list[str],
     agent: AgentSettings,
+    effort: Optional[Effort] = None,
 ) -> list[str]:
     """claude's command line for `prompt`: restricted, with the settings in `settings_file`, the CI context, the agent's
-    turn limit and model, the context and agent folders added, and only the read tools and Edit under `write_roots`."""
+    turn limit, model and `effort`, the context and agent folders added, and only the read tools and Edit under
+    `write_roots`. Claude Code (2.1.328, the version the action pins) takes the effort as `--effort` (low, medium,
+    high, xhigh, max); a level the model doesn't support runs at the highest one it does, at or below it."""
     command = [
         "claude",
         "-p",
@@ -212,6 +216,8 @@ def claude_command(
     ]
     if agent.model:
         command += ["--model", agent.model]
+    if effort:
+        command += ["--effort", str(effort)]
     return command
 
 
@@ -325,7 +331,7 @@ class ClaudeCodeGateway(Agent):
         settings_file = write_claude_settings(self.fs, folders, self.guard_command)
         environment = agent_environment(self.variables, folders, write_roots)
         prompt = task_prompt(task, folders, self.settings.agent.extra_prompt)
-        command = claude_command(prompt, settings_file, folders, write_roots, self.settings.agent)
+        command = claude_command(prompt, settings_file, folders, write_roots, self.settings.agent, task.effort)
         token = None
         if self.settings.federation.rule_id:
             token = identity_token_file(self.fs, folders)

@@ -250,6 +250,7 @@ class TestPrReviewEndToEnd:
             risk["max_tier"],
         )
         assert risk["max_tier"] in ("Low", "Moderate", "High", "Critical")
+        assert outputs["effort"] == risk["effort"]  # the default effort of the change's worst band
         assert risk["files"]["src/new/n.py"] == "src"  # a new file inside a rated module takes its band
         assert "evidence" in risk["modules"][0]
 
@@ -389,6 +390,21 @@ class TestPrReviewJudgesByTheBase:
         assert any(
             "ignored .clean-eval/risk-model.json at the base" in note and "v1 model" in note for note in risk["notes"]
         )
+
+    @pytest.mark.parametrize("workspace", [lf("max_effort_at_base_workspace")], indirect=True)
+    @pytest.mark.parametrize("pull_request", [{"number": 4}], indirect=True)
+    @pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "4", "post": "false"}], indirect=True)
+    def test_the_review_runs_at_the_effort_the_bases_risk_model_maps_its_band_to(
+        self,
+        action_run,
+        action,
+        fake_bin,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        argv = fake_bin.claude_invocation()["argv"]
+        assert argv[argv.index("--effort") + 1] == "max"
+        assert action.outputs()["effort"] == "max"
+        assert json.loads((action.out / "context" / "context.json").read_text())["effort"] == "max"
 
     @pytest.mark.parametrize("workspace", [lf("rules_weakened_workspace")], indirect=True)
     @pytest.mark.parametrize("pull_request", [{"number": 3}], indirect=True)

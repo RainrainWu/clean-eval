@@ -20,6 +20,7 @@ from clean_eval.domain.policy import (
     REPO_POLICY,
     REPO_REVIEW,
     REPO_RULE_PACKS,
+    Effort,
     Policy,
 )
 from clean_eval.domain.rating import (
@@ -352,6 +353,7 @@ def prepare_review(
         head=head,
         max_tier=risk.max_band,
         max_score=risk.max_score,
+        effort=policy.review_effort[risk.max_band],
         model_source=model_src,
         model_version=policy.version,
         rules_source=rules_src,
@@ -482,10 +484,12 @@ def finalize_pr_review(
 
 def review_task(
     pr: int,
+    effort: Optional[Effort] = None,
 ) -> AgentTask:
-    """What the agent is asked to do for the review of PR `pr`: review it from the precomputed context, into a report
-    and the findings it proposes."""
+    """What the agent is asked to do for the review of PR `pr`, at `effort`: review it from the precomputed context,
+    into a report and the findings it proposes."""
     return AgentTask(
+        effort=effort,
         skill=Skill.PR_REVIEW,
         goal="Review pull request #%d." % pr,
         inputs=(
@@ -566,7 +570,8 @@ def run_review_action(
     for note in context.rules_notes:
         log.warning("review rules: %s" % note)
     agent.require()
-    run_agent(agent, fs, env, log, folders, review_task(pr))
+    log.show("Review effort: %s (the change's worst band is %s)" % (context.effort, context.max_tier))
+    run_agent(agent, fs, env, log, folders, review_task(pr, context.effort))
     trusted = trusted_review(fs, env, report, log, folders)
     if trusted is None:
         return

@@ -50,6 +50,16 @@ BANDS: tuple[tuple[int, Band], ...] = (
 )
 
 
+class Effort(StrEnum):
+    """How hard the CI agent looks at a change, from the least: the review's effort follows the change's worst band."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    XHIGH = "xhigh"
+    MAX = "max"
+
+
 class Severity(StrEnum):
     """A review finding's severity, from the mildest."""
 
@@ -318,6 +328,16 @@ class Policy(BaseModel):
     )
     # Band of a changed path no rated module covers (a new module, or non-Python code): unknown, not low, risk.
     unrated_band: Band = Band.MODERATE
+    # The effort a PR review runs at, by the worst band the change touches: every change is reviewed, a riskier one
+    # harder.
+    review_effort: dict[Band, Effort] = Field(
+        default_factory=lambda: {
+            Band.LOW: Effort.LOW,
+            Band.MODERATE: Effort.MEDIUM,
+            Band.HIGH: Effort.HIGH,
+            Band.CRITICAL: Effort.HIGH,
+        },
+    )
     # Business Impact.
     business_weights: dict[str, Number] = Field(
         default_factory=lambda: dict(dependents=0.30, keyword=0.10, size=0.15),

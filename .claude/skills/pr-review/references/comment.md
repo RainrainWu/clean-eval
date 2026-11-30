@@ -8,8 +8,8 @@ the diff. In CI the action renders it: the judgement from the findings it trusts
 
 - **Heading:** `## clean-eval review: <verdict>`. Any blocker → Request changes; majors only → Approve with comments;
   else Approve.
-- **Summary table**, one row: the risk (the max band and its score); the modules touched (the five riskiest, with their
-  band and score, or unrated); how many rules the band reaches (those whose min tier is up to it) of all; and the
+- **Summary table**, one row: the risk (the max band and its score); the effort the review ran at, which the risk
+  model maps the band to; the modules touched (the five riskiest, with their band and score, or unrated); how many rules the band reaches (those whose min tier is up to it) of all; and the
   findings by severity.
 - **Rules violated:** a table with a row per finding: the rule (its ID and title), the severity, where it is
   (`<file>:<line>`), what is wrong (and anything the checks changed, in italics) and the fix. The rows are grouped by
@@ -22,16 +22,16 @@ the diff. In CI the action renders it: the judgement from the findings it trusts
 - **Inline comments:** `[<RULE-ID>][<severity>] <what is wrong>`, then `**Fix:** <the fix>`.
 - **Marker:** the body ends with
   `<!-- clean-eval:pr-review tier=<max_tier> score=<max_score> rules=<IDs cited> rules_version=<8 chars> -->`, which
-  `/retro` reads back to measure rule usefulness. In CI the action adds it.
+  `/retro` reads back to tell clean-eval's own review from people's comments. In CI the action adds it.
 
 ## Example
 
 ```markdown
 ## clean-eval review: Request changes
 
-| Risk | Modules | Rules checked | Findings |
-|---|---|---|---|
-| 🟠 High, score 62 | `src/payments` 🟠 62 · `src/shared` 🟢 12 · `infra` 🟡 unrated | 30 of 34 (min tier up to High) | 2 blocker · 1 major · 0 minor |
+| Risk | Effort | Modules | Rules checked | Findings |
+|---|---|---|---|---|
+| 🟠 High, score 62 | high | `src/payments` 🟠 62 · `src/shared` 🟢 12 · `infra` 🟡 unrated | 30 of 34 (min tier up to High) | 2 blocker · 1 major · 0 minor |
 
 ### Rules violated
 
