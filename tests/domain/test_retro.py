@@ -1,23 +1,24 @@
-"""The retro's models (domain/retro.py): periods, merged PRs and their review signal, and the tuning edits and
-their outcome."""
+"""The retro's models (domain/retro.py): comments, periods, merged PRs and their review conversations, the agent's
+proposals and the result CI keeps of them."""
 
 import datetime as dt
 
 import pytest
 from pydantic import ValidationError
-from pytest_lazy_fixtures import lf
+from pytest_lazy_fixtures import (
+    lf,
+    lfc,
+)
 
 from clean_eval.domain.retro import (
     AgentRetroResult,
+    Conversation,
     FetchFailure,
     HostComment,
     MergedPR,
     Period,
-    PolicyEdit,
-    Rejection,
     RetroResult,
-    ReviewSignal,
-    RulesChange,
+    RuleProposal,
 )
 
 
@@ -32,16 +33,16 @@ class TestHostComment:
 
 
 class TestPeriod:
-    """The PRs merged from `since` to `until` (inclusive days), and how long after each one a fix still counts."""
+    """The PRs merged from `since` to `until` (inclusive days)."""
 
-    @pytest.mark.parametrize("period", [{"window_days": 10}], indirect=True, ids=["a 10-day window"])
-    def test_a_period_ends_with_its_last_day_and_looks_ahead_its_window(
+    def test_a_period_ends_with_its_last_day(
         self,
         period,
     ):
-        read = Period.model_validate(period)
-        assert read.lookahead_until == dt.date(2026, 2, 10)
-        assert read.until_ts == dt.datetime(2026, 1, 31, 23, 59, 59, tzinfo=dt.timezone.utc).timestamp()
+        assert (
+            Period.model_validate(period).until_ts
+            == dt.datetime(2026, 1, 31, 23, 59, 59, tzinfo=dt.timezone.utc).timestamp()
+        )
 
     @pytest.mark.parametrize(
         "period",
@@ -62,150 +63,111 @@ class TestPeriod:
 
 
 class TestMergedPR:
-    """One merged PR: it stores how many files it changed, not which, and a review that couldn't be fetched never
-    passes for a review."""
-
-    @pytest.mark.parametrize("merged_pr", [{"files": ["x.py", "y.py"]}], indirect=True, ids=["two files"])
-    def test_merged_prs_keep_a_file_count_not_the_files(
-        self,
-        merged_pr,
-    ):
-        dumped = MergedPR.model_validate(merged_pr).model_dump()
-        assert "files" not in dumped
-        assert MergedPR.model_validate(dumped).file_count == 2
+    """One merged PR: a review that couldn't be fetched never passes for a conversation, and a conversation counts the
+    comments people made."""
 
     @pytest.mark.parametrize(
         ("merged_pr", "kind"),
         [
-            ({"review": {"error": "not_found", "message": "gone"}}, FetchFailure),
-            ({"review": {"rules_cited": ["CA-01"]}}, ReviewSignal),
+            ({"conversation": {"error": "not_found", "message": "gone"}}, FetchFailure),
+            ({"conversation": {"comments": [{"author": "dev", "body": "x"}]}}, Conversation),
         ],
         indirect=["merged_pr"],
-        ids=["a fetch failure", "a review"],
+        ids=["a fetch failure", "a conversation"],
     )
-    def test_a_fetch_failure_never_passes_for_a_review(
+    def test_a_fetch_failure_never_passes_for_a_conversation(
         self,
         merged_pr,
         kind,
     ):
-        assert isinstance(MergedPR.model_validate(merged_pr).review, kind)
+        assert isinstance(MergedPR.model_validate(merged_pr).conversation, kind)
 
-
-class TestPolicyEdit:
-    """An edit of the risk-model overrides: comments are no change, only tunable knobs (and the version) may change,
-    and the edit must still be a valid policy."""
-
-    @pytest.mark.parametrize(
-        ("new", "orig", "changed"),
-        [
-            ({"business_weights": {"dependents": 0.45}, "_why": "x"}, {"_why": "y"}, {"business_weights"}),
-            (
-                {"business_weights": {"dependents": 0.45}, "unrated_band": "High", "_why": "a comment"},
-                {},
-                {"business_weights", "unrated_band"},
-            ),
-            ({"version": 3}, {"version": 2}, {"version"}),
-        ],
-        ids=["a comment is no change", "tunable knobs", "the version"],
-    )
-    def test_the_changed_keys_are_the_knobs_that_differ(
+    def test_a_conversation_counts_the_comments_people_made(
         self,
-        new,
-        orig,
-        changed,
     ):
-        assert (
-            PolicyEdit(
-                new=new,
-                orig=orig,
-            ).changed_keys
-            == changed
+        conversation = Conversation.model_validate(
+            {"comments": [{"author": "dev", "body": "x"}, {"author": "clean-eval[bot]", "by_app": True, "body": "y"}]}
         )
-
-    @pytest.mark.parametrize(
-        "new",
-        [
-            {"depth": 1},
-            {"exclude": ["**"]},
-            {"tooling": "x"},
-            {"business_weights": {"dependents": -1}},
-            {"business_weights": {"unknown": 1}},
-            {"unrated_band": "Huge"},
-            {"overall_peak_share": 2},
-            {"window_days": 30},
-            {"version": "2"},
-            {"effects_scale": 0},
-            {"business_saturation": {"size": 0}},
-            [1],
-        ],
-        ids=repr,
-    )
-    def test_structural_or_bad_changes_are_refused(
-        self,
-        new,
-    ):
-        with pytest.raises(ValidationError):
-            PolicyEdit(
-                new=new,
-            )
+        assert conversation.human_comments == 1
 
 
 class TestAgentRetroResult:
-    """The retro agent's result.json: its recommendations, as text cut to size, objects only and at most 30; whatever
-    else it writes (counts, AUC) is ignored."""
+    """The retro agent's result.json: its proposals and other cases, objects only, at most 30 proposals and 100 cases
+    each, and their text cut to size; whatever else it writes is ignored."""
 
-    def test_recommendations_are_text(
+    def test_proposals_and_cases_are_kept_to_size(
         self,
     ):
+        case = {"pr": 7, "comment": "inline-8", "kind": "gap", "note": "n" * 3000}
         result = AgentRetroResult.model_validate(
             {
-                "recommendations": [{"target": 1, "change": None, "evidence": "e" * 3000}, "junk"]
-                + [{"target": "t"}] * 40,
-                "auc": 0.99,
+                "proposals": [{"action": "add", "rule": 1, "text": None, "cases": [case, "junk"] * 60}, "junk"]
+                + [{"action": "change", "rule": "Q-01"}] * 40,
+                "other_cases": [case] * 120,
+                "rules_to_add": 99,
             }
         )
-        assert len(result.recommendations) == 30
-        first = result.recommendations[0]
-        assert (first.target, first.change, len(first.evidence)) == ("1", "None", 2000)
+        first = result.proposals[0]
+        assert (len(result.proposals), len(result.other_cases), len(first.cases)) == (30, 100, 60)
+        assert (first.rule, first.text, len(first.cases[0].note)) == ("1", "", 2000)
+
+    def test_a_case_of_an_unknown_kind_is_refused(
+        self,
+    ):
+        with pytest.raises(ValidationError):
+            AgentRetroResult.model_validate({"other_cases": [{"pr": 7, "comment": "c", "kind": "hunch"}]})
+
+
+class TestRuleProposal:
+    """A rule change CI keeps: a rule ID, at least one comment behind it, and for a new rule its severity, minimum tier
+    and text."""
+
+    def test_a_complete_proposal_is_kept(
+        self,
+        rule_proposal,
+    ):
+        assert RuleProposal.model_validate(rule_proposal).min_tier == "Moderate"
+
+    @pytest.mark.parametrize(
+        "rule_proposal",
+        [{"cases": []}, {"rule": "quality"}, {"severity": None}, {"min_tier": "Huge"}, {"text": ""}],
+        indirect=True,
+        ids=["no comment behind it", "not a rule ID", "a new rule without severity", "no such tier", "no text"],
+    )
+    def test_an_incomplete_proposal_is_refused(
+        self,
+        rule_proposal,
+    ):
+        with pytest.raises(ValidationError):
+            RuleProposal.model_validate(rule_proposal)
+
+    @pytest.mark.parametrize("rule_proposal", [{"action": "change", "severity": None, "text": ""}], indirect=True)
+    def test_a_change_may_name_only_what_changes(
+        self,
+        rule_proposal,
+    ):
+        assert RuleProposal.model_validate(rule_proposal).severity is None
 
 
 class TestRetroResult:
-    """The retro CI trusts: whether it applied an edit is derived from the changes it kept, and a kept change survives
-    being stored."""
-
-    @pytest.mark.parametrize(
-        ("retro_result", "applied"),
-        [
-            (
-                {
-                    "model_change": Rejection(
-                        reason="no",
-                    )
-                },
-                False,
-            ),
-            ({"rules_change": RulesChange()}, True),
-            ({"model_change": lf("accepted_model_change")}, True),
-        ],
-        indirect=["retro_result"],
-        ids=["a rejected model change", "an accepted rules change", "an accepted model change"],
-    )
-    def test_applied_is_derived(
-        self,
-        retro_result,
-        applied,
-    ):
-        assert RetroResult.model_validate(retro_result).applied is applied
+    """The retro CI trusts: how many rules it proposes to add and to change is counted from the proposals it kept."""
 
     @pytest.mark.parametrize(
         "retro_result",
-        [{"model_change": lf("accepted_model_change")}],
+        [
+            {
+                "proposals": [
+                    lf("rule_proposal"),
+                    lfc(lambda proposal: {**proposal, "action": "change", "rule": "Q-01"}, lf("rule_proposal")),
+                    lfc(lambda proposal: {**proposal, "rule": "Q-21"}, lf("rule_proposal")),
+                ]
+            }
+        ],
         indirect=True,
-        ids=["an accepted model change"],
     )
-    def test_an_accepted_model_change_survives_a_dump_and_a_load(
+    def test_the_rules_to_add_and_to_change_are_counted(
         self,
         retro_result,
     ):
-        accepted = RetroResult.model_validate(retro_result)
-        assert RetroResult.model_validate(accepted.model_dump()).model_change == accepted.model_change
+        result = RetroResult.model_validate(retro_result)
+        assert (result.rules_to_add, result.rules_to_change) == (2, 1)

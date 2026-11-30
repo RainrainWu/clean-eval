@@ -112,7 +112,7 @@ class ReviewSettings(BaseModel):
 
 
 class RetroSettings(BaseModel):
-    """A retro's inputs: its period, and whether the agent may edit the repository's tuning."""
+    """A retro's inputs: its period."""
 
     model_config = GROUP
 
@@ -125,11 +125,6 @@ class RetroSettings(BaseModel):
         None,
         alias="CE_UNTIL",
         description="retro: the last day (default: today)",
-    )
-    apply: bool = Field(
-        False,
-        alias="CE_APPLY",
-        description="retro: let the agent edit .clean-eval/ (an edit is kept if it validates)",
     )
 
 

@@ -1,131 +1,44 @@
-"""The retro's rules: reading the merged-PR history (escaped defects, review signal, rule stats), calibrating the risk
-model against it, and judging the tuning the agent proposes."""
+"""The retro's rules: what a retro reads of a PR's review conversation (the people's comments and clean-eval's own
+review), and which of the rule changes the agent proposes CI keeps, each with the comments behind it quoted from the
+history."""
 
-import json
-import re
-from collections import (
-    Counter,
-    defaultdict,
-)
-from collections.abc import (
-    Collection,
-    Sequence,
-)
-from typing import (
-    Optional,
-    Union,
-)
+from collections.abc import Collection
+from typing import Optional
 
 from pydantic import ValidationError
 
-from clean_eval.domain.errors import (
-    InvalidOutput,
-    RemoteFailure,
-)
-from clean_eval.domain.policy import (
-    WEIGHT_GROUPS,
-    Aspect,
-    Band,
-    Policy,
-)
-from clean_eval.domain.rating import ModuleRecord
+from clean_eval.domain.errors import InvalidOutput
 from clean_eval.domain.retro import (
+    AgentCase,
+    AgentProposal,
     AgentRetroResult,
-    AspectMeans,
-    BandStats,
-    Calibration,
-    Confidence,
-    DefectKind,
-    DefectLink,
-    FetchFailure,
+    CitedComment,
+    Conversation,
     HostComment,
     MergedPR,
-    ModelChange,
-    ModuleStats,
     Period,
-    PolicyEdit,
-    Recommendation,
-    Rejection,
-    Replay,
+    ProposalAction,
     RetroHistory,
     RetroResult,
-    ReviewSignal,
     ReviewThreads,
-    RulesChange,
-    RuleStats,
-    RuleUse,
-    SensitivityRow,
+    RuleProposal,
 )
 from clean_eval.domain.review import (
     Secrets,
     StepOutputs,
 )
-from clean_eval.use_cases.rules.analysis import ignored
-from clean_eval.use_cases.rules.heatmap import (
-    band,
-    band_floor,
-    severity,
-)
-from clean_eval.use_cases.rules.heatmap import rescore as rescore_module
 from clean_eval.use_cases.rules.review import (
     REVIEW_MARKER,
-    check_rules,
     redact,
+    rule_rows,
 )
 
-# Merged-PR history: which later fixes and reverts point back at a merged PR ("escaped defects"), and what its
-# clean-eval review cited. Each first-parent commit of the main branch is one merged PR (merge or squash), whose number
-# the code host reads from its subject. The fix-to-PR links are heuristics (shared files plus fix/revert wording) that
-# the retro skill verifies from the diffs.
+# A PR's review conversation, as a retro reads it: what people said, and clean-eval's own review, which they may answer.
+# clean-eval's review is recognised by its marker, and only from a trusted login (any app, or the given logins), so a
+# commenter can't pass for it. Other apps and bots (dependency updaters, CI reporters) are left out.
 
-RULE_ID = re.compile(r"\[([A-Z]{1,4}-\d{2,3}|NEW)\]")  # pr-review tags findings as [CA-01] / [NEW]
-FIX = re.compile(r"(?i)\b(fix(es|ed)?|bug|hotfix|regression|patch|revert)\b")
-REVERT = re.compile(r"(?i)^revert\b")
-FETCH_ERROR_RATE_LIMIT = 0.2  # above this share of failed review fetches, rule metrics are flagged unreliable
-DAY = 86400
-
-
-def in_period(
-    units: list[MergedPR],
-    period: Period,
-) -> list[MergedPR]:
-    return [u for u in units if u.ts <= period.until_ts]
-
-
-def attribute_defects(
-    units: list[MergedPR],
-    prs: list[MergedPR],
-    period: Period,
-    policy: Policy,
-) -> list[MergedPR]:
-    """Attach to each of `prs` the later fixes and reverts (from `units`, the period plus its look-ahead) that most
-    likely repaired it: a fix or revert merged within the window that shares files with the PR. Of several such PRs, one
-    the fix names (its short sha, or the reverted subject) wins, else the most recent; `confidence` says which."""
-    window = period.window_days * DAY
-    for u in prs:
-        u.defects = []
-    for fix in units:
-        is_revert = bool(REVERT.search(fix.subject))
-        if not (is_revert or FIX.search(fix.subject)):
-            continue
-        fset = {f for f in fix.files if not ignored(f, policy)}
-        candidates = [u for u in prs if u.sha != fix.sha and 0 < fix.ts - u.ts <= window and fset & set(u.files)]
-        if not candidates:
-            continue
-        strong = [u for u in candidates if u.sha[:7] in fix.subject or (is_revert and u.subject in fix.subject)]
-        target = (strong or candidates)[-1]
-        target.defects.append(
-            DefectLink(
-                fix_sha=fix.sha,
-                fix_pr=fix.pr,
-                subject=fix.subject,
-                kind=DefectKind.REVERT if is_revert else DefectKind.FIX,
-                confidence=Confidence.HIGH if strong else Confidence.HEURISTIC,
-                days_after=round((fix.ts - target.ts) / DAY, 1),
-                overlap_files=sorted(fset & set(target.files))[:20],
-            )
-        )
-    return prs
+MAX_COMMENTS_PER_PR = 200  # a conversation longer than this keeps its first comments, and says how many it left out
+MAX_QUOTE = 300  # how much of a comment's text a cited comment quotes
 
 
 def is_reviewer(
@@ -139,347 +52,163 @@ def is_reviewer(
     return comment.author in reviewer_logins if reviewer_logins else comment.by_app
 
 
-def review_signal(
+def clean_eval_authors(
     threads: ReviewThreads,
     reviewer_logins: Optional[Collection[str]] = None,
-) -> ReviewSignal:
-    """What one PR's reviews said, from what was said on it (its ReviewThreads)."""
-    comments = threads.comments
-    marker, marker_authors, ignored_markers = {}, set(), 0
-    for comment in comments:
-        for m in REVIEW_MARKER.finditer(comment.body):
-            if not is_reviewer(comment, reviewer_logins):
-                ignored_markers += 1  # a marker from anyone else is not trusted
-                continue
-            marker_authors.add(comment.author)
-            for kv in m.group(1).split():
-                k, _, v = kv.partition("=")
-                marker[k] = v
-    # When a clean-eval review exists, measure rules by what *it* cited, not by third-party comments.
-    cited_text = "\n".join(c.body for c in comments if not marker_authors or c.author in marker_authors)
-    tags = RULE_ID.findall(cited_text)
-    return ReviewSignal(
-        url=threads.url,
-        labels=list(threads.labels),
-        size=threads.size,
-        review_comment_count=len([c for c in comments if c.body.strip()]),
-        rules_cited=sorted(set(tags) - {"NEW"}),
-        new_findings=tags.count("NEW"),
-        clean_eval_marker=marker or None,
-        untrusted_markers_ignored=ignored_markers,
-    )
-
-
-def rule_stats(
-    prs: list[MergedPR],
-) -> RuleStats:
-    """How the review rules did on the PRs whose reviews were fetched; unreliable when too many fetches failed."""
-    fetched = [(u, u.review) for u in prs if isinstance(u.review, ReviewSignal)]
-    failures = [(u.pr, u.review.error) for u in prs if u.pr is not None and isinstance(u.review, FetchFailure)]
-    failed = [pr for pr, error in failures if error == "error"]
-    not_found = [pr for pr, error in failures if error == RemoteFailure.NOT_FOUND]
-    attempted = len(fetched) + len(failed)
-    error_rate = round(len(failed) / attempted, 3) if attempted else 0.0
-    per_rule = defaultdict(RuleUse)
-    for u, review in fetched:
-        for r in review.rules_cited:
-            per_rule[r].prs_cited += 1
-            per_rule[r].cited_in_defective_prs += bool(u.defects)
-    return RuleStats(
-        per_rule=dict(per_rule),
-        prs_reviewed=len(fetched),
-        prs_fetch_failed=failed,
-        prs_not_found=not_found,
-        gh_error_rate=error_rate,
-        reliable=error_rate <= FETCH_ERROR_RATE_LIMIT,
-        prs_with_clean_eval_review=sum(1 for _, review in fetched if review.clean_eval_marker),
-        new_findings=sum(review.new_findings for _, review in fetched),
-        defective_prs_with_no_rule_cited=[
-            u.pr for u, review in fetched if u.pr is not None and u.defects and not review.rules_cited
-        ],
-    )
-
-
-def rules_warning(
-    rules: RuleStats,
-) -> Optional[str]:
-    """A warning when some review fetches failed, or None."""
-    failed = len(rules.prs_fetch_failed)
-    if not failed:
-        return None
-    return "review fetch failed for %d/%d PRs (%d%%)%s" % (
-        failed,
-        rules.prs_reviewed + failed,
-        round(rules.gh_error_rate * 100),
-        "" if rules.reliable else " - rule metrics unreliable",
-    )
-
-
-def module_stats(
-    prs: list[MergedPR],
-) -> dict[str, ModuleStats]:
-    """Per module, most escaped defects first: PRs that touched it, how many had defects, mean score, bands seen."""
-    touched, defective = Counter(), Counter()
-    scores, bands = defaultdict(list), defaultdict(Counter)
-    for u in prs:
-        for m in u.modules:
-            touched[m.module] += 1
-            defective[m.module] += bool(u.defects)
-            if m.score is not None:
-                scores[m.module].append(m.score)
-            bands[m.module][m.band] += 1
+) -> set[str]:
+    """The trusted logins that posted clean-eval's review marker on a PR: their comments are clean-eval's review."""
     return {
-        name: ModuleStats(
-            prs=touched[name],
-            defective_prs=defective[name],
-            escape_rate=round(defective[name] / touched[name], 3),
-            mean_score=round(sum(scores[name]) / len(scores[name]), 1) if scores[name] else None,
-            bands_seen=dict(bands[name]),
-        )
-        for name in sorted(touched, key=lambda name: -defective[name])
+        comment.author
+        for comment in threads.comments
+        if comment.author and is_reviewer(comment, reviewer_logins) and REVIEW_MARKER.search(comment.body)
     }
 
 
-# How well the risk scores predicted escaped defects (AUC, escape rate per band, per aspect), and replays of a candidate
-# policy on an already-collected history: every rated module is re-scored from its stored facts, so a change of weights,
-# mixes or thresholds is evaluated in milliseconds without touching git. Module shape (depth, paths) needs a re-collect.
-
-
-def auc(
-    pos: Sequence[float],
-    neg: Sequence[float],
-) -> Optional[float]:
-    """P(score of a defective PR > score of a clean PR); ties count half. None if undefined."""
-    if not pos or not neg:
-        return None
-    wins = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg)
-    return round(wins / (len(pos) * len(neg)), 3)
-
-
-def aspect_peak(
-    merged_pr: MergedPR,
-    key: str,
-) -> int:
-    """Highest score of one aspect among the rated modules a PR touched (0 when none)."""
-    return max([getattr(m.scores, key) or 0 for m in merged_pr.modules if m.rated and m.scores] or [0])
-
-
-def calibration(
-    prs: list[MergedPR],
-) -> Calibration:
-    by_band = defaultdict(BandStats)
-    for u in prs:
-        by_band[u.max_tier].prs += 1
-        by_band[u.max_tier].defective_prs += bool(u.defects)
-    for b in by_band.values():
-        b.escape_rate = round(b.defective_prs / b.prs, 3) if b.prs else None
-    bad, good = [u for u in prs if u.defects], [u for u in prs if not u.defects]
-    aspect_auc, aspect_means = {}, {}
-    for key in (aspect.score_key for aspect in Aspect):
-        sp, sn = [aspect_peak(u, key) for u in bad], [aspect_peak(u, key) for u in good]
-        aspect_auc[key] = auc(sp, sn)
-        aspect_means[key] = AspectMeans(
-            defective=round(sum(sp) / len(sp), 1) if sp else None,
-            clean=round(sum(sn) / len(sn), 1) if sn else None,
-        )
-    bands = [b for b in Band if b in by_band]
-    return Calibration(
-        auc_max_score=auc([u.max_score for u in bad], [u.max_score for u in good]),
-        by_band={b: by_band[b] for b in bands},
-        band_mix={b: round(by_band[b].prs / len(prs), 3) for b in bands} if prs else {},
-        aspect_auc=aspect_auc,
-        aspect_means=aspect_means,
+def conversation(
+    threads: ReviewThreads,
+    reviewer_logins: Optional[Collection[str]] = None,
+) -> Conversation:
+    """What a retro reads of a PR's review: the comments with text by people (not apps) and by clean-eval's review, at
+    most MAX_COMMENTS_PER_PR of them."""
+    ours = clean_eval_authors(threads, reviewer_logins)
+    kept = [
+        comment
+        for comment in threads.comments
+        if comment.body.strip() and comment.author and (not comment.by_app or comment.author in ours)
+    ]
+    return Conversation(
+        url=threads.url,
+        comments=kept[:MAX_COMMENTS_PER_PR],
+        left_out=max(0, len(kept) - MAX_COMMENTS_PER_PR),
     )
 
 
-def summarise(
-    merged_pr: MergedPR,
-    mods: list[ModuleRecord],
-) -> MergedPR:
-    """Copy of `merged_pr` touching `mods`: its band is the most severe one, its score the highest (an unrated module
-    counts at the floor of its band)."""
-    scores = [m.score for m in mods if m.score is not None] + [band_floor(m.band) for m in mods if m.score is None]
-    return merged_pr.model_copy(
-        update={
-            "modules": mods,
-            "max_tier": max([m.band for m in mods] or [Band.LOW], key=severity),
-            "max_score": max(scores, default=0),
-        }
-    )
-
-
-def rescore(
-    prs: list[MergedPR],
-    policy: Policy,
+def in_period(
+    units: list[MergedPR],
+    period: Period,
 ) -> list[MergedPR]:
-    """Copy of `prs` with every rated module re-scored from its facts under `policy`."""
-    out = []
-    for u in prs:
-        mods = []
-        for m in u.modules:
-            if m.rated and m.facts is not None:
-                s = rescore_module(m.facts, policy)
-                mods.append(m.model_copy(update={"scores": s, "score": s.overall, "band": band(s.overall)}))
-            elif m.rated:
-                mods.append(m)  # stored without facts: nothing to re-score, its rating stands
-            else:
-                mods.append(m.model_copy(update={"band": policy.unrated_band}))
-        out.append(summarise(u, mods))
-    return out
+    return [u for u in units if u.ts <= period.until_ts]
 
 
-def replay(
+# Which of the agent's proposals CI keeps. A proposal names a rule and the review comments that call for it; it is kept
+# when its rule fits its action (a rule to change exists, a rule to add has a new ID, a valid severity and tier, and a
+# text) and at least one comment it cites exists in the history. Every comment is quoted from the history, so a quote can
+# never be made up; the agent's own words (its notes, the rule text, the rationale) are redacted.
+
+
+def comment_index(
     history: RetroHistory,
-    policy: Policy,
-) -> Replay:
-    """Calibration of `policy` on an already-collected RetroHistory (weights, mixes and thresholds; not module shape)."""
-    cal = calibration(rescore(history.prs, policy))
-    return Replay(
-        auc_max_score=cal.auc_max_score,
-        by_band=cal.by_band,
-        band_mix=cal.band_mix,
-    )
+) -> dict[tuple[int, str], tuple[HostComment, MergedPR]]:
+    """{(PR number, comment id): (the comment, its PR)} of every comment the history holds."""
+    index = {}
+    for u in history.prs:
+        if u.pr is not None and isinstance(u.conversation, Conversation):
+            for comment in u.conversation.comments:
+                if comment.id:
+                    index[(u.pr, comment.id)] = (comment, u)
+    return index
 
 
-def sensitivity(
-    history: RetroHistory,
-    policy: Policy,
-    step: float = 0.1,
-) -> list[SensitivityRow]:
-    """One-knob-at-a-time replays: the overall peak share and every weight of the four aspects, each ±step and -> 0."""
-    rows = [
-        SensitivityRow(
-            change="baseline",
-            **replay(history, policy).model_dump(),
-        )
-    ]
-    for nv in (policy.overall_peak_share + step, policy.overall_peak_share - step):
-        if 0 <= nv <= 1:
-            variant = policy.model_copy(update={"overall_peak_share": round(nv, 3)})
-            rows.append(
-                SensitivityRow(
-                    change="overall_peak_share %g→%g" % (policy.overall_peak_share, round(nv, 3)),
-                    **replay(history, variant).model_dump(),
-                )
-            )
-    for group in WEIGHT_GROUPS:
-        weights = getattr(policy, group)
-        for key, w in weights.items():
-            seen = {round(w, 3)}
-            for label, nw in (("+%g" % step, w + step), ("-%g" % step, max(0.0, w - step)), ("=0", 0.0)):
-                nw = round(nw, 3)
-                if nw in seen or sum(weights.values()) - w + nw <= 0:
-                    continue
-                seen.add(nw)
-                variant = policy.model_copy(update={group: {**weights, key: nw}})
-                rows.append(
-                    SensitivityRow(
-                        change="%s.%s %g→%g (%s)" % (group, key, w, nw, label),
-                        **replay(history, variant).model_dump(),
-                    )
-                )
-    return rows
-
-
-# Which edits of the tuning files (`.clean-eval/risk-model.json` and the rule packs in `.clean-eval/rules/`) an unattended
-# retro may keep.
-#
-# The domain models check the shape of an edit (a valid policy changing only tunable knobs; rules that parse into unique
-# rows). The evidence is judged here: enough PRs in the period, and a replay AUC no lower than the current model's.
-
-MODEL_FILE, RULE_PACKS = "risk-model.json", "rules"  # in .clean-eval/
-MIN_PRS, MIN_DEFECTIVE = 20, 5  # below this, a model edit has no evidence behind it
-
-
-def judge_model_edit(
-    new_text: Optional[str],
-    orig_text: Optional[str],
-    history: RetroHistory,
-) -> ModelChange:
-    """The accepted change of the risk-model overrides (None text: no file, i.e. the defaults), judged on the collected
-    RetroHistory; InvalidOutput (or a parse error) when it has to be restored."""
-    try:
-        edit = PolicyEdit(
-            new=json.loads(new_text) if new_text is not None else {},
-            orig=json.loads(orig_text) if orig_text is not None else {},
-        )
-    except ValidationError as e:
-        raise InvalidOutput.from_validation(e, MODEL_FILE)
-    prs, defective = history.totals.prs, history.totals.defective_prs
-    if prs < MIN_PRS or defective < MIN_DEFECTIVE:
-        raise InvalidOutput(
-            "sample too small for a model change (%d PRs, %d defective; need at least %d and %d)"
-            % (prs, defective, MIN_PRS, MIN_DEFECTIVE)
-        )
-    # compare replay with replay: stored signals are rounded, so a replay of the unchanged model can differ slightly
-    # from the collected AUC
-    before = replay(history, Policy.from_overrides(edit.orig)).auc_max_score
-    after = replay(history, Policy.from_overrides(edit.new)).auc_max_score
-    if before is None or after is None:
-        raise InvalidOutput(
-            "AUC is undefined for this period (no defective or no clean PRs): no evidence for a change",
-        )
-    if after < before:
-        raise InvalidOutput(
-            "replay AUC %s is below the current model's %s" % (after, before),
-        )
-    return ModelChange(
-        changed_keys=sorted(edit.changed_keys),
-        auc_before=before,
-        auc_after=after,
-    )
-
-
-def judge_rules_edit(
-    rules: str,
-    packs: list[str],
-) -> RulesChange:
-    """The accepted change of the rule packs `packs`, by the `rules` all packs make together; InvalidOutput when those
-    don't parse into unique rule rows."""
-    try:
-        check_rules(rules)
-    except ValidationError as e:
-        raise InvalidOutput.from_validation(e)
-    return RulesChange(
-        packs=packs,
-    )
-
-
-def retro_recommendations(
-    raw: object,
+def cited_comment(
+    case: AgentCase,
+    index: dict[tuple[int, str], tuple[HostComment, MergedPR]],
     secrets: Secrets,
-) -> list[Recommendation]:
-    """The recommendations of the agent's result.json, validated and redacted of `secrets`."""
+) -> Optional[CitedComment]:
+    """The comment `case` cites, quoted from the history; None when the history holds no such comment."""
+    found = index.get((case.pr, case.comment))
+    if found is None:
+        return None
+    comment = found[0]
+    return CitedComment(
+        pr=case.pr,
+        comment=case.comment,
+        kind=case.kind,
+        note=redact(case.note, secrets)[0],
+        author=comment.author,
+        url=comment.url,
+        path=comment.path,
+        line=comment.line,
+        quote=redact(comment.body[:MAX_QUOTE], secrets)[0],
+    )
+
+
+def cited_comments(
+    cases: list[AgentCase],
+    index: dict[tuple[int, str], tuple[HostComment, MergedPR]],
+    secrets: Secrets,
+    dropped: list[str],
+) -> list[CitedComment]:
+    """The comments `cases` cite that the history holds; each one it doesn't is noted in `dropped`."""
+    kept = []
+    for case in cases:
+        cited = cited_comment(case, index, secrets)
+        if cited is None:
+            dropped.append("PR #%d comment %s: no such comment in the history" % (case.pr, case.comment))
+        else:
+            kept.append(cited)
+    return kept
+
+
+def kept_proposal(
+    proposal: AgentProposal,
+    rule_ids: set[str],
+    index: dict[tuple[int, str], tuple[HostComment, MergedPR]],
+    secrets: Secrets,
+    dropped: list[str],
+) -> Optional[RuleProposal]:
+    """The RuleProposal CI keeps of `proposal`, given the IDs of the rules in force; None, with the reason noted in
+    `dropped`, when its rule doesn't fit its action or none of the comments it cites exists."""
+    what = "%s %s" % (proposal.action, proposal.rule)
+    if proposal.action == ProposalAction.CHANGE and proposal.rule not in rule_ids:
+        dropped.append("%s: no rule %s to change" % (what, proposal.rule))
+        return None
+    if proposal.action == ProposalAction.ADD and proposal.rule in rule_ids:
+        dropped.append("%s: rule %s already exists" % (what, proposal.rule))
+        return None
+    cases = cited_comments(proposal.cases, index, secrets, dropped)
+    if not cases:
+        dropped.append("%s: none of the comments it cites is in the history" % what)
+        return None
     try:
-        recs = AgentRetroResult.model_validate(raw).recommendations
+        return RuleProposal(
+            action=proposal.action,
+            rule=proposal.rule,
+            severity=proposal.severity or None,
+            min_tier=proposal.min_tier or None,
+            text=redact(proposal.text, secrets)[0],
+            rationale=redact(proposal.rationale, secrets)[0],
+            cases=cases,
+        )
     except ValidationError as e:
-        raise InvalidOutput.from_validation(e, "result.json")
-    return [
-        r.model_copy(update={k: redact(getattr(r, k), secrets)[0] for k in ("target", "change", "evidence")})
-        for r in recs
-    ]
+        dropped.append("%s: %s" % (what, InvalidOutput.from_validation(e)))
+        return None
 
 
 def retro_result(
     history: RetroHistory,
-    recommendations: list[Recommendation],
-    model_change: Optional[Union[ModelChange, Rejection]],
-    rules_change: Optional[Union[RulesChange, Rejection]],
-    other_reverted: list[str],
+    raw: object,
+    rules: str,
+    secrets: Secrets,
 ) -> tuple[RetroResult, StepOutputs]:
-    """(RetroResult, step outputs). Counts and AUC come from the collected history, never from agent text."""
-    baseline = history.calibration.auc_max_score
-    res = RetroResult(
-        since=history.period.since,
-        until=history.period.until,
-        prs=history.totals.prs,
-        defective_prs=history.totals.defective_prs,
-        auc=baseline,
-        recommendations=recommendations,
-        model_change=model_change,
-        rules_change=rules_change,
-        other_files_reverted=other_reverted,
+    """(the RetroResult CI trusts, its step outputs) from the agent's result.json `raw`, judged against the collected
+    `history` and the `rules` in force (as one text). Counts come from the history, never from agent text.
+    InvalidOutput when the result isn't one."""
+    try:
+        agent = AgentRetroResult.model_validate(raw)
+    except ValidationError as e:
+        raise InvalidOutput.from_validation(e, "result.json")
+    index, rule_ids, dropped = comment_index(history), {rule.id for rule in rule_rows(rules)}, []
+    proposals = [kept_proposal(proposal, rule_ids, index, secrets, dropped) for proposal in agent.proposals]
+    result = RetroResult(
+        since=history.since,
+        until=history.until,
+        prs=len(history.prs),
+        prs_with_human_comments=len(history.reviewed),
+        proposals=[proposal for proposal in proposals if proposal is not None],
+        other_cases=cited_comments(agent.other_cases, index, secrets, dropped),
+        dropped=dropped,
+        notes=history.notes,
     )
-    return res, StepOutputs(
-        {"auc": "" if baseline is None else "%.3f" % baseline, "applied": "true" if res.applied else "false"}
+    return result, StepOutputs(
+        {"rules-to-add": str(result.rules_to_add), "rules-to-change": str(result.rules_to_change)},
     )

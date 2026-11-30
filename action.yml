@@ -1,5 +1,5 @@
 name: clean-eval
-description: Risk heat map, risk-scaled PR review, and review-rule/risk-model evaluation for clean-architecture codebases.
+description: Risk heat map, risk-scaled PR review, and a retro that turns human review comments into review-rule proposals, for clean-architecture codebases.
 author: RainrainWu
 branding:
   icon: shield
@@ -60,10 +60,6 @@ inputs:
   until:
     description: "retro: period end YYYY-MM-DD (default: today)"
     required: false
-  apply:
-    description: "retro: let the agent edit .clean-eval/risk-model.json and the rule files in .clean-eval/rules/ (true|false). A model edit is kept only if it is well-formed, changes only tunable keys and doesn't lower AUC on replay; a rules edit, only if the rules still parse into unique rule IDs. The action never commits; follow with a create-PR step."
-    required: false
-    default: "false"
 
   # --- risk-heat-map
   readme:
@@ -131,9 +127,12 @@ outputs:
   blockers:
     description: "pr-review: number of blocker findings"
     value: ${{ steps.run.outputs.blockers }}
-  auc:
-    description: "retro: AUC of risk score vs escaped defects"
-    value: ${{ steps.run.outputs.auc }}
+  rules-to-add:
+    description: "retro: number of rules the review conversations call for adding, each backed by a comment"
+    value: ${{ steps.run.outputs.rules-to-add }}
+  rules-to-change:
+    description: "retro: number of existing rules the review conversations call for changing, each backed by a comment"
+    value: ${{ steps.run.outputs.rules-to-change }}
 
 runs:
   using: composite
@@ -168,7 +167,6 @@ runs:
         CE_FAIL_ON: ${{ inputs.fail-on }}
         CE_SINCE: ${{ inputs.since }}
         CE_UNTIL: ${{ inputs.until }}
-        CE_APPLY: ${{ inputs.apply }}
         CE_README: ${{ inputs.readme }}
         CE_DIAGRAM: ${{ inputs.diagram }}
         CE_USE_CLAUDE: ${{ inputs.use-claude }}

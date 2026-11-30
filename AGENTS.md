@@ -25,7 +25,7 @@ uv run python -I clean_eval rate --out <dir>             # rate this repository 
 uv run python -I clean_eval report <dir>/data.json       # the summary table
 uv run python -I clean_eval assess --base master --head HEAD   # the risk a change carries
 uv run python -I clean_eval rules --rev master           # the review rules a change based at master is held to
-uv run python -I clean_eval history --since 2026-01-01 --until 2026-02-01   # merged PRs, rated at their bases
+uv run python -I clean_eval history --since 2026-01-01 --until 2026-02-01   # merged PRs and their reviews (needs gh)
 ```
 
 - **Other commands:** the action also runs `prepare`, `finalize`, `post`, `redact` and `guard`; see `clean_eval --help`.
@@ -62,8 +62,9 @@ The skills chain the commands:
 - **Change risk:** `assess` rates the PR's base commit and returns the risk band of each changed path. The PR review
   scales its depth by the worst band. It needs the heat map the README publishes at the base (`assess --readme`), and
   is blocked without one.
-- **History:** `history` rates every merged PR at its base and links later fixes and reverts to it. It scores how well
-  the risk predicted them, and `/retro` tunes `.clean-eval/` from that.
+- **History:** `history` collects the PRs merged in a period with their review conversations (people's comments and
+  clean-eval's own review). `/retro` reads them for problems no rule covers and disagreements with a rule, and proposes
+  rules to add or change, each backed by the comments behind it. It changes no file: a person decides.
 
 The action runs one command, `clean_eval action <skill>`, which runs four steps. The agent only proposes;
 deterministic code decides:
@@ -151,4 +152,4 @@ Releases are semver tags on `master`, and the version lives in `pyproject.toml`.
    - checks the tag with `.github/scripts/check_release.py`;
    - runs the tests;
    - publishes the GitHub Release;
-   - moves the major tag (`v1`) that action users pin.
+   - moves the major tag (`v2`) that action users pin.

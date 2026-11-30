@@ -7,7 +7,6 @@ from pytest_lazy_fixtures import lf
 
 from clean_eval.domain.review import (
     AgentReview,
-    CheckedRules,
     PullRequest,
     Review,
     ReviewRule,
@@ -128,25 +127,6 @@ class TestReviewRule:
     ):
         with pytest.raises(ValidationError):  # a validation error, never a TypeError from the legacy-name lookup
             ReviewRule.model_validate(review_rule)
-
-
-class TestCheckedRules:
-    """Rules an unattended retro may keep: at least one rule row, and no ID twice."""
-
-    def test_a_rules_file_with_distinct_rows_is_kept(
-        self,
-        review_rule,
-    ):
-        assert [rule.id for rule in CheckedRules.model_validate({"rules": [review_rule]}).rules] == ["CA-01"]
-
-    @pytest.mark.parametrize("copies", [0, 2], ids=["no rule rows", "an ID twice"])
-    def test_a_rules_file_without_rows_or_with_an_id_twice_is_refused(
-        self,
-        review_rule,
-        copies,
-    ):
-        with pytest.raises(ValidationError):
-            CheckedRules.model_validate({"rules": [review_rule] * copies})
 
 
 class TestRuleSelection:

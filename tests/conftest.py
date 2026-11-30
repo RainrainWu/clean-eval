@@ -294,7 +294,7 @@ def review_run():
 @pytest.fixture
 def retro_run():
     """The variables a retro's run sets besides a review's: its period, and whether it applies its edits."""
-    return {"CE_SINCE": "2026-01-01", "CE_UNTIL": "2026-02-01", "CE_APPLY": "true"}
+    return {"CE_SINCE": "2026-01-01", "CE_UNTIL": "2026-02-01"}
 
 
 @pytest.fixture
@@ -1251,16 +1251,46 @@ def every_output_plan():
     return {
         "agent_files": {
             "report.md": "r",
-            "result.json": {"findings": [], "recommendations": []},
+            "result.json": {"findings": [], "proposals": []},
             "judgement.json": {"modules": {}},
         }
     }
 
 
 @pytest.fixture
-def retro_report_plan():
-    """What the fake `claude` writes for the retro: a report, and a result.json without recommendations."""
-    return {"agent_files": {"report.md": "## Retro", "result.json": {"recommendations": []}}}
+def retro_proposal_plan():
+    """What the fake `claude` writes for the retro: a result.json that proposes to add Q-20, backed by dev's comment on
+    PR #1 (conversation-4, as `retro_gh_replies` gives it), and to change CA-01 by a comment no PR has."""
+    return {
+        "agent_files": {
+            "result.json": {
+                "proposals": [
+                    {
+                        "action": "add",
+                        "rule": "Q-20",
+                        "severity": "minor",
+                        "min_tier": "Low",
+                        "text": "log retries",
+                        "cases": [{"pr": 1, "comment": "conversation-4", "kind": "gap"}],
+                    },
+                    {
+                        "action": "change",
+                        "rule": "CA-01",
+                        "text": "x",
+                        "cases": [{"pr": 1, "comment": "conversation-99", "kind": "disagreement"}],
+                    },
+                ]
+            }
+        }
+    }
+
+
+@pytest.fixture
+def retro_gh_replies():
+    """The fake `gh`'s replies for a retro: logged in, and every PR has one comment on its conversation, by dev,
+    "please log retries" (conversation-4), and no review."""
+    comment = {"id": 4, "user": {"login": "dev", "type": "User"}, "body": "please log retries"}
+    return {"list_reviews": {"out": []}, "conversation_comments": {"out": [comment]}, "inline_comments": {"out": []}}
 
 
 # test_release.py: release tags in precedence order, and the steps the `released` repository takes after release 1.0.0.

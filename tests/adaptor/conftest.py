@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from clean_eval.domain.retro import RetroResult
 from clean_eval.domain.review import ReviewComment
 from tests.helpers import ROOT
 
@@ -114,3 +115,42 @@ def comment_template():
         "references",
         "comment.md",
     ).read_text()
+
+
+@pytest.fixture
+def retro_outcome():
+    """A retro's result CI keeps (RetroResult): one rule to add, Q-20, backed by dev's comment on line 3 of a|b.py in
+    PR #1 (with a link); no rule to change; a case no proposal takes, by someone unnamed; one thing dropped; a note."""
+    return RetroResult.model_validate(
+        {
+            "since": "2026-01-01",
+            "until": "2026-02-01",
+            "prs": 5,
+            "prs_with_human_comments": 2,
+            "proposals": [
+                {
+                    "action": "add",
+                    "rule": "Q-20",
+                    "severity": "minor",
+                    "min_tier": "Low",
+                    "text": "log retries",
+                    "rationale": "asked twice",
+                    "cases": [
+                        {
+                            "pr": 1,
+                            "comment": "inline-3",
+                            "kind": "gap",
+                            "author": "dev",
+                            "url": "https://h/3",
+                            "path": "a|b.py",
+                            "line": 3,
+                            "quote": "please\nlog retries",
+                        }
+                    ],
+                }
+            ],
+            "other_cases": [{"pr": 2, "comment": "conversation-4", "kind": "disagreement", "quote": "q"}],
+            "dropped": ["change ZZ-01: no rule ZZ-01 to change"],
+            "notes": ["n"],
+        }
+    )

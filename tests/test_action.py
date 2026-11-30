@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from pytest_lazy_fixtures import (
     lf,
-    lfc,
 )
 
 from tests.action import GH_TOKEN
@@ -484,9 +483,8 @@ class TestModulesPlantedInTheCheckout:
         [
             {"skill": "pr-review", "pr": "9", "post": "false"},
             {"skill": "risk-heat-map", "use_claude": "true"},
-            {"skill": "retro"},
         ],
-        ids=["pr-review", "risk-heat-map", "retro"],
+        ids=["pr-review", "risk-heat-map"],
     )
     def test_never_run(
         self,
@@ -500,115 +498,55 @@ class TestModulesPlantedInTheCheckout:
 
 
 @pytest.mark.parametrize("workspace", [lf("feature_and_fix_workspace")], indirect=True)
-@pytest.mark.parametrize("gh_replies", [lf("not_logged_in_replies")], indirect=True)
+@pytest.mark.parametrize("gh_replies", [lf("retro_gh_replies")], indirect=True)
+@pytest.mark.parametrize("claude_plan", [lf("retro_proposal_plan")], indirect=True)
 class TestRetro:
-    """retro: the agent may edit .clean-eval/ only with apply, and only through a real folder; the action reverts an
-    edit it doesn't accept."""
+    """retro: the agent reads the review conversations and the rules in force, with no write access to the workspace;
+    the action keeps the proposals the comments back, and renders the report."""
 
-    @pytest.mark.parametrize(  # an edit of the risk model that changes what is measured: not allowed in CI
-        "claude_plan",
-        [
-            lfc(
-                lambda plan: {**plan, "workspace_files": {".clean-eval/risk-model.json": {"depth": 1}}},
-                lf("retro_report_plan"),
-            )
-        ],
-        indirect=True,
-        ids=["structural edit"],
-    )
-    @pytest.mark.parametrize(
-        "action_run", [{"skill": "retro", "since": lf("retro_since"), "apply": "true"}], indirect=True
-    )
-    def test_a_disallowed_edit_is_reverted(
+    @pytest.mark.parametrize("action_run", [{"skill": "retro", "since": lf("retro_since")}], indirect=True)
+    def test_a_backed_proposal_is_kept_and_reported(
         self,
         action_run,
         action,
-        workspace,
         fake_bin,
     ):
         assert action_run.returncode == 0, action_run.stderr
         final = json.loads((action.out / "result.json").read_text())
-        assert not final["model_change"]["accepted"]
-        assert not (
-            Path(
-                workspace.path,
-            )
-            / ".clean-eval"
-            / "risk-model.json"
-        ).exists()
-        assert action.outputs()["applied"] == "false"
-        assert final["prs"] == 2
-        invocation = fake_bin.claude_invocation()
-        assert (
-            "Edit(/%s/.clean-eval/**)"
-            % Path(
-                workspace.path,
-            ).resolve()
-            in invocation["argv"]
-        )
-        for name in ("retro-history.json", "sensitivity.json", "defects/index.json"):
+        assert [(proposal["action"], proposal["rule"]) for proposal in final["proposals"]] == [("add", "Q-20")]
+        assert final["dropped"] == [
+            "PR #1 comment conversation-99: no such comment in the history",
+            "change CA-01: none of the comments it cites is in the history",
+        ]
+        assert (final["prs"], final["prs_with_human_comments"]) == (2, 2)
+        assert (action.outputs()["rules-to-add"], action.outputs()["rules-to-change"]) == ("1", "0")
+        assert "#### Q-20 (minor, Low)" in (action.out / "report.md").read_text()
+        for name in ("retro-history.json", "rules.md", "context.json"):
             assert (action.out / "context" / name).exists(), name
-        defaults = sorted(path.name for path in (action.out / "context" / "rules.defaults").iterdir())
-        assert defaults == ["architecture.md", "data.md", "policy.md", "quality.md", "risk.md"]  # clean-eval's
-        assert not any((action.out / "context" / "rules.orig").iterdir())  # none of the repository's own
+        argv = fake_bin.claude_invocation()["argv"]
+        assert not any(arg.startswith("Edit(") and "/agent" not in arg for arg in argv)
 
-    @pytest.mark.parametrize(
-        "claude_plan",
-        [
-            lfc(
-                lambda plan: {
-                    **plan,
-                    "workspace_files": {".clean-eval/rules/house.md": "| H-01 | blocker | Low | house rule |\n"},
-                },
-                lf("retro_report_plan"),
-            )
-        ],
-        indirect=True,
-    )
-    @pytest.mark.parametrize(
-        "action_run", [{"skill": "retro", "since": lf("retro_since"), "apply": "true"}], indirect=True
-    )
-    def test_a_new_rule_pack_is_kept(
+    def test_modules_planted_in_the_checkout_never_run(
         self,
-        action_run,
+        planted_modules,
         action,
-        workspace,
     ):
-        assert action_run.returncode == 0, action_run.stderr
-        assert json.loads((action.out / "result.json").read_text())["rules_change"] == {
-            "accepted": True,
-            "packs": ["house.md"],
-        }
-        assert (
-            Path(
-                workspace.path,
-            )
-            / ".clean-eval"
-            / "rules"
-            / "house.md"
-        ).exists()
-        assert action.outputs()["applied"] == "true"
+        result = action.run(skill="retro")
+        assert result.returncode == 0, result.stderr
+        assert not planted_modules.exists()
 
-    @pytest.mark.parametrize("workspace_links", [{".clean-eval": ".."}], indirect=True)
-    @pytest.mark.parametrize(
-        "action_run", [{"skill": "retro", "since": lf("retro_since"), "apply": "true"}], indirect=True
-    )
-    def test_a_symlinked_clean_eval_is_refused(
+
+@pytest.mark.parametrize("workspace", [lf("feature_and_fix_workspace")], indirect=True)
+@pytest.mark.parametrize("gh_replies", [lf("not_logged_in_replies")], indirect=True)
+class TestRetroNeedsTheCodeHost:
+    """retro reads the reviews, so without a signed-in code host it fails before the agent runs."""
+
+    @pytest.mark.parametrize("action_run", [{"skill": "retro", "since": lf("retro_since")}], indirect=True)
+    def test_it_fails_before_the_agent_runs(
         self,
         action_run,
         fake_bin,
     ):
         assert action_run.returncode != 0
-        assert "symlink" in action_run.stderr
+        assert "must be signed in" in action_run.stderr
         assert fake_bin.claude_invocation() is None
-
-    @pytest.mark.parametrize("claude_plan", [lf("retro_report_plan")], indirect=True)
-    @pytest.mark.parametrize("action_run", [{"skill": "retro", "since": lf("retro_since")}], indirect=True)
-    def test_without_apply_the_agent_gets_no_write_access_to_the_workspace(
-        self,
-        action_run,
-        fake_bin,
-    ):
-        assert action_run.returncode == 0, action_run.stderr
-        argv = fake_bin.claude_invocation()["argv"]
-        assert not any(".clean-eval" in arg for arg in argv if arg.startswith("Edit("))

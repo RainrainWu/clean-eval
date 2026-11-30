@@ -1,5 +1,5 @@
 name: clean-eval retro
-description: Look back on merged PRs, measure how well the risk model and review rules predicted later fixes, and propose tuning.
+description: Read the human review comments on merged PRs and propose which review rules to add or change, with the comments behind each.
 author: RainrainWu
 branding:
   icon: shield
@@ -41,10 +41,6 @@ inputs:
   until:
     description: "Period end YYYY-MM-DD (default: today)"
     required: false
-  apply:
-    description: "Let the agent edit .clean-eval/risk-model.json and the rule files in .clean-eval/rules/ (true|false). A model edit is kept only if it is well-formed, changes only tunable keys and doesn't lower AUC on replay; a rules edit, only if the rules still parse into unique rule IDs. The action never commits; follow with a create-PR step."
-    required: false
-    default: "false"
 
   # --- common
   working-directory:
@@ -73,9 +69,12 @@ outputs:
   result:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
-  auc:
-    description: "AUC of risk score vs escaped defects"
-    value: ${{ steps.run.outputs.auc }}
+  rules-to-add:
+    description: "Number of rules the review conversations call for adding, each backed by a comment"
+    value: ${{ steps.run.outputs.rules-to-add }}
+  rules-to-change:
+    description: "Number of existing rules the review conversations call for changing, each backed by a comment"
+    value: ${{ steps.run.outputs.rules-to-change }}
 
 runs:
   using: composite
@@ -107,7 +106,6 @@ runs:
         CE_OUTPUT_DIR: ${{ runner.temp }}/clean-eval
         CE_SINCE: ${{ inputs.since }}
         CE_UNTIL: ${{ inputs.until }}
-        CE_APPLY: ${{ inputs.apply }}
         CE_MODEL: ${{ inputs.model }}
         CE_MAX_TURNS: ${{ inputs.max-turns }}
         CE_CLAUDE_VERSION: ${{ inputs.claude-code-version }}

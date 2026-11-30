@@ -11,8 +11,6 @@ from pytest_lazy_fixtures import (
 from clean_eval.domain.errors import InvalidPolicy
 from clean_eval.domain.policy import (
     BANDS,
-    STRUCTURAL,
-    TUNABLE,
     Band,
     Policy,
 )
@@ -142,18 +140,6 @@ class TestPolicy:
     ):
         with pytest.raises(ValidationError):
             policy.depth = 1
-
-
-class TestKnobs:
-    """The knobs a calibration may tune and the structural ones, which decide what is measured, split the policy."""
-
-    def test_tunable_and_structural_knobs_partition_the_policy(
-        self,
-    ):
-        assert not TUNABLE & STRUCTURAL
-        assert "business_weights" in TUNABLE
-        assert "depth" in STRUCTURAL
-        assert "version" not in TUNABLE
 
 
 class TestBands:

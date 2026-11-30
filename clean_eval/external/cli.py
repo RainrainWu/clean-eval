@@ -14,7 +14,6 @@ from typing import (
     IO,
     Any,
     Optional,
-    Union,
 )
 
 import click
@@ -30,7 +29,6 @@ from clean_eval.domain.errors import (
     InvalidOutput,
     InvalidRequest,
 )
-from clean_eval.domain.policy import Policy
 from clean_eval.domain.rating import (
     Heatmap,
     Judgement,
@@ -39,9 +37,7 @@ from clean_eval.domain.rating import (
 )
 from clean_eval.domain.retro import (
     Period,
-    Replay,
     RetroHistory,
-    SensitivityRow,
 )
 from clean_eval.domain.review import (
     RunFolders,
@@ -98,18 +94,12 @@ from clean_eval.use_cases.review import (
     rules_at,
     run_review_action,
 )
-from clean_eval.use_cases.rules.retro import (
-    replay,
-    rules_warning,
-    sensitivity,
-)
 from clean_eval.use_cases.rules.review import parse_rules
 from clean_eval.use_cases.rules.review import redact as redact_text
 from clean_eval.use_cases.store import (
     load_heatmap,
     load_judgement,
     load_policy,
-    read_json,
     save_heatmap,
 )
 
@@ -237,14 +227,12 @@ def repository_root(
 def period(
     since: str,
     until: str,
-    window_days: int = 30,
 ) -> Period:
-    """The Period of PRs merged from `since` to `until` (YYYY-MM-DD, inclusive), with `window_days` of look-ahead."""
+    """The Period of PRs merged from `since` to `until` (YYYY-MM-DD, inclusive)."""
     try:
         return Period(
             since=since,
             until=until,
-            window_days=window_days,
         )
     except ValidationError as e:
         raise InvalidRequest.from_validation(e, "since/until must be dates as YYYY-MM-DD")
@@ -259,42 +247,22 @@ def heatmap_and_judgement(
     return load_heatmap(FS, data), judgement
 
 
-def rescored_history(
-    root: str,
-    policy: Policy,
-    from_history: Optional[str],
-    replay_overrides: Optional[str],
-) -> Union[Replay, list[SensitivityRow]]:
-    """The collected history in `from_history`, re-scored: replayed under the policy `replay_overrides` describes, else
-    its one-knob sensitivity to `policy`."""
-    if not from_history:
-        raise InvalidRequest(
-            "--replay/--sensitivity need --from-history",
-        )
-    try:
-        collected = RetroHistory.model_validate(read_json(FS, from_history))
-    except ValidationError as e:
-        raise HeatmapError.from_validation(e, "%s is not a collected history" % from_history)
-    if replay_overrides:
-        return replay(collected, load_policy(FS, root, replay_overrides)[0])
-    return sensitivity(collected, policy)
-
-
 def print_or_write(
-    result: Union[RetroHistory, Replay, list[SensitivityRow]],
+    history: RetroHistory,
     out: Optional[str],
 ) -> None:
-    """Print `result` as JSON, or write it to `out` and say what a collected history holds."""
-    text = json.dumps(to_jsonable_python(result), indent=2)
+    """Print `history` as JSON, or write it to `out` and say what it holds."""
+    text = json.dumps(to_jsonable_python(history), indent=2)
     if not out:
         print(text)
         return
     FS.write_text(out, text)
-    if isinstance(result, RetroHistory):
-        print(
-            "wrote %s: %d PRs, %d with escaped defects" % (out, result.totals.prs, result.totals.defective_prs),
-            file=sys.stderr,
-        )
+    print(
+        "wrote %s: %d PRs, %d with comments by people" % (out, len(history.prs), len(history.reviewed)),
+        file=sys.stderr,
+    )
+    for note in history.notes:
+        print("note: %s" % note, file=sys.stderr)
 
 
 def run_risk_heat_map(
@@ -360,6 +328,7 @@ def run_retro(
         ENV,
         github(),
         agent,
+        report_presenter(),
         runner,
         log,
         folders,
@@ -668,71 +637,32 @@ def rules(
 
 
 @clean_eval.command(
-    short_help="Merged PRs of a period, with escaped defects.",
-    help="Merged PRs of a period, each rated at its base, with escaped defects (for the retro). --replay and "
-    "--sensitivity re-score a collected history under candidate policies.",
+    short_help="Merged PRs of a period, with their review conversations.",
+    help="Merged PRs of a period, each with the comments people made on its review and clean-eval's own review (for "
+    "the retro). Needs an authenticated gh CLI.",
 )
-@repository_options
-@click.option("--since", help="YYYY-MM-DD (required unless --from-history)")
+@click.option("--repo", default=".", help="repository root (default: current folder)")
+@click.option("--since", required=True, help="YYYY-MM-DD")
 @click.option("--until", default=today, show_default="today", help="YYYY-MM-DD")
 @click.option("--branch", help="default: origin/HEAD, origin/main|master, or HEAD")
-@click.option("--defect-window-days", type=int, default=30, show_default=True)
-@click.option("--with-gh", is_flag=True, help="fetch review comments with gh (rule metrics)")
 @click.option(
     "--reviewer-login",
     "reviewer_logins",
     multiple=True,
-    help="login whose clean-eval markers count (repeatable; default: any [bot] login)",
-)
-@click.option("--from-history", help="reuse a collected history JSON instead of walking git")
-@click.option(
-    "--replay",
-    "replay_overrides",
-    metavar="OVERRIDES_JSON",
-    help="calibration of candidate risk-model overrides on --from-history",
-)
-@click.option(
-    "--sensitivity", "with_sensitivity", is_flag=True, help="one-knob replays of the policy on --from-history"
+    help="login whose clean-eval markers count (repeatable; default: any app's login)",
 )
 @click.option("--out", help="write the JSON here instead of stdout")
 def history(
     repo: str,
-    model: Optional[str],
-    since: Optional[str],
+    since: str,
     until: str,
     branch: Optional[str],
-    defect_window_days: int,
-    with_gh: bool,
     reviewer_logins: tuple[str, ...],
-    from_history: Optional[str],
-    replay_overrides: Optional[str],
-    with_sensitivity: bool,
     out: Optional[str],
 ) -> None:
     root = repository_root(repo)
-    policy, source = load_policy(FS, root, model)
-    if replay_overrides or with_sensitivity:
-        result = rescored_history(root, policy, from_history, replay_overrides)
-    else:
-        if not since:
-            raise InvalidRequest(
-                "--since is required (or --from-history with --replay/--sensitivity)",
-            )
-        result = collect_history(
-            git(root),
-            github(),
-            CLOCK,
-            policy,
-            period(since, until, defect_window_days),
-            with_reviews=with_gh,
-            branch=branch,
-            model_source=source,
-            reviewer_logins=list(reviewer_logins) or None,
-        )
-        warning = rules_warning(result.rules) if result.rules else None
-        if warning:
-            print("warning: " + warning, file=sys.stderr)
-    print_or_write(result, out)
+    collected = collect_history(git(root), github(), period(since, until), branch, reviewer_logins or None)
+    print_or_write(collected, out)
 
 
 # The commands the GitHub Action runs around its agent.
@@ -764,37 +694,31 @@ def prepare_pr_review(
 
 
 @prepare.command(
-    "retro", help="The context of a retro: the period's history, its escaped defects and the tuning files."
+    "retro",
+    help="The context of a retro: the period's review conversations, the rules in force, the diffs commented on.",
 )
 @click.option("--repo", default=".", help="repository root (default: current folder)")
 @click.option("--ctx", "context_dir", required=True, help="folder for the context")
 @click.option("--since", required=True, help="YYYY-MM-DD")
 @click.option("--until", required=True, help="YYYY-MM-DD")
-@click.option("--with-gh", is_flag=True, help="fetch review comments with gh")
 @click.option("--branch", help="default: origin/HEAD, origin/main|master, or HEAD")
 def prepare_retro_context(
     repo: str,
     context_dir: str,
     since: str,
     until: str,
-    with_gh: bool,
     branch: Optional[str],
 ) -> None:
     root = repository_root(repo)
     FS.make_dirs(context_dir)
-    policy, source = load_policy(FS, root)
     context = prepare_retro(
         git(root),
         FS,
-        CLOCK,
         github(),
         context_dir,
         root,
-        policy,
-        source,
         period(since, until),
         default_rule_packs(),
-        with_reviews=with_gh,
         branch=branch,
     )
     print(context.model_dump_json())
@@ -814,8 +738,6 @@ def prepare_retro_context(
 @click.option("--ctx", "context_dir", required=True)
 @click.option("--agent", required=True)
 @click.option("--out", required=True)
-@click.option("--workspace", default=".")
-@click.option("--apply", "apply_edits", is_flag=True, help="retro: keep the edits of .clean-eval/ that pass validation")
 @click.option("--gh-output", required=True, help="the step-outputs file ($GITHUB_OUTPUT)")
 @click.pass_context
 def finalize(
@@ -824,15 +746,13 @@ def finalize(
     context_dir: str,
     agent: str,
     out: str,
-    workspace: str,
-    apply_edits: bool,
     gh_output: str,
 ) -> None:
     try:
         if skill == Skill.PR_REVIEW:
             result, outputs = finalize_pr_review(FS, ENV, report_presenter(), context_dir, agent, out)
         elif skill == Skill.RETRO:
-            result, outputs = finalize_retro(FS, ENV, context_dir, agent, out, apply_edits, workspace)
+            result, outputs = finalize_retro(FS, ENV, report_presenter(), context_dir, agent, out)
         else:
             result, outputs = finalize_heatmap_report(FS, ENV, out)
     except InvalidOutput as e:
