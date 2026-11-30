@@ -50,31 +50,33 @@ class TestPullRequest:
 
 
 class TestReviewThreads:
-    """What was said on a PR: its reviews and comments, then its inline comments read page by page, each with its
-    author's login and whether that is an app's; its named labels and its size. A failure is classified."""
+    """What was said on a PR: its reviews, its conversation comments, then its inline comments read page by page, each
+    with its author's login, whether that is an app's (a [bot] login or a Bot account), its id, kind and link, and for
+    an inline one the comment it replies to, its file and line (the original one when outdated) and its review; its
+    named labels and its size. A failure is classified."""
 
     @pytest.mark.parametrize(
-        "gh", [[{"out": lf("review_threads_view")}, {"out": lf("inline_comment_pages")}]], indirect=True
+        "gh",
+        [
+            [
+                {"out": lf("review_threads_view")},
+                {"out": lf("thread_reviews")},
+                {"out": lf("conversation_comments")},
+                {"out": lf("inline_comment_pages")},
+            ]
+        ],
+        indirect=True,
     )
-    def test_every_page_of_inline_comments_is_read(
+    def test_every_comment_is_read_with_its_place_in_the_conversation(
         self,
         gh,
+        structured_review_threads,
     ):
-        assert GitHubGateway().review_threads(7) == ReviewThreads.model_validate(
-            {
-                "url": "u",
-                "labels": ["bug"],
-                "size": 2,
-                "comments": [
-                    {"author": "clean-eval[bot]", "by_app": True, "body": "r"},
-                    {"author": "dev", "by_app": False, "body": ""},
-                    {"author": "a", "by_app": False, "body": "x"},
-                    {"author": "b", "by_app": False, "body": "y"},
-                ],
-            }
-        )
+        assert GitHubGateway().review_threads(7) == ReviewThreads.model_validate(structured_review_threads)
         assert [made.args[0] for made in gh.call_args_list] == [
-            ["gh", "pr", "view", "7", "--json", "reviews,comments,labels,additions,deletions,url"],
+            ["gh", "pr", "view", "7", "--json", "labels,additions,deletions,url"],
+            ["gh", "api", "--paginate", "repos/{owner}/{repo}/pulls/7/reviews"],
+            ["gh", "api", "--paginate", "repos/{owner}/{repo}/issues/7/comments"],
             ["gh", "api", "--paginate", "repos/{owner}/{repo}/pulls/7/comments"],
         ]
 

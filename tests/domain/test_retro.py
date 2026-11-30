@@ -10,6 +10,7 @@ from pytest_lazy_fixtures import lf
 from clean_eval.domain.retro import (
     AgentRetroResult,
     FetchFailure,
+    HostComment,
     MergedPR,
     Period,
     PolicyEdit,
@@ -18,6 +19,16 @@ from clean_eval.domain.retro import (
     ReviewSignal,
     RulesChange,
 )
+
+
+class TestHostComment:
+    """A comment as stored before it had its place in the conversation (author, app, text) still loads, with none."""
+
+    def test_a_comment_without_structure_loads(
+        self,
+    ):
+        comment = HostComment.model_validate({"author": "dev", "by_app": False, "body": "x"})
+        assert (comment.id, comment.kind, comment.in_reply_to, comment.path, comment.line) == (None,) * 5
 
 
 class TestPeriod:

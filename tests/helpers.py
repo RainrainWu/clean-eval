@@ -172,6 +172,8 @@ if args[0] == "api":
         reply("post_review")
     if path.endswith("/reviews"):
         reply("list_reviews")
+    if "/issues/" in path and path.endswith("/comments"):
+        reply("conversation_comments")
     if path.endswith("/comments"):
         reply("inline_comments")
 sys.exit(0)

@@ -403,13 +403,10 @@ def gh(
 
 @pytest.fixture
 def review_threads_view():
-    """A PR's reviews and comments as `gh pr view --json reviews,comments,labels,additions,deletions,url` prints them
-    (a dict): a review by the app clean-eval[bot] and a comment by dev, a label "bug" (and one gh printed without a
-    name), a line added and one removed, at url "u"."""
+    """A PR as `gh pr view --json labels,additions,deletions,url` prints it (a dict): a label "bug" (and one gh printed
+    without a name), a line added and one removed, at url "u"."""
     return {
         "url": "u",
-        "reviews": [{"author": {"login": "clean-eval[bot]"}, "body": "r"}],
-        "comments": [{"author": {"login": "dev"}, "body": None}],
         "labels": [{"name": "bug"}, {}],
         "additions": 1,
         "deletions": 1,
@@ -417,10 +414,81 @@ def review_threads_view():
 
 
 @pytest.fixture
+def thread_reviews():
+    """A PR's reviews as `gh api --paginate` prints them: review 5 by the app clean-eval[bot], at "r5"."""
+    return [{"id": 5, "user": {"login": "clean-eval[bot]", "type": "Bot"}, "body": "r", "html_url": "r5"}]
+
+
+@pytest.fixture
+def conversation_comments():
+    """A PR's conversation comments as `gh api --paginate` prints them: comment 6 by dev, with no body, and comment 7
+    by an account of type Bot whose login has no [bot] suffix."""
+    return [
+        {"id": 6, "user": {"login": "dev", "type": "User"}, "body": None, "html_url": "c6"},
+        {"id": 7, "user": {"login": "renovate", "type": "Bot"}, "body": "bump"},
+    ]
+
+
+@pytest.fixture
+def structured_review_threads():
+    """The ReviewThreads' fields the GitHub gateway reads from `review_threads_view`, `thread_reviews`,
+    `conversation_comments` and `inline_comment_pages`: each comment with its id, kind and link, and the inline ones with
+    the comment they reply to, their file, line and review."""
+    return {
+        "url": "u",
+        "labels": ["bug"],
+        "size": 2,
+        "comments": [
+            {
+                "author": "clean-eval[bot]",
+                "by_app": True,
+                "body": "r",
+                "id": "review-5",
+                "kind": "review",
+                "url": "r5",
+            },
+            {"author": "dev", "body": "", "id": "conversation-6", "kind": "conversation", "url": "c6"},
+            {
+                "author": "renovate",
+                "by_app": True,
+                "body": "bump",
+                "id": "conversation-7",
+                "kind": "conversation",
+            },
+            {
+                "author": "a",
+                "body": "x",
+                "id": "inline-8",
+                "kind": "inline",
+                "path": "a.py",
+                "line": 3,
+                "url": "i8",
+                "review": "review-5",
+            },
+            {
+                "author": "b",
+                "body": "y",
+                "id": "inline-9",
+                "kind": "inline",
+                "in_reply_to": "inline-8",
+                "path": "a.py",
+                "line": 3,
+                "review": "review-6",
+            },
+        ],
+    }
+
+
+@pytest.fixture
 def inline_comment_pages():
-    """A PR's inline comments as `gh api --paginate` prints them: two pages, one JSON document each, holding "x" by a
-    and then "y" by b."""
-    return '[{"user":{"login":"a"},"body":"x"}][{"user":{"login":"b"},"body":"y"}]'
+    """A PR's inline comments as `gh api --paginate` prints them: two pages, one JSON document each. Comment 8, "x" by
+    a, on line 3 of a.py in review 5; then comment 9, "y" by b, replying to it on the same line, which the diff has
+    since moved past (outdated: no line, only its original one)."""
+    return (
+        '[{"id":8,"user":{"login":"a"},"body":"x","path":"a.py","line":3,"pull_request_review_id":5,"html_url":"i8"}]'
+        '[{"id":9,"user":{"login":"b"},"body":"y","path":"a.py","line":null,"original_line":3,"in_reply_to_id":8,'
+        '"pull_request_review_id":6}]'
+    )
 
 
 @pytest.fixture
