@@ -59,6 +59,8 @@ Notes:
 - Trigger reviews on `pull_request`, never `pull_request_target`, and skip fork PRs (they get no secrets or OIDC token).
 - On a large code base, `include` (globs, one per line) makes `risk-heat-map` rate only those paths; put the same
   `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.
+- `risk-heat-map` reads `coverage.xml` at the root or one level below for the Unverified aspect; run your tests first
+  with pytest-cov (`--cov-report=xml`), and point `coverage-report` at the report when it is elsewhere.
 - `@v1` follows the latest 1.x release; pin a release or commit SHA to change versions only on purpose.
 - The actions never commit. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Each action lists
   its inputs and outputs in its `action.yml`: [`risk-heat-map`](risk-heat-map/action.yml),

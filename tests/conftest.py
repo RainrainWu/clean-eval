@@ -1045,6 +1045,22 @@ def two_modules_workspace():
 
 
 @pytest.fixture
+def covered_workspace():
+    """A workspace's commits: one, of modules billing and users, ten lines each, and a coverage report another machine
+    made with --cov=src, in reports/: it names src/billing/a.py billing/a.py (80% covered)."""
+    report = (
+        "<coverage><sources><source>/elsewhere/app/src</source></sources><packages><package><classes>"
+        '<class name="a.py" filename="billing/a.py" line-rate="0.8"/></classes></package></packages></coverage>'
+    )
+    return [
+        {
+            "message": "init",
+            "files": {"src/billing/a.py": "1\n" * 10, "src/users/u.py": "2\n" * 10, "reports/coverage.xml": report},
+        }
+    ]
+
+
+@pytest.fixture
 def billing_and_users_workspace():
     """A workspace's commits: one, of billing's five functions and users' ten constants."""
     return [

@@ -277,7 +277,7 @@ class TestTheActionsInputs:
     @pytest.mark.parametrize(
         ("action_yml", "own"),
         [
-            ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE"}),
+            ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT"}),
             ("pr-review", {"CE_PR", "CE_POST", "CE_FAIL_ON", "CE_README"}),
             ("retro", {"CE_SINCE", "CE_UNTIL", "CE_APPLY"}),
         ],

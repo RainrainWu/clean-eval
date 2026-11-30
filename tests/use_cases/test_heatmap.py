@@ -11,10 +11,12 @@ from pytest_lazy_fixtures import (
 
 from clean_eval.domain.errors import NoPythonSource
 from clean_eval.domain.policy import Aspect
+from clean_eval.domain.rating import LineCoverage
 from clean_eval.use_cases.heatmap import (
     GENERATED,
     agent_judgement,
     count_loc,
+    coverage_note,
     input_globs,
     rate,
     rate_revision,
@@ -225,6 +227,31 @@ class TestInputGlobs:
         assert input_globs(text) == globs
 
 
+@pytest.mark.parametrize("source_files", [lf("api_and_core_sources")], indirect=True)
+class TestCoverageNote:
+    """The note on what Unverified read: the report, if any, and how many rated files it covered."""
+
+    @pytest.mark.parametrize(
+        ("coverage", "note"),
+        [
+            (None, "no coverage report found"),
+            ({}, "no coverage report found"),
+            ({"report": "cov.xml", "line_rates": {"x.py": 1}}, "cov.xml covers none of the 3 rated files"),
+            ({"report": "cov.xml", "line_rates": {"src/api/a.py": 1}}, "cov.xml, which covers 1 of the 3 rated files"),
+        ],
+        ids=["none", "not found", "matches none", "covers one"],
+    )
+    def test_the_note(
+        self,
+        source_files,
+        coverage,
+        note,
+    ):
+        found = None if coverage is None else LineCoverage.model_validate(coverage)
+        src = [source for source in source_files if not source.is_test]
+        assert note in coverage_note(found, src)
+
+
 class TestRateWorkingTree:
     """A working tree is read through Git and the FileSystem, and rated with the built-in graph and the line coverage of
     its CoverageReport."""
@@ -244,12 +271,13 @@ class TestRateWorkingTree:
         today,
     ):
         rated = rate_working_tree(git, fs, coverage, clock, policy)
-        coverage.line_rates.assert_called_once_with("/repo")
+        coverage.line_rates.assert_called_once_with("/repo", None)
         assert (rated.generated_at, [module.name for module in rated.modules]) == (today, ["src"])
         module_facts = rated.modules[0].facts
         assert module_facts is not None
         assert (module_facts.line_rate, rated.modules[0].tests.tested) == (0.5, 1)
         assert rated.notes[0].startswith("Knowledge graph (built-in ast)")
+        assert "coverage report coverage.xml, which covers 1 of the 1 rated files" in rated.notes[-1]
 
     @pytest.mark.parametrize(("history", "files"), [(lf("docs_only_history"), lf("docs_only_checkout"))], indirect=True)
     def test_without_python_source(

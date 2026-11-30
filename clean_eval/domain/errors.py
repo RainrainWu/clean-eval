@@ -42,6 +42,10 @@ class InvalidPolicy(HeatmapError):
     pass
 
 
+class MissingCoverageReport(HeatmapError):
+    """The coverage report a run was told to read is not a file of the working tree."""
+
+
 class InvalidOutput(HeatmapError):
     """What the CI agent proposed (its result, its report, or an edit it made) does not pass validation."""
 

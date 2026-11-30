@@ -20,6 +20,7 @@ from clean_eval.domain.rating import (
     Graph,
     Heatmap,
     Judgement,
+    LineCoverage,
     ModuleRating,
     RatingCache,
     ReadmeUpdate,
@@ -199,6 +200,27 @@ def no_python_error(
     )
 
 
+def coverage_note(
+    coverage: Optional[LineCoverage],
+    src: list[SourceFile],
+) -> str:
+    """What the Unverified aspect read: the test links of the graph, and the coverage report, if any, with how many of
+    the rated files `src` it covered (none is almost always a path problem, so it is said)."""
+    if coverage is None or coverage.report is None:
+        return "Unverified uses test links from the graph; no coverage report found"
+    covered = sum(1 for f in src if f.path in coverage.line_rates)
+    if not covered:
+        return (
+            "Unverified uses test links from the graph; coverage report %s covers none of the %d rated files (do its "
+            "paths match the repository's?)" % (coverage.report, len(src))
+        )
+    return "Unverified uses test links from the graph and coverage report %s, which covers %d of the %d rated files" % (
+        coverage.report,
+        covered,
+        len(src),
+    )
+
+
 def outside_folders(
     files: list[SourceFile],
     file_mod: dict[str, str],
@@ -347,12 +369,12 @@ def rate(
     graph: Graph,
     policy: Policy,
     today: str,
-    coverage: Optional[dict[str, float]] = None,
+    coverage: Optional[LineCoverage] = None,
     signals_cache: Optional[dict[str, FileSignals]] = None,
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
 ) -> Heatmap:
-    """The Heatmap of a snapshot's files, given their knowledge graph and coverage ({path: line rate})."""
+    """The Heatmap of a snapshot's files, given their knowledge graph and the line coverage of its report."""
     src = rated_sources(files, policy)
     mods, notes = split_modules(src, policy, depth, max_modules)
     if not mods:
@@ -367,8 +389,9 @@ def rate(
             1, "Scope: only %s are rated; code outside it still counts as a dependent" % ", ".join(policy.include)
         )
     total_loc = sum(f.loc for f in src) or 1
-    ratings = rate_modules(mods, files, graph, policy, coverage or {}, total_loc, signals_cache)
-    notes.append("Unverified uses test links from the graph" + ("" if coverage else "; no coverage report in the repo"))
+    line_rates = coverage.line_rates if coverage else {}
+    ratings = rate_modules(mods, files, graph, policy, line_rates, total_loc, signals_cache)
+    notes.append(coverage_note(coverage, src))
     return Heatmap(
         repo=snapshot.repo,
         ref=snapshot.ref,
@@ -389,8 +412,10 @@ def rate_working_tree(
     policy: Policy,
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
+    coverage_report: Optional[str] = None,
 ) -> Heatmap:
-    """The Heatmap of the working tree as it is on disk, with the line coverage its report holds."""
+    """The Heatmap of the working tree as it is on disk, with the line coverage its report holds: `coverage_report`
+    (relative to the tree) when given, else the one the CoverageReport finds."""
     snapshot, files = read_working_tree(git, fs, policy)
     if not rated_sources(files, policy):
         raise no_python_error(snapshot, policy)
@@ -400,7 +425,7 @@ def rate_working_tree(
         builtin_graph(files),
         policy,
         clock.today(),
-        coverage.line_rates(snapshot.root),
+        coverage.line_rates(snapshot.root, coverage_report),
         depth=depth,
         max_modules=max_modules,
     )
@@ -635,7 +660,7 @@ def run_heatmap_action(
     if included:
         policy = policy.model_copy(update={"include": included})
         source += "; include from the action's input"
-    heatmap = rate_working_tree(git, fs, coverage, clock, policy)
+    heatmap = rate_working_tree(git, fs, coverage, clock, policy, coverage_report=settings.heatmap.coverage_report)
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))
     judgement = level_with_the_agent(agent, fs, env, log, folders, settings)

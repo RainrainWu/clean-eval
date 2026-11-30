@@ -269,6 +269,29 @@ def coverage_report():
 
 
 @pytest.fixture
+def source_relative_report(
+    root,
+):
+    """A Cobertura report as pytest-cov writes it with --cov=src: its source is the working tree's src folder, so it
+    names src/pkg/x.py pkg/x.py (60% covered), and a file the tree doesn't hold, gone.py."""
+    return (
+        "<coverage><sources><source>%s/src</source></sources><packages><package><classes>"
+        '<class name="x.py" filename="pkg/x.py" line-rate="0.6"/><class name="gone.py" filename="gone.py" line-rate="1"/>'
+        "</classes></package></packages></coverage>" % root
+    )
+
+
+@pytest.fixture
+def other_machine_report():
+    """A Cobertura report made on another machine with --cov=src/pkg: its source is that machine's
+    /home/runner/work/app/app/src/pkg, so it names src/pkg/x.py x.py (90% covered)."""
+    return (
+        "<coverage><sources><source>/home/runner/work/app/app/src/pkg</source></sources><packages><package><classes>"
+        '<class name="x.py" filename="x.py" line-rate="0.9"/></classes></package></packages></coverage>'
+    )
+
+
+@pytest.fixture
 def deeper_coverage_report():
     """Another Cobertura coverage report (coverage.xml), which a test puts deeper than `coverage_report`: src/a.py has
     10% of its lines covered."""

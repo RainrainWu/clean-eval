@@ -14,7 +14,10 @@ from abc import (
 )
 from typing import Optional
 
-from clean_eval.domain.rating import Heatmap
+from clean_eval.domain.rating import (
+    Heatmap,
+    LineCoverage,
+)
 from clean_eval.domain.retro import ReviewThreads
 from clean_eval.domain.review import (
     AgentRun,
@@ -419,9 +422,13 @@ class CoverageReport(ABC):
     def line_rates(
         self,
         root: str,
-    ) -> dict[str, float]:
-        """{file path, relative to `root`: the share of its lines covered, 0-1}, from the coverage report at or one
-        level below the working tree `root`; {} when there is none."""
+        report: Optional[str] = None,
+    ) -> LineCoverage:
+        """The LineCoverage of the working tree `root`: from `report` (a path relative to `root`) when given, else from
+        the report found at or one level below `root` (none: an empty LineCoverage). Each file is named by its path
+        relative to `root`, whatever folder the report measured it from; a file the report names but the tree doesn't
+        hold is left out. A given `report` that isn't a file inside `root`, or is a symlink, raises
+        MissingCoverageReport."""
 
 
 class Agent(ABC):

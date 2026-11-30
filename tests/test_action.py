@@ -141,6 +141,36 @@ class TestRiskHeatMapInclude:
         assert any("include from the action's input" in note for note in result["notes"])
 
 
+@pytest.mark.parametrize("workspace", [lf("covered_workspace")], indirect=True)
+class TestRiskHeatMapCoverage:
+    """risk-heat-map with coverage-report: the report it names is read, its paths mapped to the repository's, and the
+    notes say how much it covered; a report that isn't there fails the run."""
+
+    @pytest.mark.parametrize(
+        "action_run", [{"skill": "risk-heat-map", "coverage_report": "reports/coverage.xml"}], indirect=True
+    )
+    def test_the_named_report_is_read(
+        self,
+        action_run,
+        action,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        result = json.loads(
+            Path(
+                action.outputs()["result"],
+            ).read_text()
+        )
+        assert any("reports/coverage.xml, which covers 1 of the 2 rated files" in note for note in result["notes"])
+
+    @pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "coverage_report": "nope.xml"}], indirect=True)
+    def test_a_missing_report_fails_the_run(
+        self,
+        action_run,
+    ):
+        assert action_run.returncode != 0
+        assert "coverage report nope.xml: not a file of the working tree" in action_run.stderr
+
+
 @pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "use_claude": "true"}], indirect=True)
 class TestRiskHeatMapWithClaude:
     """risk-heat-map with use-claude: the sandboxed agent levels the aspects; its levels are validated and its reasons
