@@ -41,10 +41,12 @@ class HostComment(BaseModel):
     """A review, comment or inline review comment on a PR: its author, whether that is an app (an account no user can
     register, so no commenter can pass as one), and its text; and where it sits in the conversation, when the code host
     says: its id (unique within the PR), its kind, the id of the comment it replies to, the file and line of the diff it
-    is on, a link to it, and the id of the review it belongs to."""
+    is on, a link to it, and the id of the review it belongs to. A retro marks the comments of another AI reviewer
+    (`by_ai_reviewer`): they are context, not a person's words."""
 
     author: Optional[str] = None
     by_app: bool = False
+    by_ai_reviewer: bool = False
     body: str = ""
     id: Optional[str] = None
     kind: Optional[CommentKind] = None
@@ -62,6 +64,18 @@ class ReviewThreads(BaseModel):
     labels: list[str] = []
     size: Count = 0
     comments: list[HostComment] = []
+
+
+class Reviewers(BaseModel):
+    """Whose comments a retro reads besides people's: the logins whose clean-eval review markers count (none: any
+    app's), and the logins of other AI reviewers (such as Claude Code Review), whose comments it reads as context."""
+
+    model_config = ConfigDict(
+        frozen=True,
+    )
+
+    clean_eval: tuple[str, ...] = ()
+    ai: tuple[str, ...] = ()
 
 
 # Merged-PR history: the period looked back over, and each PR merged in it with the conversation its review had: the
@@ -108,7 +122,7 @@ class Conversation(BaseModel):
     def human_comments(
         self,
     ) -> int:
-        return sum(1 for comment in self.comments if not comment.by_app)
+        return sum(1 for comment in self.comments if not comment.by_app and not comment.by_ai_reviewer)
 
 
 class FetchFailure(BaseModel):

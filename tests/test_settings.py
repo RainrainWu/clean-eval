@@ -268,7 +268,7 @@ class TestTheActionsInputs:
         [
             ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT"}),
             ("pr-review", {"CE_PR", "CE_POST", "CE_README"}),
-            ("retro", {"CE_SINCE", "CE_UNTIL"}),
+            ("retro", {"CE_SINCE", "CE_UNTIL", "CE_AI_REVIEWERS"}),
         ],
         indirect=["action_yml"],
         ids=["risk-heat-map", "pr-review", "retro"],

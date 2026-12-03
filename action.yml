@@ -56,6 +56,13 @@ inputs:
   until:
     description: "retro: period end YYYY-MM-DD (default: today)"
     required: false
+  ai-reviewers:
+    description: >-
+      retro: the logins of other AI reviewers whose comments it also reads, one per line (e.g. Claude Code Review's).
+      Their comments are context for what people answered, never evidence on their own. Empty: people's comments and
+      clean-eval's own review only.
+    required: false
+    default: ""
 
   # --- risk-heat-map
   readme:
@@ -165,6 +172,7 @@ runs:
         CE_POST: ${{ inputs.post }}
         CE_SINCE: ${{ inputs.since }}
         CE_UNTIL: ${{ inputs.until }}
+        CE_AI_REVIEWERS: ${{ inputs.ai-reviewers }}
         CE_README: ${{ inputs.readme }}
         CE_DIAGRAM: ${{ inputs.diagram }}
         CE_USE_CLAUDE: ${{ inputs.use-claude }}

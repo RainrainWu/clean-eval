@@ -41,6 +41,13 @@ inputs:
   until:
     description: "Period end YYYY-MM-DD (default: today)"
     required: false
+  ai-reviewers:
+    description: >-
+      The logins of other AI reviewers whose comments the retro also reads, one per line (e.g. Claude Code Review's).
+      Their comments are context for what people answered, never evidence on their own. Empty: people's comments and
+      clean-eval's own review only.
+    required: false
+    default: ""
 
   # --- common
   working-directory:
@@ -106,6 +113,7 @@ runs:
         CE_OUTPUT_DIR: ${{ runner.temp }}/clean-eval
         CE_SINCE: ${{ inputs.since }}
         CE_UNTIL: ${{ inputs.until }}
+        CE_AI_REVIEWERS: ${{ inputs.ai-reviewers }}
         CE_MODEL: ${{ inputs.model }}
         CE_MAX_TURNS: ${{ inputs.max-turns }}
         CE_CLAUDE_VERSION: ${{ inputs.claude-code-version }}

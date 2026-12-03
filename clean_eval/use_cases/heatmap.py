@@ -36,6 +36,7 @@ from clean_eval.domain.review import (
 )
 from clean_eval.settings import Settings
 from clean_eval.use_cases.ci import (
+    input_lines,
     report_run,
     run_agent,
 )
@@ -631,13 +632,6 @@ def publish_heatmap(
     )
 
 
-def input_globs(
-    text: str,
-) -> tuple[str, ...]:
-    """The globs of an input that lists one per line, blank lines left out."""
-    return tuple(line.strip() for line in text.splitlines() if line.strip())
-
-
 def run_heatmap_action(
     git: Git,
     fs: FileSystem,
@@ -656,7 +650,7 @@ def run_heatmap_action(
     the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap)."""
     log.step("Rate every module")
     policy, source = load_policy(fs, folders.workspace)
-    included = input_globs(settings.heatmap.include)
+    included = input_lines(settings.heatmap.include)
     if included:
         policy = policy.model_copy(update={"include": included})
         source += "; include from the action's input"

@@ -21,6 +21,7 @@ from clean_eval.domain.errors import (
 from clean_eval.domain.retro import (
     Conversation,
     FetchFailure,
+    Reviewers,
 )
 from clean_eval.use_cases.retro import (
     collect_history,
@@ -112,7 +113,13 @@ class TestReviewOf:
         self,
         host,
     ):
-        read = review_of(host, 7, ["someone-else"])  # then clean-eval[bot] is just another app
+        read = review_of(
+            host,
+            7,
+            Reviewers(
+                clean_eval=("someone-else",),
+            ),
+        )  # then clean-eval[bot] is just another app
         assert isinstance(read, Conversation)
         assert [comment.id for comment in read.comments] == ["inline-3", "conversation-4"]
 
@@ -286,3 +293,33 @@ class TestRunRetroAction:
                 git, fs, clock, env, host, agent, report_presenter, runner, run_log, run_folders, settings, {}
             )
         agent.run.assert_not_called()
+
+    @pytest.mark.parametrize("history", [lf("two_prs_history")], indirect=True)
+    @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("ai_review_threads")}], indirect=True)
+    @pytest.mark.parametrize(
+        "environ",
+        [{"CE_SINCE": "2026-01-15", "CE_UNTIL": "2026-02-28", "CE_AI_REVIEWERS": "claude[bot]\n"}],
+        indirect=True,
+    )
+    def test_the_settings_ai_reviewers_are_read(
+        self,
+        git,
+        fs,
+        memory_fs,
+        clock,
+        env,
+        host,
+        agent,
+        report_presenter,
+        runner,
+        run_log,
+        settings,
+        run_folders,
+    ):
+        with pytest.raises(RunFailed):  # the mocked agent writes no result
+            run_retro_action(
+                git, fs, clock, env, host, agent, report_presenter, runner, run_log, run_folders, settings, {}
+            )
+        history = json.loads(memory_fs.read_text("/out/context/retro-history.json"))
+        marked = [c["id"] for u in history["prs"] for c in u["conversation"]["comments"] if c["by_ai_reviewer"]]
+        assert marked == ["inline-7", "inline-7"]

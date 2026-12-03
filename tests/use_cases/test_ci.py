@@ -17,6 +17,7 @@ from clean_eval.domain.review import (
 )
 from clean_eval.use_cases.ci import (
     TRANSCRIPT,
+    input_lines,
     report_run,
     run_agent,
     start_run,
@@ -169,3 +170,19 @@ class TestReportRun:
         report_run(fs, runner, run_folders, "PR Review #7", outputs)
         runner.set_outputs.assert_called_once_with(outputs)
         runner.add_summary.assert_called_once_with("PR Review #7", "## Review\n")
+
+
+class TestInputLines:
+    """An input's values, one per line: blank lines and surrounding spaces left out."""
+
+    @pytest.mark.parametrize(
+        ("text", "values"),
+        [("", ()), ("src/a/*", ("src/a/*",)), ("\n src/a/*\n\nlibs/*  \n", ("src/a/*", "libs/*"))],
+        ids=["empty", "one", "padded lines"],
+    )
+    def test_values(
+        self,
+        text,
+        values,
+    ):
+        assert input_lines(text) == values

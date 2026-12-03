@@ -29,8 +29,10 @@ are as often a product decision or a clarification between colleagues as a misse
      --out <tmp or output dir>/retro-history.json
    ```
    Each PR has its `conversation`: the comments people made and clean-eval's own review, each with its `id`, `kind`
-   (`review`, `inline`, `conversation`), `author`, `in_reply_to`, `path`, `line` and `url`. A comment by an app is
-   clean-eval's (`by_app: true`); every other comment is a person's. `notes` say what couldn't be read or was left out.
+   (`review`, `inline`, `conversation`), `author`, `in_reply_to`, `path`, `line` and `url`. A comment marked
+   `by_ai_reviewer: true` is another AI reviewer's (one the repository names with `--ai-reviewer <login>`, such as
+   Claude Code Review); any other comment by an app is clean-eval's (`by_app: true`); every other comment is a
+   person's. `notes` say what couldn't be read or was left out.
 
 3. **Rules in force.** `uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval rules --rev HEAD` prints them: clean-eval's rule files with the repository's
    own (`.clean-eval/rules/`) over them. Judge the comments against these, not against the rules a PR was reviewed
@@ -39,7 +41,9 @@ are as often a product decision or a clarification between colleagues as a misse
 4. **Find the cases.** Read each conversation, following replies through `in_reply_to`. For an inline comment, read
    the diff it is on (`git show <sha> -- <path>`). For each person's comment that shows a gap or a disagreement, note
    its PR and `id`. Skip praise, questions answered in the thread, style preferences no rule should encode, and
-   discussions of the product rather than the code.
+   discussions of the product rather than the code. An AI reviewer's comment is context for what a person answered:
+   a person disputing or correcting it is a disagreement, a person raising what it missed may be a gap, and it never
+   backs a proposal on its own.
 
 5. **Propose.** Group the cases by the rule change they call for:
    - **Add** a rule: the next free ID in its file (`CA-`, `D-`, `Q-`, `R-`, ... as the rule files number them), its
@@ -86,5 +90,5 @@ Do steps 4 and 5, then write `result.json` to the agent directory, exactly:
 `comment` is the comment's `id` in `retro-history.json`; `kind` is `gap` or `disagreement`; `note` says in a sentence
 what the comment shows. For a change, give only what changes (`severity`, `min_tier` and `text` are optional). Write no
 report: the action renders it from your result. It keeps a proposal only if the rule to change exists, the rule to add
-has a new ID with a severity, tier and text, and at least one comment it cites is in the history; it quotes each
-comment from the history itself, and says what it dropped.
+has a new ID with a severity, tier and text, and at least one comment it cites is in the history and isn't an AI
+reviewer's (`by_ai_reviewer`); it quotes each comment from the history itself, and says what it dropped.
