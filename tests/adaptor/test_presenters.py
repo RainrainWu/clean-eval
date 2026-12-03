@@ -152,3 +152,37 @@ class TestRetroReport:
         report_template,
     ):
         assert "```markdown\n" + MarkdownReportPresenter().retro_report(template_retro) + "```" in report_template
+
+
+class TestReviewGuide:
+    """A review guide: its fingerprint marker, how to review a change (with the band of a path no module covers), the
+    modules with their bands, and the rules in force one heading level down; the risk-heat-map skill's
+    references/review-guide.md shows exactly what the presenter renders."""
+
+    def test_the_layout(
+        self,
+        template_guide,
+    ):
+        text = MarkdownReportPresenter().review_guide(template_guide)
+        assert text.startswith("<!-- clean-eval:review-guide fingerprint=64f271a71644 -->\n# clean-eval review guide\n")
+        assert "counts as 🟡 Moderate." in text
+        assert "| `app/payments` | 🔴 Critical | 81 |\n| `app/api` | 🟠 High | 58 |" in text
+        assert "\n## Review Rules\n" in text
+        assert "\n### Quality\n" in text
+        assert text.endswith(
+            "| Q-05 | blocker | Low | **No stray globals.** A module-level value that is really configuration is a setting. |\n"
+        )
+
+    def test_no_modules(
+        self,
+        template_guide,
+    ):
+        text = MarkdownReportPresenter().review_guide(template_guide.model_copy(update={"modules": []}))
+        assert "## Modules\n\n_No rated modules._\n" in text
+
+    def test_the_template_shows_what_the_presenter_renders(
+        self,
+        template_guide,
+        guide_template,
+    ):
+        assert "```markdown\n" + MarkdownReportPresenter().review_guide(template_guide) + "```" in guide_template

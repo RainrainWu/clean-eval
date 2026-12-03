@@ -17,8 +17,10 @@ Not settings, on purpose:
 - the guard's two roots, which the Claude Code gateway sets for its own hook."""
 
 import datetime as dt
+import posixpath
 from typing import (
     Optional,
+    Self,
 )
 
 from pydantic import (
@@ -27,6 +29,7 @@ from pydantic import (
     ConfigDict,
     Field,
     SecretStr,
+    model_validator,
 )
 from pydantic.fields import FieldInfo
 from pydantic_settings import (
@@ -121,7 +124,7 @@ class RetroSettings(BaseModel):
 
 class HeatmapSettings(BaseModel):
     """The risk heat map's inputs: where its README and diagram go (a PR review requires the heat map that README
-    publishes), and whether the agent levels the aspects."""
+    publishes), whether the agent levels the aspects, and where a review guide goes, if one is wanted."""
 
     model_config = GROUP
 
@@ -150,6 +153,24 @@ class HeatmapSettings(BaseModel):
         alias="CE_INCLUDE",
         description="risk-heat-map: globs of the only source paths rated, one per line (instead of the risk model's)",
     )
+    review_guide: Optional[str] = Field(
+        None,
+        alias="CE_REVIEW_GUIDE",
+        description="risk-heat-map: where to write the review guide (the bands and the rules in force), in the workspace",
+    )
+
+    @model_validator(mode="after")
+    def check_review_guide_is_its_own_file(
+        self,
+    ) -> Self:
+        if self.review_guide and posixpath.normpath(self.review_guide) in {
+            posixpath.normpath(self.readme),
+            posixpath.normpath(self.diagram),
+        }:
+            raise ValueError(
+                "the review guide (%s) can't be the README or the diagram" % self.review_guide,
+            )
+        return self
 
 
 class AgentSettings(BaseModel):

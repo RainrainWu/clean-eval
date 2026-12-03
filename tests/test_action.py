@@ -89,6 +89,7 @@ class TestRiskHeatMap:
         ).exists()
         assert "`src" in action.summary.read_text()
         assert "page" not in action.outputs()
+        assert "review-guide-changed" not in action.outputs()  # no review guide unless one is named
         assert (
             json.loads(
                 Path(
@@ -113,6 +114,36 @@ class TestRiskHeatMap:
         result = action.run(root=True, skill="risk-heat-map")
         assert result.returncode == 0, result.stderr
         assert action.outputs()["readme-changed"] == "true"
+
+
+@pytest.mark.parametrize(
+    "action_run", [{"skill": "risk-heat-map", "review_guide": "docs/clean-eval-review.md"}], indirect=True
+)
+@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+class TestRiskHeatMapReviewGuide:
+    """risk-heat-map with review-guide: the guide is written beside the README, with the bands and the rules in force,
+    and rewritten only when its text changes."""
+
+    def test_the_guide_is_written_once_then_left_alone(
+        self,
+        action_run,
+        action,
+        workspace,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        assert action.outputs()["review-guide-changed"] == "true"
+        guide = (
+            Path(
+                workspace.path,
+            )
+            / "docs"
+            / "clean-eval-review.md"
+        ).read_text()
+        assert "| `src` |" in guide  # the module of billing and users, in the table
+        assert "\n## Review Rules\n" in guide
+        workspace.commit("docs: heat map and review guide")
+        action.run(skill="risk-heat-map", review_guide="docs/clean-eval-review.md")
+        assert action.outputs()["review-guide-changed"] == "false"
 
 
 @pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "include": "\n src/billing/*\n"}], indirect=True)

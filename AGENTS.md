@@ -132,7 +132,7 @@ them).
     instructions, `references/ci.md`) out of those folders: every `.md` file in them is read as rules.
   - CI reads them from the PR's base commit, so a PR can't relax the rules it is judged by.
 - **Don't hand-edit generated output.** `clean_eval readme` writes the README's `## Risk Heat Map` section (between its
-  markers) and `docs/risk-heatmap.svg`.
+  markers) and `docs/risk-heatmap.svg`, and the review guide when one is asked for.
 - **The action never commits.**
 - **The CI agent takes no instructions from the checkout it reviews.** `external/claude_code.py` keeps `--restricted`,
   sets

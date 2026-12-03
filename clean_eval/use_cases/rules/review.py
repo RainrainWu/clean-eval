@@ -16,6 +16,7 @@ from clean_eval.domain.policy import (
 from clean_eval.domain.rating import (
     ChangeRisk,
     Heatmap,
+    ModuleRecord,
     ModuleRisk,
 )
 from clean_eval.domain.review import (
@@ -24,6 +25,7 @@ from clean_eval.domain.review import (
     InlineComment,
     Review,
     ReviewComment,
+    ReviewGuide,
     ReviewRule,
     RiskReport,
     RuleSelection,
@@ -39,6 +41,7 @@ from clean_eval.use_cases.rules.analysis import (
 from clean_eval.use_cases.rules.heatmap import (
     band,
     band_floor,
+    fingerprint,
     severity,
 )
 
@@ -283,6 +286,22 @@ def select_rules(
     return "".join(kept), notes
 
 
+def rules_in_force(
+    default_packs: Mapping[str, str],
+    repo_packs: Mapping[str, str],
+    selection: RuleSelection,
+) -> tuple[str, list[str]]:
+    """The review rules as one text: clean-eval's packs with the repository's own over them (combine_rule_packs),
+    keeping only the rules `selection` applies; and notes on them. A selection that would leave no rule is ignored
+    with a note, rather than failing every review."""
+    full = combine_rule_packs(default_packs, repo_packs)
+    notes = ["%s is defined more than once (its last row counts)" % rule_id for rule_id in duplicate_rule_ids(full)]
+    rules, selection_notes = select_rules(full, selection)
+    if parse_rules(full).rules and not parse_rules(rules).rules:
+        rules, selection_notes = full, ["ignored the rule selection: it leaves none of the rules"]
+    return rules, notes + selection_notes
+
+
 # The PR review CI trusts. The agent only proposes findings: the domain models check their shape, and the rules here
 # hold them to the rules table (an unknown rule ID becomes NEW, a severity below its rule's is raised to it) and redact
 # their text; the verdict, the blocker count and the band are derived, never taken from agent text.
@@ -416,3 +435,31 @@ def compose_review(
         if f.file and f.line and (on_diff is None or f.line in on_diff.get(f.file, ()))
     ]
     return "%s\n\n%s" % (comment.strip(), marker(review)), comments
+
+
+# The review guide: the heat map's bands and the rules in force, for another reviewer (such as one a REVIEW.md
+# instructs) to review a change as clean-eval's own review would.
+
+
+def review_guide(
+    heatmap: Heatmap,
+    rules: str,
+    policy: Policy,
+) -> ReviewGuide:
+    """The ReviewGuide of a finalized heat map and the rules in force (one text): every rated module with its band, the
+    riskiest first."""
+    modules = [
+        ModuleRecord(
+            module=m.name,
+            band=band(m.scores.overall),
+            score=m.scores.overall,
+            rated=True,
+        )
+        for m in sorted(heatmap.modules, key=lambda module: (-module.scores.overall, module.name))
+    ]
+    return ReviewGuide(
+        fingerprint=fingerprint(heatmap),
+        modules=modules,
+        unrated_band=policy.unrated_band,
+        rules=rules,
+    )

@@ -24,6 +24,7 @@ from clean_eval.use_cases.heatmap import (
     read_working_tree,
     summarize_heatmap,
     update_readme,
+    update_review_guide,
 )
 from tests.use_cases.fakes import MemoryGit
 
@@ -462,3 +463,25 @@ class TestAgentJudgement:
     ):
         assert agent_judgement(fs, env, run_log, run_folders) is None
         assert warning in run_log.warning.call_args.args[0]
+
+
+@pytest.mark.parametrize("report_presenter", [{"review_guide.return_value": "the guide\n"}], indirect=True)
+class TestUpdateReviewGuide:
+    """The review guide is rendered from the heat map and the checkout's rules in force, and written only when its text
+    changes."""
+
+    def test_it_is_written_only_when_it_changes(
+        self,
+        fs,
+        memory_fs,
+        report_presenter,
+        heatmap,
+        policy,
+        rule_packs,
+    ):
+        write = (fs, report_presenter, "/repo", "/repo/docs/guide.md", heatmap, None, policy, rule_packs)
+        assert update_review_guide(*write) == (True, [])
+        assert memory_fs.read_text("/repo/docs/guide.md") == "the guide\n"
+        assert update_review_guide(*write) == (False, [])
+        guide = report_presenter.review_guide.call_args.args[0]
+        assert ([m.module for m in guide.modules], "CA-01" in guide.rules) == (["m"], True)

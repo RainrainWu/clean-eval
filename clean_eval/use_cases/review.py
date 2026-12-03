@@ -73,17 +73,15 @@ from clean_eval.use_cases.interfaces import (
 from clean_eval.use_cases.rules.heatmap import heat_map_block
 from clean_eval.use_cases.rules.review import (
     change_risk,
-    combine_rule_packs,
     compose_review,
-    duplicate_rule_ids,
     finalize_review,
     is_rule_pack,
     parse_rules,
     redact,
     review_comment,
     review_outputs,
+    rules_in_force,
     sanitize_report,
-    select_rules,
     truncate,
 )
 from clean_eval.use_cases.store import (
@@ -278,13 +276,9 @@ def rules_at(
     notes = [note] if note else []
     if others:
         notes.append("ignored %d file(s) in %s that are not rule packs (<name>.md)" % (others, REPO_RULE_PACKS))
-    full = combine_rule_packs(default_packs, packs)
-    notes += ["%s is defined more than once (its last row counts)" % rule_id for rule_id in duplicate_rule_ids(full)]
-    rules, selection_notes = select_rules(full, selection)
-    if parse_rules(full).rules and not parse_rules(rules).rules:
-        rules, selection_notes = full, ["ignored the rule selection: it leaves none of the rules"]
+    rules, more = rules_in_force(default_packs, packs, selection)
     source = "%s@%s" % (REPO_RULE_PACKS, rev[:8]) if packs else DEFAULT_SOURCE
-    return rules, source, notes + selection_notes
+    return rules, source, notes + more
 
 
 def write_risk_report(

@@ -29,6 +29,7 @@ from clean_eval.domain.errors import (
     InvalidOutput,
     InvalidRequest,
 )
+from clean_eval.domain.policy import Policy
 from clean_eval.domain.rating import (
     Heatmap,
     Judgement,
@@ -58,6 +59,7 @@ from clean_eval.external.github import GitHubGateway
 from clean_eval.external.github_actions import GitHubActionsGateway
 from clean_eval.settings import (
     DIAGRAM_PATH,
+    HeatmapSettings,
     Settings,
 )
 from clean_eval.use_cases.ci import start_run
@@ -68,6 +70,7 @@ from clean_eval.use_cases.heatmap import (
     run_heatmap_action,
     summarize_heatmap,
     update_readme,
+    update_review_guide,
 )
 from clean_eval.use_cases.interfaces import (
     Agent,
@@ -287,6 +290,7 @@ def run_risk_heat_map(
         log,
         folders,
         settings,
+        default_rule_packs(),
     )
 
 
@@ -497,6 +501,40 @@ def rate(
         print("note:", note)
 
 
+def check_guide_path(
+    readme_path: str,
+    svg_path: str,
+    guide_path: str,
+) -> None:
+    """Refuse a review guide that is the README or the diagram, as the action's settings do."""
+    try:
+        HeatmapSettings.model_validate(
+            {"CE_README": readme_path, "CE_DIAGRAM": svg_path, "CE_REVIEW_GUIDE": guide_path}
+        )
+    except ValidationError as error:
+        raise click.BadParameter(
+            error.errors()[0]["msg"],
+            param_hint="--review-guide",
+        )
+
+
+def write_guide(
+    root: str,
+    guide_path: str,
+    heatmap: Heatmap,
+    levels: Optional[Judgement],
+    policy: Policy,
+) -> None:
+    """Write the review guide of `heatmap` and the rules in force in the checkout `root` to `guide_path` in it, and say
+    what it did and any note on the rules."""
+    changed, notes = update_review_guide(
+        FS, report_presenter(), root, FS.join(root, guide_path), heatmap, levels, policy, default_rule_packs()
+    )
+    for note in notes:
+        print("clean_eval: %s" % note, file=sys.stderr)
+    print("%s the review guide in %s" % ("wrote" if changed else "unchanged:", guide_path))
+
+
 @clean_eval.command(
     short_help="Put the heat map into the README.",
     help="Put the heat map into the README section and its diagram file; nothing changes when the ratings are the "
@@ -509,6 +547,11 @@ def rate(
     "--svg", "svg_path", default=DIAGRAM_PATH, help="diagram path, relative to --repo (default %s)" % DIAGRAM_PATH
 )
 @click.option("--status-json", help="write {readme_changed, action, fingerprint, modules} here")
+@click.option(
+    "--review-guide",
+    "guide_path",
+    help="also write a review guide here, relative to --repo: the bands and the review rules in force",
+)
 def readme(
     repo: str,
     model: Optional[str],
@@ -517,17 +560,21 @@ def readme(
     readme_path: str,
     svg_path: str,
     status_json: Optional[str],
+    guide_path: Optional[str],
 ) -> None:
     heatmap, levels = heatmap_and_judgement(data, judgement)
     root = FS.absolute(repo)
+    policy = load_policy(FS, repo, model)[0]
+    if guide_path:
+        check_guide_path(readme_path, svg_path, guide_path)
     result = update_readme(
         FS,
         diagram_presenter(),
         FS.join(root, readme_path),
         FS.join(root, svg_path),
-        heatmap,
+        heatmap.model_copy(deep=True),
         levels,
-        load_policy(FS, repo, model)[0],
+        policy,
     )
     if status_json:
         FS.write_text(
@@ -546,6 +593,8 @@ def readme(
         print("%s the heat map in %s and %s (%d modules)" % (verb, readme_path, svg_path, len(result.heatmap.modules)))
     else:
         print("unchanged: %s already shows these ratings (fingerprint %s)" % (readme_path, result.fingerprint))
+    if guide_path:
+        write_guide(root, guide_path, heatmap, levels, policy)
 
 
 @clean_eval.command(
