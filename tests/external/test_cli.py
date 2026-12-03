@@ -496,6 +496,36 @@ class TestHistoryCommand:
         assert [pr["pr"] for pr in json.loads(out.read_text())["prs"]] == [1, 2]
         host.require_auth.assert_called_once_with()
 
+    @pytest.mark.parametrize("history", [lf("fixed_feature_history")], indirect=True)
+    @pytest.mark.parametrize(
+        "host",
+        [
+            {
+                "merged_pr.side_effect": lambda subject: 1 if "#1" in subject else 2,
+                "review_threads.return_value": ReviewThreads.model_validate(
+                    {"comments": [{"author": "claude[bot]", "by_app": True, "body": "unbounded", "id": "inline-7"}]},
+                ),
+            }
+        ],
+        indirect=True,
+    )
+    def test_ai_reviewers_comments_are_read_marked(
+        self,
+        repo,
+        host,
+        cli_runner,
+        tmp_path,
+        monkeypatch,
+    ):
+        monkeypatch.chdir(repo.path)
+        out = tmp_path / "h.json"
+        args = ["history", "--since", "2026-01-15", "--until", "2026-02-28", "--ai-reviewer", "claude[bot]"]
+        result = cli_runner.invoke(cli.clean_eval, [*args, "--out", str(out)])
+        assert result.exit_code == 0, result.stderr
+        assert "2 PRs, 0 with comments by people" in result.stderr
+        comments = [c for pr in json.loads(out.read_text())["prs"] for c in pr["conversation"]["comments"]]
+        assert [(c["author"], c["by_ai_reviewer"]) for c in comments] == [("claude[bot]", True)] * 2
+
     @pytest.mark.parametrize(
         ("args", "message"),
         [([], "Missing option '--since'"), (["--since", "last week"], "YYYY-MM-DD")],

@@ -17,7 +17,6 @@ from clean_eval.use_cases.heatmap import (
     agent_judgement,
     count_loc,
     coverage_note,
-    input_globs,
     rate,
     rate_revision,
     rate_working_tree,
@@ -209,22 +208,6 @@ class TestRate:
     ):
         with pytest.raises(NoPythonSource):
             rate(demo_snapshot, source_files, graph, policy, today)
-
-
-class TestInputGlobs:
-    """An input's globs, one per line: blank lines and surrounding spaces left out."""
-
-    @pytest.mark.parametrize(
-        ("text", "globs"),
-        [("", ()), ("src/a/*", ("src/a/*",)), ("\n src/a/*\n\nlibs/*  \n", ("src/a/*", "libs/*"))],
-        ids=["empty", "one", "padded lines"],
-    )
-    def test_globs(
-        self,
-        text,
-        globs,
-    ):
-        assert input_globs(text) == globs
 
 
 @pytest.mark.parametrize("source_files", [lf("api_and_core_sources")], indirect=True)

@@ -38,6 +38,7 @@ from clean_eval.domain.rating import (
 from clean_eval.domain.retro import (
     Period,
     RetroHistory,
+    Reviewers,
 )
 from clean_eval.domain.review import (
     RunFolders,
@@ -651,6 +652,12 @@ def rules(
     multiple=True,
     help="login whose clean-eval markers count (repeatable; default: any app's login)",
 )
+@click.option(
+    "--ai-reviewer",
+    "ai_reviewers",
+    multiple=True,
+    help="login of another AI reviewer whose comments to read too, marked (repeatable)",
+)
 @click.option("--out", help="write the JSON here instead of stdout")
 def history(
     repo: str,
@@ -658,10 +665,15 @@ def history(
     until: str,
     branch: Optional[str],
     reviewer_logins: tuple[str, ...],
+    ai_reviewers: tuple[str, ...],
     out: Optional[str],
 ) -> None:
     root = repository_root(repo)
-    collected = collect_history(git(root), github(), period(since, until), branch, reviewer_logins or None)
+    reviewers = Reviewers(
+        clean_eval=reviewer_logins,
+        ai=ai_reviewers,
+    )
+    collected = collect_history(git(root), github(), period(since, until), branch, reviewers)
     print_or_write(collected, out)
 
 

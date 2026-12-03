@@ -20,6 +20,7 @@ from clean_eval.domain.retro import (
     ProposalAction,
     RetroHistory,
     RetroResult,
+    Reviewers,
     ReviewThreads,
     RuleProposal,
 )
@@ -35,7 +36,8 @@ from clean_eval.use_cases.rules.review import (
 
 # A PR's review conversation, as a retro reads it: what people said, and clean-eval's own review, which they may answer.
 # clean-eval's review is recognised by its marker, and only from a trusted login (any app, or the given logins), so a
-# commenter can't pass for it. Other apps and bots (dependency updaters, CI reporters) are left out.
+# commenter can't pass for it. The comments of the AI reviewers a repository names are kept too, marked: people may
+# answer them as well. Other apps and bots (dependency updaters, CI reporters) are left out.
 
 MAX_COMMENTS_PER_PR = 200  # a conversation longer than this keeps its first comments, and says how many it left out
 MAX_QUOTE = 300  # how much of a comment's text a cited comment quotes
@@ -43,39 +45,53 @@ MAX_QUOTE = 300  # how much of a comment's text a cited comment quotes
 
 def is_reviewer(
     comment: HostComment,
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Reviewers,
 ) -> bool:
     """Whose clean-eval markers count: the given logins', else any app's (an app's account can't be registered by a
     user, so a commenter can't pass as one)."""
     if not comment.author:
         return False
-    return comment.author in reviewer_logins if reviewer_logins else comment.by_app
+    return comment.author in reviewers.clean_eval if reviewers.clean_eval else comment.by_app
 
 
 def clean_eval_authors(
     threads: ReviewThreads,
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Reviewers,
 ) -> set[str]:
     """The trusted logins that posted clean-eval's review marker on a PR: their comments are clean-eval's review."""
     return {
         comment.author
         for comment in threads.comments
-        if comment.author and is_reviewer(comment, reviewer_logins) and REVIEW_MARKER.search(comment.body)
+        if comment.author and is_reviewer(comment, reviewers) and REVIEW_MARKER.search(comment.body)
     }
+
+
+def read_comment(
+    comment: HostComment,
+    ours: Collection[str],
+    reviewers: Reviewers,
+) -> Optional[HostComment]:
+    """The comment as a retro reads it, given clean-eval's logins on its PR (`ours`): a person's or clean-eval's as it
+    is, an AI reviewer's marked, and None when it has no text or is another app's."""
+    if not comment.body.strip() or not comment.author:
+        return None
+    if comment.author in ours:
+        return comment
+    if comment.author in reviewers.ai:
+        return comment.model_copy(update={"by_ai_reviewer": True})
+    return None if comment.by_app else comment
 
 
 def conversation(
     threads: ReviewThreads,
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Optional[Reviewers] = None,
 ) -> Conversation:
-    """What a retro reads of a PR's review: the comments with text by people (not apps) and by clean-eval's review, at
-    most MAX_COMMENTS_PER_PR of them."""
-    ours = clean_eval_authors(threads, reviewer_logins)
-    kept = [
-        comment
-        for comment in threads.comments
-        if comment.body.strip() and comment.author and (not comment.by_app or comment.author in ours)
-    ]
+    """What a retro reads of a PR's review: the comments with text by people (not apps), by clean-eval's review and by
+    the AI reviewers `reviewers` names, at most MAX_COMMENTS_PER_PR of them."""
+    reviewers = reviewers or Reviewers()
+    ours = clean_eval_authors(threads, reviewers)
+    read = [read_comment(comment, ours, reviewers) for comment in threads.comments]
+    kept = [comment for comment in read if comment is not None]
     return Conversation(
         url=threads.url,
         comments=kept[:MAX_COMMENTS_PER_PR],
@@ -168,6 +184,9 @@ def kept_proposal(
     cases = cited_comments(proposal.cases, index, secrets, dropped)
     if not cases:
         dropped.append("%s: none of the comments it cites is in the history" % what)
+        return None
+    if all(index[(case.pr, case.comment)][0].by_ai_reviewer for case in cases):
+        dropped.append("%s: it cites only AI reviewers' comments, which are context, not evidence" % what)
         return None
     try:
         return RuleProposal(

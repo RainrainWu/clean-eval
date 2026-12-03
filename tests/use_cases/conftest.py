@@ -705,6 +705,33 @@ def review_threads():
 
 
 @pytest.fixture
+def ai_review_threads(
+    review_threads,
+):
+    """`review_threads` with another AI reviewer's inline finding (claude[bot]: an app, without clean-eval's marker) on
+    line 1 of src/a/x.py, and dev's reply disputing it."""
+    finding = {
+        "author": "claude[bot]",
+        "by_app": True,
+        "body": "🔴 Important: retries aren't bounded",
+        "id": "inline-7",
+        "kind": "inline",
+        "path": "src/a/x.py",
+        "line": 1,
+    }
+    reply = {
+        "author": "dev",
+        "body": "they are, by the caller",
+        "id": "inline-8",
+        "kind": "inline",
+        "in_reply_to": "inline-7",
+    }
+    return ReviewThreads.model_validate(
+        {"url": review_threads.url, "comments": [*review_threads.model_dump()["comments"], finding, reply]},
+    )
+
+
+@pytest.fixture
 def collected_history(
     review_threads,
 ):
@@ -734,6 +761,42 @@ def collected_history(
             },
         ],
         "notes": ["n"],
+    }
+
+
+@pytest.fixture
+def ai_reviewed_history(
+    collected_history,
+):
+    """`collected_history` with, on #1, another AI reviewer's comment (inline-7, marked as one) and dev's reply to it
+    (inline-8)."""
+    finding = {"author": "claude[bot]", "by_app": True, "by_ai_reviewer": True, "body": "unbounded", "id": "inline-7"}
+    reply = {"author": "dev", "body": "bounded by the caller", "id": "inline-8", "in_reply_to": "inline-7"}
+    first = collected_history["prs"][0]
+    comments = [*first["conversation"]["comments"], finding, reply]
+    return {
+        **collected_history,
+        "prs": [{**first, "conversation": {"comments": comments}}, *collected_history["prs"][1:]],
+    }
+
+
+@pytest.fixture
+def ai_cited_proposals():
+    """What the retro agent writes in result.json (a dict) about `ai_reviewed_history`: to add Q-21 citing only the AI
+    reviewer's comment, and to add Q-22 citing it and dev's reply."""
+    rule = {"action": "add", "severity": "minor", "min_tier": "Low", "text": "bound retries"}
+    return {
+        "proposals": [
+            {**rule, "rule": "Q-21", "cases": [{"pr": 1, "comment": "inline-7", "kind": "gap"}]},
+            {
+                **rule,
+                "rule": "Q-22",
+                "cases": [
+                    {"pr": 1, "comment": "inline-7", "kind": "disagreement"},
+                    {"pr": 1, "comment": "inline-8", "kind": "disagreement"},
+                ],
+            },
+        ],
     }
 
 

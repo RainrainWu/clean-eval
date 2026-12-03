@@ -3,7 +3,6 @@ context, keep what the agent proposes that the history backs, and run the retro 
 
 import datetime as dt
 from collections.abc import (
-    Collection,
     Mapping,
 )
 from typing import (
@@ -29,6 +28,7 @@ from clean_eval.domain.retro import (
     RetroContext,
     RetroHistory,
     RetroResult,
+    Reviewers,
 )
 from clean_eval.domain.review import (
     AgentTask,
@@ -42,6 +42,7 @@ from clean_eval.settings import (
 )
 from clean_eval.use_cases.ci import (
     MAX_PATCH_CHARS,
+    input_lines,
     report_run,
     run_agent,
 )
@@ -86,7 +87,7 @@ MAX_COMMENTS = 3000  # comments read in all, most recent PRs first: beyond it, o
 def review_of(
     host: CodeHost,
     pr: int,
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Optional[Reviewers] = None,
 ) -> Union[Conversation, FetchFailure]:
     """The Conversation of one PR's review, or a FetchFailure when it couldn't be fetched."""
     try:
@@ -96,7 +97,7 @@ def review_of(
             error=e.kind,
             message=str(e),
         )
-    return conversation(threads, reviewer_logins)
+    return conversation(threads, reviewers)
 
 
 def merged_prs(
@@ -124,7 +125,7 @@ def merged_prs(
 def read_conversations(
     host: CodeHost,
     prs: list[MergedPR],
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Optional[Reviewers] = None,
 ) -> list[str]:
     """Give each numbered PR its review's Conversation, most recent first, until MAX_COMMENTS comments are read; notes
     on what was left out or couldn't be read."""
@@ -135,7 +136,7 @@ def read_conversations(
         if read >= MAX_COMMENTS:
             skipped += 1
             continue
-        u.conversation = review_of(host, u.pr, reviewer_logins)
+        u.conversation = review_of(host, u.pr, reviewers)
         if isinstance(u.conversation, FetchFailure):
             failed.append(u.pr)
         else:
@@ -158,14 +159,14 @@ def collect_history(
     host: CodeHost,
     period: Period,
     branch: Optional[str] = None,
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Optional[Reviewers] = None,
 ) -> RetroHistory:
     """The RetroHistory of the PRs merged in `period` on `branch` (default: the repository's default branch), each with
     its review's conversation. The code host must be signed in: the reviews are what a retro reads."""
     host.require_auth()
     branch = branch or git.default_branch()
     prs = merged_prs(git, host, branch, period)
-    notes = read_conversations(host, prs, reviewer_logins)
+    notes = read_conversations(host, prs, reviewers)
     return RetroHistory(
         since=period.since,
         until=period.until,
@@ -228,12 +229,12 @@ def prepare_retro(
     period: Period,
     default_packs: Mapping[str, str],
     branch: Optional[str] = None,
-    reviewer_logins: Optional[Collection[str]] = None,
+    reviewers: Optional[Reviewers] = None,
 ) -> RetroContext:
     """Write the retro context of `period` into `ctx`: the history with its review conversations, the rules in force
     (clean-eval's packs `default_packs`, {file name: text}, with the workspace's own over them) and the commented
     files' diffs; its RetroContext."""
-    history = collect_history(git, host, period, branch, reviewer_logins)
+    history = collect_history(git, host, period, branch, reviewers)
     packs = rule_packs_in(fs, fs.join(workspace, REPO_RULE_PACKS))
     write_json(fs, fs.join(ctx, "retro-history.json"), history)
     fs.write_text(fs.join(ctx, RULES_FILE), combine_rule_packs(default_packs, packs))
@@ -368,7 +369,10 @@ def run_retro_action(
         raise RunFailed(
             "the retro reads the PRs' reviews, so the code host must be signed in (github-token): %s" % error,
         )
-    prepare_retro(git, fs, host, folders.context, folders.workspace, period, default_packs)
+    reviewers = Reviewers(
+        ai=input_lines(settings.retro.ai_reviewers),
+    )
+    prepare_retro(git, fs, host, folders.context, folders.workspace, period, default_packs, reviewers=reviewers)
     agent.require()
     run_agent(agent, fs, env, log, folders, retro_task(period), [])
     report_retro(fs, env, presenter, runner, log, folders, period)

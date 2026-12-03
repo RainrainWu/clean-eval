@@ -98,7 +98,7 @@ class ReviewSettings(BaseModel):
 
 
 class RetroSettings(BaseModel):
-    """A retro's inputs: its period."""
+    """A retro's inputs: its period, and the other AI reviewers whose comments it reads."""
 
     model_config = GROUP
 
@@ -111,6 +111,11 @@ class RetroSettings(BaseModel):
         None,
         alias="CE_UNTIL",
         description="retro: the last day (default: today)",
+    )
+    ai_reviewers: str = Field(
+        "",
+        alias="CE_AI_REVIEWERS",
+        description="retro: the logins of other AI reviewers whose comments it also reads, one per line",
     )
 
 

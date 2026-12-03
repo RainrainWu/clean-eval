@@ -103,3 +103,10 @@ def report_run(
     summary, under `title`."""
     runner.set_outputs(outputs)
     runner.add_summary(title, fs.read_text(fs.join(folders.out, "report.md")))
+
+
+def input_lines(
+    text: str,
+) -> tuple[str, ...]:
+    """The values of an input that lists one per line (globs, logins), blank lines left out."""
+    return tuple(line.strip() for line in text.splitlines() if line.strip())

@@ -90,6 +90,9 @@ Notes:
   `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.
 - `risk-heat-map` reads `coverage.xml` at the root or one level below for the Unverified aspect; run your tests first
   with pytest-cov (`--cov-report=xml`), and point `coverage-report` at the report when it is elsewhere.
+- The retro reads people's comments and clean-eval's own review. If another AI reviewer comments on your PRs too
+  (Claude Code Review, say), name its login in the retro's `ai-reviewers` (one per line): the retro then also reads
+  where people disputed or corrected it. Its comments are context, never evidence on their own.
 - `@v2` follows the latest 2.x release; pin a release or commit SHA to change versions only on purpose.
 - The actions never commit. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Each action lists
   its inputs and outputs in its `action.yml`: [`risk-heat-map`](risk-heat-map/action.yml),
