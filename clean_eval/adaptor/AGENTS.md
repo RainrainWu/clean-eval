@@ -6,7 +6,7 @@ This layer holds only the presenters, in `presenters.py`. They implement `Diagra
 - `MarkdownReportPresenter` renders the Markdown summary, and a review's comment in the one layout every review
   comment has. The pr-review skill's `references/comment.md` shows that layout with an example the presenter renders;
   a test keeps the two the same, so change both together. The same holds for a retro's report and the retro skill's
-  `references/report.md`.
+  `references/report.md`, and for a review guide and the risk-heat-map skill's `references/review-guide.md`.
 - The colors and bands they share, and the squarified treemap layout (`squarify`), sit beside them.
 
 Rules:

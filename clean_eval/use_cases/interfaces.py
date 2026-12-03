@@ -28,6 +28,7 @@ from clean_eval.domain.review import (
     FileDiff,
     PullRequest,
     ReviewComment,
+    ReviewGuide,
     ReviewPost,
     ReviewPosting,
     RunFolders,
@@ -542,6 +543,14 @@ class ReportPresenter(ABC):
         """A retro's report, in Markdown, in its one layout (the retro skill's references/report.md): the rules to add,
         then the rules to change, each with the review comments that call for it; the cases no proposal takes; what was
         dropped, and the notes."""
+
+    @abstractmethod
+    def review_guide(
+        self,
+        guide: ReviewGuide,
+    ) -> str:
+        """A review guide, in Markdown, in its one layout (the risk-heat-map skill's references/review-guide.md): how to
+        review a change, every rated module with its band, and the review rules in force."""
 
 
 class RunLog(ABC):

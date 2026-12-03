@@ -79,6 +79,13 @@ inputs:
       risk-model.json, not this input, so put the scope there to keep reviews in step with the heat map.
     required: false
     default: ""
+  review-guide:
+    description: >-
+      risk-heat-map: Where to also write a review guide, relative to the repo root (e.g. docs/clean-eval-review.md): the heat
+      map's bands and the review rules in force, for another reviewer's instructions to include (Claude Code Review's
+      REVIEW.md, with `@docs/clean-eval-review.md`). Empty: none is written.
+    required: false
+    default: ""
   use-claude:
     description: "risk-heat-map: let Claude level the four aspects of every module from a read-through (true), or keep the static scores, no API key (false)"
     required: false
@@ -114,6 +121,9 @@ outputs:
   readme-changed:
     description: "risk-heat-map: whether the README section and diagram changed (true|false)"
     value: ${{ steps.run.outputs.readme-changed }}
+  review-guide-changed:
+    description: "risk-heat-map: whether the review guide changed (true|false); empty when no review-guide is set"
+    value: ${{ steps.run.outputs.review-guide-changed }}
   verdict:
     description: "pr-review: approve | comment | request_changes — derived from validated findings (any blocker → request_changes); advice only, the review is always posted as a comment"
     value: ${{ steps.run.outputs.verdict }}
@@ -169,6 +179,7 @@ runs:
         CE_DIAGRAM: ${{ inputs.diagram }}
         CE_USE_CLAUDE: ${{ inputs.use-claude }}
         CE_INCLUDE: ${{ inputs.include }}
+        CE_REVIEW_GUIDE: ${{ inputs.review-guide }}
         CE_COVERAGE_REPORT: ${{ inputs.coverage-report }}
         CE_MODEL: ${{ inputs.model }}
         CE_MAX_TURNS: ${{ inputs.max-turns }}

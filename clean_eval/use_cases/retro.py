@@ -63,13 +63,13 @@ from clean_eval.use_cases.rules.retro import (
 )
 from clean_eval.use_cases.rules.review import (
     combine_rule_packs,
-    is_rule_pack,
     truncate,
 )
 from clean_eval.use_cases.store import (
     JUDGING_ERRORS,
     invalid,
     read_json,
+    rule_packs_in,
     validated,
     write_json,
     write_run_output,
@@ -181,22 +181,6 @@ def collect_history(
 
 MAX_PATCHES = 60  # PRs whose commented files' diff the context holds, most recent first
 RULES_FILE = "rules.md"  # in the context folder: the rules in force, as one text
-
-
-def rule_packs_in(
-    fs: FileSystem,
-    folder: str,
-) -> dict[str, str]:
-    """{file name: text} of the rule packs in `folder` (<name>.md). Symlinks are skipped: one could point outside the
-    checkout."""
-    if fs.is_link(folder) or not fs.is_dir(folder):
-        return {}
-    names = [fs.name(path) for path in fs.glob(folder, "*.md")]
-    return {
-        name: fs.read_text(fs.join(folder, name))
-        for name in names
-        if is_rule_pack(name) and fs.is_file(fs.join(folder, name)) and not fs.is_link(fs.join(folder, name))
-    }
 
 
 def write_comment_patches(

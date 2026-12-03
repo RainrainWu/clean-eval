@@ -139,6 +139,7 @@ class TestRefusals:
             ({"CE_SINCE": "yesterday"}, "retro.CE_SINCE"),
             ({"CE_POST": "maybe"}, "review.CE_POST"),
             ({"CE_MAX_TURNS": "0"}, "agent.CE_MAX_TURNS"),
+            ({"CE_REVIEW_GUIDE": "./README.md"}, "heatmap"),
         ],
         indirect=["environ"],
         ids=[
@@ -146,6 +147,7 @@ class TestRefusals:
             "a date that is none",
             "a yes or no that is neither",
             "no turns",
+            "a review guide that is the README",
         ],
     )
     def test_a_value_that_does_not_fit_is_refused(
@@ -266,7 +268,10 @@ class TestTheActionsInputs:
     @pytest.mark.parametrize(
         ("action_yml", "own"),
         [
-            ("risk-heat-map", {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT"}),
+            (
+                "risk-heat-map",
+                {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT", "CE_REVIEW_GUIDE"},
+            ),
             ("pr-review", {"CE_PR", "CE_POST", "CE_README"}),
             ("retro", {"CE_SINCE", "CE_UNTIL"}),
         ],

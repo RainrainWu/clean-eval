@@ -7,6 +7,7 @@ from collections import (
     Counter,
     defaultdict,
 )
+from collections.abc import Mapping
 from typing import Optional
 
 from clean_eval.domain.errors import (
@@ -71,9 +72,11 @@ from clean_eval.use_cases.rules.heatmap import (
 )
 from clean_eval.use_cases.rules.review import (
     redact,
+    review_guide,
 )
 from clean_eval.use_cases.store import (
     load_policy,
+    rules_in,
     save_heatmap,
     write_run_output,
 )
@@ -594,17 +597,16 @@ def publish_heatmap(
     env: Environment,
     diagram: DiagramPresenter,
     report: ReportPresenter,
-    runner: Runner,
     log: RunLog,
     folders: RunFolders,
     settings: Settings,
     heatmap: Heatmap,
     judgement: Optional[Judgement],
     policy: Policy,
-) -> None:
-    """Put the heat map into the settings' README and diagram (relative to the workspace) and report it: the summary as
-    the run's report, the finalized heat map as its result, and to the runner `readme-changed` and the job summary.
-    Each gets its own copy of the heat map, since finalizing one applies the levels in place."""
+) -> StepOutputs:
+    """Put the heat map into the settings' README and diagram (relative to the workspace) and write its report: the
+    summary as the run's report, the finalized heat map as its result; its step output `readme-changed`. Each gets its
+    own copy of the heat map, since finalizing one applies the levels in place."""
     readme = settings.heatmap.readme
     update = update_readme(
         fs,
@@ -620,14 +622,59 @@ def publish_heatmap(
     fs.write_text(fs.join(folders.out, "heatmap.md"), text)
     save_heatmap(fs, final, fs.join(folders.out, "result.json"))
     finalize_heatmap_report(fs, env, folders.out)
-    report_run(
-        fs,
-        runner,
-        folders,
-        "Risk Heat Map",
-        StepOutputs(
-            {"readme-changed": "true" if update.changed else "false"},
-        ),
+    return StepOutputs(
+        {"readme-changed": "true" if update.changed else "false"},
+    )
+
+
+# Use case: the review guide, a file another reviewer's instructions include (a REVIEW.md, say) so that it reviews a
+# change as clean-eval's own review would: the heat map's bands and the rules in force in the checkout. Through the
+# FileSystem interface and a ReportPresenter. It is written only when its text changes.
+
+
+def update_review_guide(
+    fs: FileSystem,
+    presenter: ReportPresenter,
+    workspace: str,
+    guide_path: str,
+    heatmap: Heatmap,
+    judgement: Optional[Judgement],
+    policy: Policy,
+    default_packs: Mapping[str, str],
+) -> tuple[bool, list[str]]:
+    """Write to `guide_path` the review guide of the finalized heat map and the rules in force in the checkout
+    `workspace` (clean-eval's packs `default_packs` with its own over them); (whether it changed, notes on the
+    rules)."""
+    rules, notes = rules_in(fs, workspace, default_packs)
+    guide = review_guide(finalize_heatmap(heatmap.model_copy(deep=True), judgement, policy), rules, policy)
+    text = presenter.review_guide(guide)
+    if fs.is_file(guide_path) and fs.read_text(guide_path) == text:
+        return False, notes
+    fs.write_text(guide_path, text)
+    return True, notes
+
+
+def publish_review_guide(
+    fs: FileSystem,
+    presenter: ReportPresenter,
+    log: RunLog,
+    folders: RunFolders,
+    path: str,
+    heatmap: Heatmap,
+    judgement: Optional[Judgement],
+    policy: Policy,
+    default_packs: Mapping[str, str],
+) -> StepOutputs:
+    """Write the review guide to `path` in the workspace (update_review_guide), warning about any note on the rules;
+    its step output `review-guide-changed`."""
+    changed, notes = update_review_guide(
+        fs, presenter, folders.workspace, fs.join(folders.workspace, path), heatmap, judgement, policy, default_packs
+    )
+    for note in notes:
+        log.warning("review guide: %s" % note)
+    log.show("%s: %s" % (path, "updated" if changed else "unchanged"))
+    return StepOutputs(
+        {"review-guide-changed": "true" if changed else "false"},
     )
 
 
@@ -651,9 +698,11 @@ def run_heatmap_action(
     log: RunLog,
     folders: RunFolders,
     settings: Settings,
+    default_packs: Mapping[str, str],
 ) -> None:
     """The risk heat map's CI run on `folders.workspace`: rate every module; when the settings say `use_claude`, let
-    the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap)."""
+    the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap),
+    and the review guide when the settings name one, with clean-eval's rule packs `default_packs`."""
     log.step("Rate every module")
     policy, source = load_policy(fs, folders.workspace)
     included = input_globs(settings.heatmap.include)
@@ -665,4 +714,11 @@ def run_heatmap_action(
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))
     judgement = level_with_the_agent(agent, fs, env, log, folders, settings)
     log.step("Publish the heat map")
-    publish_heatmap(fs, env, diagram, report, runner, log, folders, settings, heatmap, judgement, policy)
+    outputs = publish_heatmap(fs, env, diagram, report, log, folders, settings, heatmap, judgement, policy)
+    guide = settings.heatmap.review_guide
+    if guide:
+        more = publish_review_guide(fs, report, log, folders, guide, heatmap, judgement, policy, default_packs)
+        outputs = StepOutputs(
+            {**outputs.root, **more.root},
+        )
+    report_run(fs, runner, folders, "Risk Heat Map", outputs)

@@ -96,6 +96,22 @@ Notes:
   [`pr-review`](pr-review/action.yml), [`retro`](retro/action.yml).
 - The root action, `RainrainWu/clean-eval@v2` with a `skill` input, runs any of the three; it is the Marketplace entry.
 
+### With Claude Code Review
+
+Claude Code Review reviews PRs by the instructions in your `REVIEW.md`, which can include other files. If you use it,
+let it apply clean-eval's rules at the depth the heat map gives each module, instead of running two reviewers:
+1. Set the heat map's `review-guide` input (e.g. `docs/clean-eval-review.md`). The heat map then also writes that file:
+   how to review a change, every module's band, and the review rules in force
+   ([layout](.claude/skills/risk-heat-map/references/review-guide.md)). In the heat-map workflow, open the PR when
+   `readme-changed` or `review-guide-changed` is `true`, and add the file to `add-paths`.
+2. Add a line `@docs/clean-eval-review.md` to the root `REVIEW.md`. Code Review reads it from the base branch, as
+   clean-eval's own review reads its rules.
+3. Leave out clean-eval's `pr-review`: one reviewer per PR. Keep the heat map, and the retro, with Code Review's login
+   in its `ai-reviewers`, so that what people say about Code Review's findings tunes the same rules.
+
+Without Code Review (it needs a Team or Enterprise plan, and isn't offered to every organization), `pr-review` reviews
+PRs as before.
+
 ## Risk Heat Map
 
 <!-- risk-heat-map:start -->

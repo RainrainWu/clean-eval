@@ -13,7 +13,10 @@ from clean_eval.domain.review import (
     RuleSelection,
     Secrets,
 )
-from clean_eval.use_cases.rules.heatmap import band
+from clean_eval.use_cases.rules.heatmap import (
+    band,
+    fingerprint,
+)
 from clean_eval.use_cases.rules.review import (
     MARKER_RE,
     MAX_REPORT_CHARS,
@@ -25,6 +28,8 @@ from clean_eval.use_cases.rules.review import (
     parse_rules,
     redact,
     review_comment,
+    review_guide,
+    rules_in_force,
     sanitize_report,
     select_rules,
 )
@@ -463,3 +468,47 @@ class TestSelectRules:
             "no rule matches ZZ-9?",
             "the excluded rules (Q-04) are ignored: an include list supersedes them",
         ]
+
+
+class TestRulesInForce:
+    """The rules in force: clean-eval's packs with the repository's own over them, narrowed by the selection; a
+    selection that would leave no rule is ignored, with a note."""
+
+    def test_the_repositorys_pack_replaces_clean_evals_and_the_selection_narrows(
+        self,
+        rule_packs,
+    ):
+        rules, notes = rules_in_force(
+            rule_packs,
+            {"quality.md": "| Q-09 | minor | Low | own |\n"},
+            RuleSelection.model_validate({"exclude": ["CA-*"]}),
+        )
+        assert ([rule.id for rule in parse_rules(rules).rules], notes) == (["Q-09"], [])
+
+    def test_a_selection_that_leaves_no_rule_is_ignored(
+        self,
+        rule_packs,
+    ):
+        rules, notes = rules_in_force(rule_packs, {}, RuleSelection.model_validate({"include": ["ZZ-01"]}))
+        assert [rule.id for rule in parse_rules(rules).rules] == ["CA-01", "Q-02", "Q-04"]
+        assert notes == ["ignored the rule selection: it leaves none of the rules"]
+
+
+class TestReviewGuide:
+    """A review guide: every rated module with its band, the riskiest first, the heat map's fingerprint, the policy's
+    band for a path no module covers, and the rules as given."""
+
+    @pytest.mark.parametrize(
+        "ratings", [[{"name": "low", "overall": 20}, {"name": "critical", "overall": 80}]], indirect=True
+    )
+    def test_the_modules_riskiest_first_with_their_bands(
+        self,
+        heatmap,
+        policy,
+    ):
+        guide = review_guide(heatmap, "the rules", policy)
+        assert [(m.module, m.band, m.score) for m in guide.modules] == [
+            ("critical", "Critical", 80),
+            ("low", "Low", 20),
+        ]
+        assert (guide.fingerprint, guide.unrated_band, guide.rules) == (fingerprint(heatmap), "Moderate", "the rules")

@@ -1,7 +1,8 @@
-"""The files of a run, through the FileSystem interface: JSON, the policy overrides, the rated heat map, a reviewer's
-judgement, and the agent's output CI trusts."""
+"""The files of a run, through the FileSystem interface: JSON, the policy overrides and the review rules a checkout
+keeps, the rated heat map, a reviewer's judgement, and the agent's output CI trusts."""
 
 import json
+from collections.abc import Mapping
 from typing import (
     Optional,
     Union,
@@ -16,9 +17,12 @@ from pydantic_core import to_jsonable_python
 from clean_eval.domain.errors import (
     HeatmapError,
     InvalidOutput,
+    InvalidRequest,
 )
 from clean_eval.domain.policy import (
     REPO_POLICY,
+    REPO_REVIEW,
+    REPO_RULE_PACKS,
     Policy,
 )
 from clean_eval.domain.rating import (
@@ -28,10 +32,15 @@ from clean_eval.domain.rating import (
 from clean_eval.domain.retro import RetroResult
 from clean_eval.domain.review import (
     Review,
+    RuleSelection,
     Secrets,
 )
 from clean_eval.use_cases.interfaces import FileSystem
-from clean_eval.use_cases.rules.review import sanitize_report
+from clean_eval.use_cases.rules.review import (
+    is_rule_pack,
+    rules_in_force,
+    sanitize_report,
+)
 
 
 def read_json(
@@ -68,6 +77,49 @@ def load_policy(
     if fs.is_file(local) and not fs.is_link(local):
         return Policy.from_text(fs.read_text(local), REPO_POLICY), REPO_POLICY
     return Policy(), "clean-eval default"
+
+
+def rule_packs_in(
+    fs: FileSystem,
+    folder: str,
+) -> dict[str, str]:
+    """{file name: text} of the rule packs in `folder` (<name>.md). Symlinks are skipped: one could point outside the
+    checkout."""
+    if fs.is_link(folder) or not fs.is_dir(folder):
+        return {}
+    names = [fs.name(path) for path in fs.glob(folder, "*.md")]
+    return {
+        name: fs.read_text(fs.join(folder, name))
+        for name in names
+        if is_rule_pack(name) and fs.is_file(fs.join(folder, name)) and not fs.is_link(fs.join(folder, name))
+    }
+
+
+def selection_in(
+    fs: FileSystem,
+    workspace: str,
+) -> tuple[RuleSelection, Optional[str]]:
+    """The rule selection the checkout `workspace` keeps (.clean-eval/review.json), else every rule, and a note when the
+    file is invalid: it is ignored then, as at a commit."""
+    path = fs.join(workspace, REPO_REVIEW)
+    if fs.is_link(path) or not fs.is_file(path):
+        return RuleSelection(), None
+    try:
+        return RuleSelection.model_validate_json(fs.read_text(path)), None
+    except ValidationError as error:
+        return RuleSelection(), "ignored %s: %s" % (REPO_REVIEW, InvalidRequest.from_validation(error))
+
+
+def rules_in(
+    fs: FileSystem,
+    workspace: str,
+    default_packs: Mapping[str, str],
+) -> tuple[str, list[str]]:
+    """The review rules in force in the checkout `workspace`, as one text: clean-eval's packs `default_packs` with the
+    checkout's own over them, keeping the rules its review.json selects (rules_in_force); and notes on them."""
+    selection, note = selection_in(fs, workspace)
+    rules, notes = rules_in_force(default_packs, rule_packs_in(fs, fs.join(workspace, REPO_RULE_PACKS)), selection)
+    return rules, ([note] if note else []) + notes
 
 
 def save_heatmap(

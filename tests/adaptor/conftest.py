@@ -9,7 +9,10 @@ from typing import Any
 import pytest
 
 from clean_eval.domain.retro import RetroResult
-from clean_eval.domain.review import ReviewComment
+from clean_eval.domain.review import (
+    ReviewComment,
+    ReviewGuide,
+)
 from tests.helpers import ROOT
 
 # The heat maps the presenters draw and summarise.
@@ -248,4 +251,60 @@ def report_template():
         "retro",
         "references",
         "report.md",
+    ).read_text()
+
+
+# The review guide the template's example shows: four modules, one per band, and the rules in force (a policy pack's
+# tier policy and two quality rules).
+TEMPLATE_GUIDE_RULES = """# Review Rules
+
+Rules the `pr-review` skill applies. Every finding cites exactly one rule ID.
+
+## Tier policy
+
+| Max band touched | Depth |
+|---|---|
+| 🟢 Low | Rules with min tier Low. Skim; report only `blocker`/`major`. |
+| 🟡 Moderate | Rules with min tier ≤ Moderate. Read every changed hunk. |
+| 🟠 High | Rules with min tier ≤ High. Also read the callers/callees of changed public functions. |
+| 🔴 Critical | All rules. Also trace each behaviour change end-to-end and state the rollback path. |
+
+## Quality
+
+| ID | Severity | Min tier | Rule |
+|---|---|---|---|
+| Q-01 | major | Moderate | **Tests follow behaviour.** A behaviour change ships with a test that fails without it. |
+| Q-05 | blocker | Low | **No stray globals.** A module-level value that is really configuration is a setting. |
+"""
+TEMPLATE_GUIDE: frozendict[str, Any] = frozendict(
+    {
+        "fingerprint": "64f271a71644",
+        "modules": [
+            {"module": "app/payments", "band": "Critical", "score": 81, "rated": True},
+            {"module": "app/api", "band": "High", "score": 58, "rated": True},
+            {"module": "app/domain", "band": "Moderate", "score": 37, "rated": True},
+            {"module": "app/(files)", "band": "Low", "score": 12, "rated": True},
+        ],
+        "unrated_band": "Moderate",
+        "rules": TEMPLATE_GUIDE_RULES,
+    }
+)
+
+
+@pytest.fixture
+def template_guide():
+    """A review guide (ReviewGuide): TEMPLATE_GUIDE, the one the review guide template's example shows."""
+    return ReviewGuide.model_validate(TEMPLATE_GUIDE)
+
+
+@pytest.fixture
+def guide_template():
+    """The risk-heat-map skill's references/review-guide.md: the layout every review guide has, with an example."""
+    return Path(
+        ROOT,
+        ".claude",
+        "skills",
+        "risk-heat-map",
+        "references",
+        "review-guide.md",
     ).read_text()

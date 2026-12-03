@@ -26,7 +26,10 @@ from clean_eval.domain.policy import (
     Severity,
     Sha,
 )
-from clean_eval.domain.rating import ModuleRisk
+from clean_eval.domain.rating import (
+    ModuleRecord,
+    ModuleRisk,
+)
 
 # A PR review: the rules it applies, the findings the review agent proposes (untrusted, checked field by field), the
 # review CI trusts and posts, and the PR and change it is about.
@@ -229,6 +232,17 @@ class ReviewComment(BaseModel):
         """How many findings of each severity, the most severe first."""
         found = [f for violation in self.violations for f in violation.findings] + self.uncovered
         return {severity: sum(f.severity == severity for f in found) for severity in reversed(Severity)}
+
+
+class ReviewGuide(BaseModel):
+    """What any reviewer, person or agent, needs to review a change here as clean-eval's own review would: the heat map
+    it was made from (its fingerprint), every rated module with its band, the riskiest first, the band a path no module
+    covers counts as, and the review rules in force, as one text."""
+
+    fingerprint: str
+    modules: list[ModuleRecord] = []
+    unrated_band: Band
+    rules: str
 
 
 class PullRequest(BaseModel):

@@ -446,6 +446,39 @@ class TestReadme:
         assert "unchanged" in again.stdout
         assert not json.loads(status.read_text())["readme_changed"]
 
+    def test_a_review_guide_is_written_beside_it(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        data = str(tmp_path / "data.json")
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        first = run_cli("readme", data, "--review-guide", "docs/review.md", cwd=repo.path)
+        assert first.returncode == 0, first.stderr
+        assert "wrote the review guide in docs/review.md" in first.stdout
+        guide = Path(
+            repo.path,
+            "docs",
+            "review.md",
+        ).read_text()
+        assert guide.startswith("<!-- clean-eval:review-guide fingerprint=")
+        assert "\n## Review Rules\n" in guide
+        again = run_cli("readme", data, "--review-guide", "docs/review.md", cwd=repo.path)
+        assert "unchanged: the review guide in docs/review.md" in again.stdout
+
+    def test_a_review_guide_cant_be_the_readme(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        refused = run_cli("readme", str(tmp_path / "data.json"), "--review-guide", "README.md", cwd=repo.path)
+        assert refused.returncode != 0
+        assert "can't be the README or the diagram" in refused.stderr
+        assert "Traceback" not in refused.stderr
+
 
 @pytest.mark.parametrize("history", [lf("v1_policy_history")], indirect=True)
 class TestAnInvalidPolicy:

@@ -41,6 +41,10 @@ fails or writes invalid JSON, continue without it and say the levels are static-
 heat map anywhere else. Don't commit unless asked. `/pr-review` needs this section at a PR's base, and is blocked
 without it.
 
+When the user asks for a review guide (for another reviewer, such as Claude Code Review's `REVIEW.md`), add
+`--review-guide <path>`: it also writes that file, in the layout of [review-guide.md](references/review-guide.md), with
+every module's band and the review rules in force.
+
 ## Step 4 - Report
 
 `CE report <OUT>/data.json [--judgement ...]` gives a summary table. Tell the user the three highest `overall` modules
