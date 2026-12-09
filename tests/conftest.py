@@ -884,9 +884,7 @@ def gateway_rules():
             "external/github.py": ({"subprocess"}, {"GitHubGateway"}),  # the gh CLI
             "external/github_actions.py": (set(), {"GitHubActionsGateway"}),  # the runner's outputs and summary
             "external/cobertura.py": (set(), {"CoberturaGateway"}),  # the coverage report
-            "external/python_language.py": (set(), {"PythonGateway"}),  # Python source
-            "external/go_language.py": (set(), {"GoGateway"}),  # Go source
-            "external/rust_language.py": (set(), {"RustGateway"}),  # Rust source
+            "external/languages.py": (set(), {"LanguageGateway"}),  # source code, by its language's profile
             "external/filesystem.py": ({"os", "shutil", "filecmp", "pathlib"}, {"FileSystemGateway"}),  # files, folders
             # variables, today's date
             "external/environment.py": ({"os", "datetime"}, {"EnvironmentGateway", "ClockGateway"}),
@@ -905,11 +903,7 @@ def gateway_rules():
             "Agent": ("external/claude_code.py",),
             "Runner": ("external/github_actions.py",),
             "CoverageReport": ("external/cobertura.py",),
-            "SourceLanguage": (
-                "external/python_language.py",
-                "external/go_language.py",
-                "external/rust_language.py",
-            ),  # one per language
+            "SourceLanguage": ("external/languages.py",),  # one per language
             "DiagramPresenter": ("adaptor/presenters.py",),
             "ReportPresenter": ("adaptor/presenters.py",),
             "RunLog": ("external/cli.py",),  # a CI run's log is the console, the driver's

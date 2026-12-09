@@ -89,11 +89,10 @@ class SourceFile(BaseModel):
 
 
 class Sources(BaseModel):
-    """What a rating reads of a snapshot: its source files, and the manifests their languages resolve imports with."""
+    """What a rating reads of a snapshot: its source files."""
 
     snapshot: Snapshot
     files: list[SourceFile]
-    manifests: dict[str, str] = {}  # repo-relative path -> text
 
 
 class SourceStats(BaseModel):
@@ -126,7 +125,6 @@ class FileSyntax(BaseModel):
     imports: tuple[tuple[str, int, tuple[str, ...]], ...] = ()
     refs: frozenset[str] = frozenset()  # identifiers, attribute names and imported names used
     test_refs: frozenset[str] = frozenset()  # the names its own test code uses, when it holds any
-    declares: tuple[str, ...] = ()  # the modules it declares in files of their own, as its language writes them
 
 
 # The knowledge graph as the business rules see it: relationships between files, functions and tests.

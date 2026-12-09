@@ -21,7 +21,7 @@ uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestCla
   after the module it tests.
 - **Imports.** A layer's tests import only that layer and the inner ones, from `clean_eval` and from `tests` alike. So
   use-case tests run against mocks of the interfaces, never real git, files or `gh`.
-- **Fakes and gateways agree.** In `tests/external/test_git.py`, `test_filesystem.py` and `test_python_language.py`,
+- **Fakes and gateways agree.** In `tests/external/test_git.py`, `test_filesystem.py` and `test_languages.py`,
   the contract checks take a fixture parametrized over the in-memory fake and the gateway, so each check runs on both.
   When either changes, extend the contract.
 - **Top-level tests** span the layers: `test_architecture.py` (the architecture rules), `test_action.py`
