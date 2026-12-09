@@ -117,13 +117,14 @@ def source_file(
     language: SourceLanguage,
     policy: Policy,
 ) -> SourceFile:
+    test_loc = language.test_loc(text)
     return SourceFile(
         path=path,
         text=text,
-        loc=language.loc(text),
+        loc=language.loc(text) - test_loc,
         is_test=is_test(path, policy),
         language=language.language(),
-        test_loc=language.test_loc(text),
+        test_loc=test_loc,
         blob=blob,
     )
 
@@ -449,7 +450,7 @@ def rate_modules(
     file_mod = {f.path: m for m, fl in mods.items() for f in fl}
     fan_in, fan_out = dependents(graph, file_mod, outside_folders(files, file_mod))
     funcs_of, test_mods = functions_by_module(graph, file_mod), test_files_to_modules(graph, file_mod)
-    test_loc = {f.path: f.loc for f in files if f.is_test}
+    test_loc = {f.path: f.loc + f.test_loc if f.is_test else f.test_loc for f in files if f.is_test or f.test_loc}
     ratings = [
         rate_module(
             module_facts(

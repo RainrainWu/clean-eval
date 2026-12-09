@@ -1,14 +1,14 @@
 """The coverage report: the line coverage a working tree's tests measured. It is the use cases' CoverageReport
 interface, and reads through the FileSystem gateway: the report is read as text, from the path it is given or found at
 the working tree's root or one level below it (coverage.xml, then Go's coverage.out and cover.out), never through a
-symlink. A report is Cobertura's XML (as coverage.py and pytest-cov write it), or Go's coverage profile, told apart by
+symlink. A report is Cobertura's XML (as coverage.py, pytest-cov, cargo-llvm-cov and cargo-tarpaulin write it), or Go's coverage profile, told apart by
 its content: coverprofile.py reads the profile.
 
 In Cobertura's report, a class's `filename` is relative to one of the report's `<source>` folders, not to the repository: `--cov=src` names
 src/pkg/x.py `pkg/x.py` under the source `<repo>/src`. And a `<source>` is an absolute path of the machine that ran the
 tests, which may not be this one. So each file is mapped to the first repository path that holds it: the source's
 place in the working tree, else the source's trailing folders (the report came from another machine), else the
-filename as it is."""
+filename as it is. An absolute `filename` is mapped the same way, its folder taken as its source."""
 
 import posixpath
 import re
@@ -115,7 +115,12 @@ def cobertura_rates(
     sources = SOURCE.findall(text)
     rates = {}
     for match in CLASS.finditer(text):
-        found = repository_path(fs, root, sources, match.group(1))
+        filename = posix(match.group(1))
+        if posixpath.isabs(filename):
+            folder, filename = posixpath.split(filename)
+            found = repository_path(fs, root, [folder], filename)
+        else:
+            found = repository_path(fs, root, sources, filename)
         if found is not None:
             rates.setdefault(found, float(match.group(2)))
     return rates

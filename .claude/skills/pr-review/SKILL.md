@@ -56,7 +56,7 @@ uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EV
 and tell the user to publish one first (`/risk-heat-map`, merged into the base branch).
 
 `assess` gives every touched module's band, overall score, four aspect scores and evidence, plus `max_band`. A path no
-rated module covers (a new module, or non-Python code) gets the policy's `unrated_band` (Moderate): unknown risk, not
+rated module covers (a new module, or code in a language the heat map doesn't read) gets the policy's `unrated_band` (Moderate): unknown risk, not
 low risk; docs and images are ignored. If the published heat map is stale or disagrees, say so (suggest
 `/risk-heat-map`), but use the bands `assess` computed.
 

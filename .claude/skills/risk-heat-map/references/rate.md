@@ -7,11 +7,22 @@ out (the 0.5 is `overall_peak_share`).
 
 ## Inputs
 
-- **Signals:** a knowledge graph plus lines, syntax-tree metrics and write-call regexes from the source: Python and Go. The
-  graph is built from the source alone, for any revision: imports between files, functions, and a test linked to a
-  function when the test file imports the function's file (one package `__init__` hop) and names it. Generated Go
-  (a `// Code generated ... DO NOT EDIT.` header, `*.pb.go`, `vendor/`) is left out.
-- **Modules:** top-level folders, tests excluded; `--depth` (default 3) splits each module of 200+ lines into its
+- **Signals:** a knowledge graph plus lines, syntax-tree metrics and write-call regexes from the source: Python, Go
+  and Rust. The graph is built from the source alone, for any revision: imports between files, functions, and a test
+  linked to a function when the test file imports the function's file (one package `__init__` or Rust `lib.rs`/`mod.rs`
+  hop) and names it; Rust's inline `#[cfg(test)]` code tests the functions of its own file that it names, and counts as
+  test code, not as the module's size. Generated code is left out: Go's `// Code generated ... DO NOT EDIT.` header,
+  `*.pb.go`, `vendor/`; Rust's `// @generated` and `target/`.
+
+  | Signal | Python | Go | Rust |
+  |---|---|---|---|
+  | Complexity (+1 each) | `if`, loops, `except`, boolean operands | `if`, `for`, `case`, `&&`/`\|\|` | `if`, `while`, `for`, `loop`, `match` arm past the first, `&&`/`\|\|` |
+  | Typed function | parameters and return annotated | no `any` / `interface{}` | every function |
+  | Broad error handling | bare `except` / `except Exception` | `panic`, `recover` | `.unwrap()`, `.expect()`, `panic!` |
+  | Swallowed error | a handler that only passes | `_` for a call's last result, empty `if err != nil` | `let _ = <call>`, empty `Err(_)` arm |
+  | Imports resolve through | the package tree | go.mod | Cargo.toml and the `mod` tree |
+- **Modules:** top-level folders, tests excluded; a file beside the folder of its name (Rust's `a.rs` beside `a/`) is
+  one module with it; `--depth` (default 3) splits each module of 200+ lines into its
   sub-folders level by level, or into one module per file in a flat folder of 2-25 files; at most 60 modules.
 - **Levels:** each aspect is rated 0-3, 0 most severe. Level 0 takes the Critical band (75-100), 1 High (50-74), 2
   Moderate (25-49), 3 Low (0-24); the static score places the module inside it (`lo + (hi - lo) * static / 100`).
