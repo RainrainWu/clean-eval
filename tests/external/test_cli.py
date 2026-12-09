@@ -317,8 +317,7 @@ class TestCommands:
 
 
 class TestGuardCommand:
-    """`guard`, the CI agent's hook, runs on every tool call the agent makes, so the launcher takes it straight to the
-    guard: it decides as the hook does, and never loads the command line."""
+    """`guard` runs without loading the command line."""
 
     @pytest.mark.parametrize(
         ("tool_call", "status"),

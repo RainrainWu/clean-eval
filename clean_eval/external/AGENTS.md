@@ -30,8 +30,6 @@ know none of it.
   - A command that fails with a status calls `context.exit(<status>)`. A `HeatmapError` it raises reads
     `clean_eval: <message>` with status 1, never a traceback.
 - `agent_guard.py` is the CI agent's PreToolUse hook: an allowlist that fails closed.
-  It runs on every tool call, so `__main__.py` hands `guard` straight to `hook()` without loading the command line
-  (`TestGuardCommand`), and the actions compile the bytecode when they install. Keep its imports light.
 
 **What `ExternalDependenciesStayInTheirGateways` enforces** (in `tests/test_architecture.py`)
 - Only a gateway module imports modules that reach outside (`subprocess`, `os`, `shutil`, `pathlib`, ...),

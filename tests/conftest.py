@@ -845,8 +845,7 @@ def gateway_rules():
             "ReportPresenter": "adaptor/presenters.py",
             "RunLog": "external/cli.py",  # a CI run's log is the console, the driver's
         },
-        # the console is theirs (they are driven by it); the launcher reads the command to hand `guard` straight on
-        drivers={"__main__.py", "external/cli.py", "external/agent_guard.py"},
+        drivers={"__main__.py", "external/cli.py", "external/agent_guard.py"},  # the console is theirs
     )
 
 

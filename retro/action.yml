@@ -98,8 +98,6 @@ runs:
       working-directory: ${{ github.action_path }}/..
       env:
         UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/clean-eval-venv
-      # The bytecode is compiled once here: the commands never write it (sys.dont_write_bytecode), and the agent's
-      # guard starts on every tool call it makes.
       run: |
         uv sync --frozen --no-config --no-dev --compile-bytecode
         "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q clean_eval

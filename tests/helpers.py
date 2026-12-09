@@ -60,8 +60,8 @@ class CommandLine:
         interpreter_options=(),
         **options,
     ):
-        """Run it with `arguments` in the folder `cwd`, the interpreter's own `interpreter_options` (`-X importtime`),
-        and any other keyword of subprocess.run; the CompletedProcess, with text output."""
+        """Run it with `arguments` in the folder `cwd`, and any other keyword of subprocess.run; the CompletedProcess,
+        with text output."""
         command = [sys.executable, "-I", *interpreter_options, self.package, *arguments]
         return subprocess.run(command, cwd=cwd, capture_output=True, text=True, **options)
 
