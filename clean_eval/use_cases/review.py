@@ -13,7 +13,7 @@ from clean_eval.domain.errors import (
     InvalidOutput,
     InvalidPolicy,
     InvalidRequest,
-    NoPythonSource,
+    NoSourceFiles,
     RunFailed,
 )
 from clean_eval.domain.policy import (
@@ -69,6 +69,7 @@ from clean_eval.use_cases.interfaces import (
     ReportPresenter,
     RunLog,
     Runner,
+    SourceLanguage,
 )
 from clean_eval.use_cases.rules.heatmap import heat_map_block
 from clean_eval.use_cases.rules.review import (
@@ -97,17 +98,18 @@ from clean_eval.use_cases.store import (
 
 def assess_change(
     git: Git,
+    languages: Sequence[SourceLanguage],
     clock: Clock,
     base: str,
     head: str,
     policy: Policy,
     cache: Optional[RatingCache] = None,
 ) -> tuple[Heatmap, ChangeRisk]:
-    """(heat map at the base, ChangeRisk of base..head). A base with no Python yet has an empty heat map: every path is
-    unrated."""
+    """(heat map at the base, ChangeRisk of base..head), the base rated in the `languages`. A base with no source in
+    them yet has an empty heat map: every path is unrated."""
     try:
-        heatmap = rate_revision(git, clock, base, policy, cache or RatingCache())
-    except NoPythonSource as e:
+        heatmap = rate_revision(git, languages, clock, base, policy, cache or RatingCache())
+    except NoSourceFiles as e:
         snap = revision_snapshot(git, base)
         heatmap = Heatmap(
             repo=snap.repo,
@@ -324,6 +326,7 @@ def prepare_review(
     host: CodeHost,
     git: Git,
     fs: FileSystem,
+    languages: Sequence[SourceLanguage],
     clock: Clock,
     ctx: str,
     pr: int,
@@ -339,7 +342,7 @@ def prepare_review(
     fs.write_text(fs.join(ctx, "risk-model.json"), model_text)
     rules, rules_src, rules_notes = rules_at(git, base, default_packs)
     fs.write_text(fs.join(ctx, "review-rules.md"), rules)
-    heatmap, risk = assess_change(git, clock, base, head, policy)
+    heatmap, risk = assess_change(git, languages, clock, base, head, policy)
     files = list(risk.files)
     header = ChangeHeader(
         pr=pr,
@@ -539,6 +542,7 @@ def run_review_action(
     host: CodeHost,
     git: Git,
     fs: FileSystem,
+    languages: Sequence[SourceLanguage],
     clock: Clock,
     env: Environment,
     agent: Agent,
@@ -560,7 +564,9 @@ def run_review_action(
             "pr-review needs a PR number (input 'pr')",
         )
     log.step("Prepare the review context of #%d" % pr)
-    context = prepare_review(host, git, fs, clock, folders.context, pr, default_packs, settings.heatmap.readme)
+    context = prepare_review(
+        host, git, fs, languages, clock, folders.context, pr, default_packs, settings.heatmap.readme
+    )
     for note in context.rules_notes:
         log.warning("review rules: %s" % note)
     agent.require()

@@ -117,68 +117,9 @@ def three_files_modules():
 
 
 @pytest.fixture
-def typed_and_loose_functions():
-    """The text of a Python file: a typed function with an if and a boolean operator, and an untyped one that swallows
-    a broad exception."""
-    return """
-def typed(a: int) -> int:
-    if a and a > 1:
-        return a
-    return 0
-
-
-def loose(x):
-    try:
-        return x
-    except Exception:
-        pass
-"""
-
-
-@pytest.fixture
 def aws_writes():
     """The text of a Python file whose AWS client writes twice, first on line 3."""
     return "import boto3\nc = boto3.client('s3')\nc.put_object(Bucket='b')\nc.delete_object(Bucket='b')\n"
-
-
-@pytest.fixture
-def todo_file():
-    """A file with two TODO markers (TODOS is no marker), whose content has the id b1: a `source_files` spec."""
-    return {"path": "a.py", "loc": 1, "text": "# TODO a\nx = 1  # FIXME b\nTODOS = 3\n", "blob": "b1"}
-
-
-@pytest.fixture
-def package_repository():
-    """A repository's files, {path: text}: a package in a src layout, a lambda that imports its sibling utils (another
-    utils lives elsewhere), a tool named like a stdlib module, and a test of the package."""
-    return {
-        "src/pkg/__init__.py": "from .core import run\n",
-        "src/pkg/core.py": (
-            "import json\nfrom . import util\n\ndef run():\n    return util.helper()\n\n"
-            "class Svc:\n    def go(self):\n        pass\n"
-        ),
-        "src/pkg/util.py": "def helper():\n    return 1\n",
-        "tools/json.py": "X = 1\n",
-        "lambdas/x/handler.py": "import utils\n\ndef handler(e, c):\n    return utils.f()\n",
-        "lambdas/x/utils.py": "def f():\n    pass\n",
-        "other/deep/utils.py": "def f():\n    pass\n",
-        "tests/test_core.py": (
-            "from pkg import run\nfrom pkg.core import Svc\n\n"
-            "def test_run():\n    assert run() and Svc().go() is None\n"
-        ),
-    }
-
-
-@pytest.fixture
-def package_repository_files(
-    package_repository,
-):
-    """The files of `package_repository` as `source_files` specs: one line each, those under tests/ test code, and each
-    content's id made from its path."""
-    return [
-        {"path": path, "loc": 1, "text": text, "is_test": path.startswith("tests/"), "blob": "blob-" + path}
-        for path, text in package_repository.items()
-    ]
 
 
 # The heat map's block as `readme` writes it, and the READMEs it goes in.

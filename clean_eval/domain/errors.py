@@ -30,7 +30,7 @@ class HeatmapError(Exception):
         return cls("%s: %s" % (subject, text) if subject else text)
 
 
-class NoPythonSource(HeatmapError):
+class NoSourceFiles(HeatmapError):
     pass
 
 

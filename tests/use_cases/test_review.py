@@ -32,26 +32,28 @@ class TestAssessChange:
     def test_the_risk_comes_from_the_heat_map_of_the_base(
         self,
         git,
+        language,
         clock,
         policy,
         shas,
     ):
-        heat, risk = assess_change(git, clock, shas[0], shas[1], policy)
+        heat, risk = assess_change(git, [language], clock, shas[0], shas[1], policy)
         assert [m.module for m in risk.modules] == ["src/core"]
         assert risk.max_band == risk.modules[0].band
         assert risk.ignored == ["README.md"]
         git.diff_files.assert_called_once_with(shas[0], shas[1])
 
     @pytest.mark.parametrize("history", [lf("first_python_change")], indirect=True)
-    def test_a_base_without_python_rates_everything_unrated(
+    def test_a_base_without_source_rates_everything_unrated(
         self,
         git,
+        language,
         clock,
         policy,
         shas,
         today,
     ):
-        heat, risk = assess_change(git, clock, shas[0], shas[1], policy)
+        heat, risk = assess_change(git, [language], clock, shas[0], shas[1], policy)
         assert (heat.repo, heat.sha, heat.generated_at) == ("demo", shas[0][:7], today)  # the base's snapshot
         assert (heat.modules, risk.max_band, risk.modules[0].rated) == ([], "Moderate", False)
 
@@ -316,6 +318,7 @@ class TestRunReviewAction:
         host,
         git,
         fs,
+        language,
         clock,
         env,
         agent,
@@ -327,7 +330,19 @@ class TestRunReviewAction:
     ):
         with pytest.raises(RunFailed, match="needs a PR number"):
             run_review_action(
-                host, git, fs, clock, env, agent, report_presenter, runner, run_log, run_folders, settings, {}
+                host,
+                git,
+                fs,
+                [language],
+                clock,
+                env,
+                agent,
+                report_presenter,
+                runner,
+                run_log,
+                run_folders,
+                settings,
+                {},
             )
         host.pull_request.assert_not_called()
         agent.run.assert_not_called()

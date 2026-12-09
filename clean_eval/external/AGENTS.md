@@ -13,6 +13,7 @@ know none of it.
   - `claude_code.py`: the CI agent: the claude CLI, run sandboxed, its npm install, its prompt and the skills it
     follows, and the job's OIDC token for keyless sign-in;
   - `cobertura.py`: the coverage report (coverage.xml);
+  - `python_language.py`: Python source, read with `ast`, and how its imports resolve;
   - `filesystem.py`;
   - `environment.py`: environment variables, what a secret looks like in them and in text (secret-looking names,
     well-known credential formats), and the clock.

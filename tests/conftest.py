@@ -90,7 +90,7 @@ FACTS: frozendict[str, Any] = frozendict(
     }
 )
 # A source file's defaults: a spec of `source_files` adds at least `path` and `loc`.
-SOURCE_FILE: frozendict[str, Any] = frozendict({"text": "", "is_test": False, "blob": ""})
+SOURCE_FILE: frozendict[str, Any] = frozendict({"text": "", "is_test": False, "language": "python", "blob": ""})
 # A rated module: its aspect scores, overall score (None: the worst aspect) and facts (None, or Facts overrides).
 RATING: frozendict[str, Any] = frozendict(
     {
@@ -357,6 +357,68 @@ def source_files(
     """SourceFiles, one per spec in `request.param` (dicts of SourceFile fields: `path` and `loc`, plus `text`,
     `is_test` and `blob` when they matter); none when not parametrized."""
     return [SourceFile.model_validate({**SOURCE_FILE, **spec}) for spec in getattr(request, "param", [])]
+
+
+# Source files to read: a typed and an untyped function, TODO markers, and a package's repository.
+
+
+@pytest.fixture
+def typed_and_loose_functions():
+    """The text of a Python file: a typed function with an if and a boolean operator, and an untyped one that swallows
+    a broad exception."""
+    return """
+def typed(a: int) -> int:
+    if a and a > 1:
+        return a
+    return 0
+
+
+def loose(x):
+    try:
+        return x
+    except Exception:
+        pass
+"""
+
+
+@pytest.fixture
+def todo_file():
+    """A file with two TODO markers (TODOS is no marker), whose content has the id b1: a `source_files` spec."""
+    return {"path": "a.py", "loc": 1, "text": "# TODO a\nx = 1  # FIXME b\nTODOS = 3\n", "blob": "b1"}
+
+
+@pytest.fixture
+def package_repository():
+    """A repository's files, {path: text}: a package in a src layout, a lambda that imports its sibling utils (another
+    utils lives elsewhere), a tool named like a stdlib module, and a test of the package."""
+    return {
+        "src/pkg/__init__.py": "from .core import run\n",
+        "src/pkg/core.py": (
+            "import json\nfrom . import util\n\ndef run():\n    return util.helper()\n\n"
+            "class Svc:\n    def go(self):\n        pass\n"
+        ),
+        "src/pkg/util.py": "def helper():\n    return 1\n",
+        "tools/json.py": "X = 1\n",
+        "lambdas/x/handler.py": "import utils\n\ndef handler(e, c):\n    return utils.f()\n",
+        "lambdas/x/utils.py": "def f():\n    pass\n",
+        "other/deep/utils.py": "def f():\n    pass\n",
+        "tests/test_core.py": (
+            "from pkg import run\nfrom pkg.core import Svc\n\n"
+            "def test_run():\n    assert run() and Svc().go() is None\n"
+        ),
+    }
+
+
+@pytest.fixture
+def package_repository_files(
+    package_repository,
+):
+    """The files of `package_repository` as `source_files` specs: one line each, those under tests/ test code, and each
+    content's id made from its path."""
+    return [
+        {"path": path, "loc": 1, "text": text, "is_test": path.startswith("tests/"), "blob": "blob-" + path}
+        for path, text in package_repository.items()
+    ]
 
 
 @pytest.fixture
@@ -763,7 +825,6 @@ def pure_imports():
     return {
         "__future__",
         "abc",
-        "ast",
         "base64",
         "collections",
         "copy",
@@ -823,6 +884,7 @@ def gateway_rules():
             "external/github.py": ({"subprocess"}, {"GitHubGateway"}),  # the gh CLI
             "external/github_actions.py": (set(), {"GitHubActionsGateway"}),  # the runner's outputs and summary
             "external/cobertura.py": (set(), {"CoberturaGateway"}),  # the coverage report
+            "external/python_language.py": (set(), {"PythonGateway"}),  # Python source
             "external/filesystem.py": ({"os", "shutil", "filecmp", "pathlib"}, {"FileSystemGateway"}),  # files, folders
             # variables, today's date
             "external/environment.py": ({"os", "datetime"}, {"EnvironmentGateway", "ClockGateway"}),
@@ -841,6 +903,7 @@ def gateway_rules():
             "Agent": "external/claude_code.py",
             "Runner": "external/github_actions.py",
             "CoverageReport": "external/cobertura.py",
+            "SourceLanguage": "external/python_language.py",
             "DiagramPresenter": "adaptor/presenters.py",
             "ReportPresenter": "adaptor/presenters.py",
             "RunLog": "external/cli.py",  # a CI run's log is the console, the driver's

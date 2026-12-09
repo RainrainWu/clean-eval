@@ -9,42 +9,27 @@ from pytest_lazy_fixtures import (
     lf,
 )
 
-from clean_eval.domain.errors import NoPythonSource
+from clean_eval.domain.errors import NoSourceFiles
 from clean_eval.domain.policy import Aspect
-from clean_eval.domain.rating import LineCoverage
+from clean_eval.domain.rating import (
+    LineCoverage,
+    Sources,
+)
 from clean_eval.use_cases.heatmap import (
-    GENERATED,
     agent_judgement,
-    count_loc,
+    build_graph,
     coverage_note,
     rate,
     rate_revision,
     rate_working_tree,
     read_revision,
     read_working_tree,
+    signals_of,
     summarize_heatmap,
     update_readme,
     update_review_guide,
 )
 from tests.use_cases.fakes import MemoryGit
-
-
-class TestSourceHelpers:
-    """What a read keeps of a file: its lines of code, whether it is generated, and git's id of its content."""
-
-    def test_lines_of_code_leave_out_blank_and_comment_lines(
-        self,
-    ):
-        assert count_loc("a = 1\n\n# note\n  \nb = 2\n") == 2
-
-    @pytest.mark.parametrize(
-        "path", ["x_pb2.py", "a/generated/b.py", "vendor/x.py"], ids=["protobuf", "generated folder", "vendored"]
-    )
-    def test_generated_code_is_recognized(
-        self,
-        path,
-    ):
-        assert GENERATED.search("/" + path)
 
 
 @pytest.mark.parametrize("history", [lf("sources_history")], indirect=True)
@@ -56,36 +41,40 @@ class TestSources:
         [({"ls_files.return_value": lf("tracked_paths")}, lf("working_tree_files"), lf("staged_symlink"))],
         indirect=True,
     )
-    def test_a_working_tree_is_its_tracked_python_files_as_they_are_on_disk(
+    def test_a_working_tree_is_its_tracked_source_files_as_they_are_on_disk(
         self,
         git,
         fs,
+        language,
         policy,
         shas,
         edited_source,
     ):
-        snapshot, read = read_working_tree(git, fs, policy)
-        by_path = {source.path: source for source in read}
+        sources = read_working_tree(git, fs, [language], policy)
+        snapshot, by_path = sources.snapshot, {source.path: source for source in sources.files}
         assert sorted(by_path) == ["src/a.py", "tests/test_a.py"]  # not generated, linked, gone, huge or untracked
         assert by_path["src/a.py"].text == edited_source
         assert by_path["src/a.py"].blob == MemoryGit.blob_id(edited_source)  # git's id: caches are shared
         assert by_path["tests/test_a.py"].is_test
+        assert {source.language for source in sources.files} == {"python"}
+        assert sources.manifests == {}
         assert (snapshot.repo, snapshot.ref, snapshot.sha, snapshot.root) == ("demo", "main", shas[-1][:7], "/repo")
         assert fs.read_text.call_args_list == [call("/repo/src/a.py"), call("/repo/tests/test_a.py")]  # nothing else
 
     def test_a_revision_is_read_from_git_objects_sharing_their_contents(
         self,
         git,
+        language,
         policy,
         shas,
         first_commit_files,
         second_commit_files,
     ):
         blobs = {}
-        snapshot, old = read_revision(git, shas[0], policy, blobs)
-        assert {source.path: source.text for source in old} == first_commit_files
-        assert (snapshot.ref, snapshot.sha, len(blobs)) == (shas[0], shas[0][:7], 2)
-        _, head = read_revision(git, "HEAD", policy, blobs)
+        old = read_revision(git, [language], shas[0], policy, blobs)
+        assert {source.path: source.text for source in old.files} == first_commit_files
+        assert (old.snapshot.ref, old.snapshot.sha, len(blobs)) == (shas[0], shas[0][:7], 2)
+        head = read_revision(git, [language], "HEAD", policy, blobs).files
         # not generated or huge
         assert sorted(source.path for source in head) == ["src/a.py", "src/gone.py", "tests/test_a.py"]
         # the unchanged test file is read once
@@ -105,6 +94,30 @@ class TestSources:
             ),
         ]
 
+    @pytest.mark.parametrize(
+        ("git", "files", "language"),
+        [
+            (
+                {"ls_files.return_value": lf("tracked_paths")},
+                lf("working_tree_files"),
+                {"is_manifest.side_effect": lambda path: path.endswith(".md")},
+            )
+        ],
+        indirect=True,
+    )
+    def test_the_manifests_a_language_needs_are_read_as_well(
+        self,
+        git,
+        fs,
+        language,
+        policy,
+        shas,
+    ):
+        expected = {"docs/n.md": "n\n"}
+        assert read_working_tree(git, fs, [language], policy).manifests == expected
+        assert read_revision(git, [language], shas[-1], policy).manifests == expected
+        language.stats.assert_not_called()  # read as text, never as source
+
 
 class TestRate:
     """The rating itself: a pure function of a snapshot's files and their knowledge graph."""
@@ -114,13 +127,13 @@ class TestRate:
     )
     def test_rates_every_module(
         self,
-        source_files,
+        demo_sources,
         graph,
+        language,
         policy,
         today,
-        demo_snapshot,
     ):
-        rated = rate(demo_snapshot, source_files, graph, policy, today, None, None, 2)  # no coverage or cache; depth 2
+        rated = rate(demo_sources, graph, [language], policy, today, None, None, 2)  # no coverage or cache; depth 2
         assert (rated.repo, rated.ref, rated.sha, rated.generated_at) == ("demo", "main", "abc1234", today)
         assert rated.policy_version == 2
         # largest first; tests are not modules
@@ -144,15 +157,13 @@ class TestRate:
     )
     def test_excluded_code_is_not_rated(
         self,
-        source_files,
+        demo_sources,
         graph,
+        language,
         policy,
         today,
-        demo_snapshot,
     ):
-        names = [
-            module.name for module in rate(demo_snapshot, source_files, graph, policy, today, None, None, 2).modules
-        ]
+        names = [module.name for module in rate(demo_sources, graph, [language], policy, today, None, None, 2).modules]
         assert names
         assert not any("core" in name for name in names), names
 
@@ -163,13 +174,13 @@ class TestRate:
     )
     def test_only_included_code_is_rated_and_what_is_outside_still_depends_on_it(
         self,
-        source_files,
+        demo_sources,
         graph,
+        language,
         policy,
         today,
-        demo_snapshot,
     ):
-        rated = rate(demo_snapshot, source_files, graph, policy, today, None, None, 2)
+        rated = rate(demo_sources, graph, [language], policy, today, None, None, 2)
         (core,) = rated.modules
         assert core.loc == 100
         assert core.facts is not None
@@ -184,14 +195,14 @@ class TestRate:
     )
     def test_an_include_that_matches_nothing_is_named_in_the_error(
         self,
-        source_files,
+        demo_sources,
         graph,
+        language,
         policy,
         today,
-        demo_snapshot,
     ):
-        with pytest.raises(NoPythonSource, match=r"within include \(nowhere/\*\)"):
-            rate(demo_snapshot, source_files, graph, policy, today)
+        with pytest.raises(NoSourceFiles, match=r"no source files \(python\) within include \(nowhere/\*\)"):
+            rate(demo_sources, graph, [language], policy, today)
 
     @pytest.mark.parametrize(
         ("source_files", "graph"),
@@ -199,16 +210,16 @@ class TestRate:
         indirect=True,
         ids=["no files", "tests only"],
     )
-    def test_no_python_source_to_rate(
+    def test_no_source_to_rate(
         self,
-        source_files,
+        demo_sources,
         graph,
+        language,
         policy,
         today,
-        demo_snapshot,
     ):
-        with pytest.raises(NoPythonSource):
-            rate(demo_snapshot, source_files, graph, policy, today)
+        with pytest.raises(NoSourceFiles):
+            rate(demo_sources, graph, [language], policy, today)
 
 
 @pytest.mark.parametrize("source_files", [lf("api_and_core_sources")], indirect=True)
@@ -249,31 +260,33 @@ class TestRateWorkingTree:
         self,
         git,
         fs,
+        language,
         coverage,
         clock,
         policy,
         today,
     ):
-        rated = rate_working_tree(git, fs, coverage, clock, policy)
+        rated = rate_working_tree(git, fs, [language], coverage, clock, policy)
         coverage.line_rates.assert_called_once_with("/repo", None)
         assert (rated.generated_at, [module.name for module in rated.modules]) == (today, ["src"])
         module_facts = rated.modules[0].facts
         assert module_facts is not None
         assert (module_facts.line_rate, rated.modules[0].tests.tested) == (0.5, 1)
-        assert rated.notes[0].startswith("Knowledge graph (built-in ast)")
+        assert rated.notes[0].startswith("Knowledge graph (built-in)")
         assert "coverage report coverage.xml, which covers 1 of the 1 rated files" in rated.notes[-1]
 
     @pytest.mark.parametrize(("history", "files"), [(lf("docs_only_history"), lf("docs_only_checkout"))], indirect=True)
-    def test_without_python_source(
+    def test_without_source(
         self,
         git,
         fs,
+        language,
         coverage,
         clock,
         policy,
     ):
-        with pytest.raises(NoPythonSource):
-            rate_working_tree(git, fs, coverage, clock, policy)
+        with pytest.raises(NoSourceFiles):
+            rate_working_tree(git, fs, [language], coverage, clock, policy)
 
 
 class TestRateRevision:
@@ -283,6 +296,7 @@ class TestRateRevision:
     def test_revisions_share_their_work_through_the_cache(
         self,
         git,
+        language,
         clock,
         policy,
         rating_cache,
@@ -293,27 +307,69 @@ class TestRateRevision:
         added_module_source,
     ):
         first, second = shas
-        old = rate_revision(git, clock, first, policy, rating_cache)
+        old = rate_revision(git, [language], clock, first, policy, rating_cache)
         assert (old.ref, old.sha, old.generated_at, old.modules[0].files) == (first, first[:7], today, 1)
         assert len(rating_cache.blobs) == 2
-        rate_revision(git, clock, second, policy, rating_cache)
+        rate_revision(git, [language], clock, second, policy, rating_cache)
         # the unchanged files are read and parsed once
         assert (len(rating_cache.blobs), len(rating_cache.syntax)) == (3, 3)
+        assert language.syntax.call_count == 3
         assert git.read_blobs.call_args_list == [
             call([MemoryGit.blob_id(core_source), MemoryGit.blob_id(core_test_source)]),
             call([MemoryGit.blob_id(added_module_source)]),
         ]
 
     @pytest.mark.parametrize("history", [lf("docs_only_history")], indirect=True)
-    def test_without_python_source(
+    def test_without_source(
         self,
         git,
+        language,
         clock,
         policy,
         rating_cache,
     ):
-        with pytest.raises(NoPythonSource):
-            rate_revision(git, clock, "HEAD", policy, rating_cache)
+        with pytest.raises(NoSourceFiles):
+            rate_revision(git, [language], clock, "HEAD", policy, rating_cache)
+
+
+class TestAnalysis:
+    """What each file's language reads in it, cached by language and content: its syntax, for the knowledge graph, and
+    its signals."""
+
+    @pytest.mark.parametrize("source_files", [lf("package_repository_files")], indirect=True)
+    def test_the_graph_is_built_from_what_the_language_reads(
+        self,
+        source_files,
+        demo_snapshot,
+        language,
+        rating_cache,
+    ):
+        sources = Sources(
+            snapshot=demo_snapshot,
+            files=source_files,
+        )
+        built = build_graph(sources, [language], rating_cache.syntax)
+        language.links.assert_called_once()
+        assert built.links["src/pkg/core.py"] == {"src/pkg/util.py"}
+        assert built.nodes["src/pkg/core.py::Svc.go"] == ("Function", "src/pkg/core.py", False)
+        assert language.reexports.call_count == len(source_files)
+        assert all(key.startswith("python:") for key in rating_cache.syntax)
+        build_graph(sources, [language], rating_cache.syntax)
+        assert language.syntax.call_count == len(source_files)  # each content read once
+
+    @pytest.mark.parametrize("source_files", [[lf("todo_file")]], indirect=True)
+    def test_signals_are_cached_per_language_and_content(
+        self,
+        source_files,
+        language,
+        rating_cache,
+    ):
+        (source_file,) = source_files
+        signals = signals_of(source_files, [language], rating_cache.signals)[source_file.path]
+        assert signals.todo == 2
+        renamed = source_file.model_copy(update={"path": "renamed.py", "text": "ignored"})  # the same content id
+        assert signals_of([renamed], [language], rating_cache.signals)["renamed.py"] is signals
+        language.stats.assert_called_once_with(source_file.text)
 
 
 class TestSummarizeHeatmap:

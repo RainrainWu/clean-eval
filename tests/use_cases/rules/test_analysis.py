@@ -4,12 +4,12 @@ signals, and the built-in knowledge graph."""
 import pytest
 from pytest_lazy_fixtures import lf
 
+from clean_eval.domain.rating import SourceStats
 from clean_eval.use_cases.rules import analysis  # analysis.test_files_to_modules by its module, or pytest collects it
 from clean_eval.use_cases.rules.analysis import (
-    builtin_graph,
     file_signals,
+    knowledge_graph,
     module_of,
-    python_stats,
     split_modules,
     write_calls,
 )
@@ -253,25 +253,6 @@ class TestGraphQueries:
         assert analysis.test_files_to_modules(graph, three_files_modules) == {"tests/test_a.py": {"A"}}
 
 
-class TestPythonStats:
-    """What the syntax tree of a Python file shows: the size and complexity of its functions, their typing, and broad
-    and swallowed exception handlers."""
-
-    def test_functions_typing_and_exception_handlers_are_counted(
-        self,
-        typed_and_loose_functions,
-    ):
-        stats = python_stats(typed_and_loose_functions)
-        assert stats is not None
-        assert (len(stats.funcs), stats.typed, stats.broad, stats.swallow) == (2, 1, 1, 1)
-        assert stats.funcs[0][1] == 3  # one if and one boolean operator on top of the base path
-
-    def test_text_that_does_not_parse_has_none(
-        self,
-    ):
-        assert python_stats("def broken(:") is None
-
-
 class TestWriteCalls:
     """The write calls in a file, by kind, with their count and first line; a kind counts only in its context."""
 
@@ -288,55 +269,51 @@ class TestWriteCalls:
 
 
 class TestFileSignals:
-    """What one file says about risk, computed once per file content."""
+    """What one file says about risk: the SourceStats its language read, its TODO markers and its write calls."""
 
-    @pytest.mark.parametrize("source_files", [[lf("todo_file")]], indirect=True)
-    def test_signals_are_cached_per_content(
+    def test_the_stats_are_kept_and_the_text_is_read(
         self,
-        source_files,
-        rating_cache,
+        aws_writes,
     ):
-        (source_file,) = source_files
-        signals = file_signals(source_file, rating_cache.signals)
-        assert signals.todo == 2
-        renamed = source_file.model_copy(update={"path": "renamed.py", "text": "ignored"})  # the same content id
-        assert file_signals(renamed, rating_cache.signals) is signals
+        stats = SourceStats(
+            typed=1,
+        )
+        signals = file_signals(aws_writes + "# TODO\n", stats)
+        assert (signals.stats, signals.todo, list(signals.effects)) == (stats, 1, ["aws_write"])
 
 
 @pytest.mark.parametrize("source_files", [lf("package_repository_files")], indirect=True)
-class TestBuiltinGraph:
-    """The built-in knowledge graph: imports resolved by path, and tests linked to the functions they import and name;
-    each file content is parsed once."""
+class TestKnowledgeGraph:
+    """The built-in knowledge graph, from what each file's language read: functions as nodes, imports as links, and
+    tests linked to the functions they reach and name, also through a file that re-exports what it imports."""
 
-    def test_imports_resolve_by_path(
+    def test_functions_are_nodes_and_imports_are_links(
         self,
         source_files,
+        language,
     ):
-        built = builtin_graph(source_files)
-        assert built.links["src/pkg/core.py"] == {"src/pkg/util.py"}  # relative; stdlib json skipped
-        assert built.links["src/pkg/__init__.py"] == {"src/pkg/core.py"}
-        assert built.links["tests/test_core.py"] == {"src/pkg/__init__.py", "src/pkg/core.py"}  # src layout
-        assert built.links["lambdas/x/handler.py"] == {"lambdas/x/utils.py"}  # sibling, not other/deep
-        assert built.stats["source"] == "built-in ast"
-
-    def test_tests_link_to_the_functions_they_import_and_name(
-        self,
-        source_files,
-    ):
-        built = builtin_graph(source_files)
-        assert built.tested["src/pkg/core.py::run"] == {"tests/test_core.py"}  # through the __init__ re-export
-        assert built.tested["src/pkg/core.py::Svc.go"] == {"tests/test_core.py"}
-        assert "src/pkg/util.py::helper" not in built.tested
+        syntax = {f.path: language.syntax(f.text) for f in source_files}
+        links = {"src/pkg/core.py": {"src/pkg/util.py"}, "tools/json.py": set()}
+        built = knowledge_graph(source_files, syntax, links, set())
+        assert built.links == {"src/pkg/core.py": {"src/pkg/util.py"}}  # no empty entry
         assert built.nodes["src/pkg/core.py::Svc.go"] == ("Function", "src/pkg/core.py", False)
+        assert built.nodes["tests/test_core.py::test_run"] == ("Function", "tests/test_core.py", True)
+        assert (built.stats["source"], built.stats["edges"]) == ("built-in", 1)
 
-    def test_per_file_syntax_is_cached(
+    @pytest.mark.parametrize(
+        ("reexports", "tested"),
+        [({"src/pkg/__init__.py"}, {"src/pkg/core.py::run", "src/pkg/core.py::Svc.go"}), (set(), set())],
+        ids=["through a re-export", "without"],
+    )
+    def test_tests_link_to_the_functions_they_reach_and_name(
         self,
         source_files,
-        rating_cache,
-        package_repository,
+        language,
+        reexports,
+        tested,
     ):
-        builtin_graph(source_files, rating_cache.syntax)
-        assert len(rating_cache.syntax) == len(package_repository)
-        before = dict(rating_cache.syntax)
-        builtin_graph(source_files, rating_cache.syntax)
-        assert rating_cache.syntax == before
+        syntax = {f.path: language.syntax(f.text) for f in source_files}
+        links = {"tests/test_core.py": {"src/pkg/__init__.py"}, "src/pkg/__init__.py": {"src/pkg/core.py"}}
+        built = knowledge_graph(source_files, syntax, links, reexports)
+        assert set(built.tested) == tested
+        assert all(tests == {"tests/test_core.py"} for tests in built.tested.values())

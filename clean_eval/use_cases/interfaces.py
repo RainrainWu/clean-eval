@@ -3,7 +3,8 @@ take them as parameters and call only their abstract methods, so they never know
 outer layers inherit and implement them:
 
   Git, CodeHost, FileSystem, CoverageReport,      the external layer's gateways (external/*.py)
-  Agent, Environment, Clock, Runner
+  SourceLanguage, Agent, Environment, Clock,
+  Runner
   DiagramPresenter, ReportPresenter               the adaptor layer's presenters (rendering only)
   RunLog                                          the command line's console (external/cli.py)
 """
@@ -15,8 +16,11 @@ from abc import (
 from typing import Optional
 
 from clean_eval.domain.rating import (
+    FileSyntax,
     Heatmap,
+    Language,
     LineCoverage,
+    SourceStats,
 )
 from clean_eval.domain.retro import (
     RetroResult,
@@ -416,6 +420,82 @@ class CoverageReport(ABC):
         relative to `root`, whatever folder the report measured it from; a file the report names but the tree doesn't
         hold is left out. A given `report` that isn't a file inside `root`, or is a symlink, raises
         MissingCoverageReport."""
+
+
+class SourceLanguage(ABC):
+    """A programming language whose source the heat map reads, from its text alone: nothing is imported, built or run.
+    Paths are repository-relative and "/"-separated."""
+
+    @abstractmethod
+    def language(
+        self,
+    ) -> Language:
+        """Which language it reads."""
+
+    @abstractmethod
+    def is_source(
+        self,
+        path: str,
+    ) -> bool:
+        """Whether the file at `path` is source in this language that people write: generated or vendored code is
+        not."""
+
+    @abstractmethod
+    def is_manifest(
+        self,
+        path: str,
+    ) -> bool:
+        """Whether the file at `path` is one this language needs to resolve imports, such as a module's manifest."""
+
+    @abstractmethod
+    def loc(
+        self,
+        text: str,
+    ) -> int:
+        """How many lines of code a source file holds: neither blank nor only a comment."""
+
+    @abstractmethod
+    def test_loc(
+        self,
+        text: str,
+    ) -> int:
+        """How many of those lines are test code inside the source file itself (0 when tests live in files of their
+        own)."""
+
+    @abstractmethod
+    def stats(
+        self,
+        text: str,
+    ) -> Optional[SourceStats]:
+        """The SourceStats of a source file: each function's lines and complexity (one, plus one per branch, loop,
+        handler and extra boolean operand), how many are fully typed, and its error handlers that catch any error or
+        drop the error. None when the text doesn't parse."""
+
+    @abstractmethod
+    def syntax(
+        self,
+        text: str,
+    ) -> FileSyntax:
+        """The FileSyntax of a source file: its functions and methods in source order, qualified by what encloses them
+        (`Class.method`, `outer.inner`), what it imports, and the names it uses. Empty when the text doesn't parse."""
+
+    @abstractmethod
+    def links(
+        self,
+        syntax: dict[str, FileSyntax],
+        manifests: dict[str, str],
+    ) -> dict[str, set[str]]:
+        """The repository files each of the source files `syntax` names ({path: FileSyntax}) reaches through its
+        imports, among those files, given the repository's `manifests` ({path: text}). An import that reaches no
+        repository file (the standard library, a dependency) reaches nothing; a file never reaches itself."""
+
+    @abstractmethod
+    def reexports(
+        self,
+        path: str,
+    ) -> bool:
+        """Whether the file at `path` makes what it imports its own, so that importing it reaches those files too (a
+        package's entry file)."""
 
 
 class Agent(ABC):

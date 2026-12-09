@@ -57,6 +57,7 @@ from clean_eval.external.filesystem import FileSystemGateway
 from clean_eval.external.git import GitGateway
 from clean_eval.external.github import GitHubGateway
 from clean_eval.external.github_actions import GitHubActionsGateway
+from clean_eval.external.python_language import PythonGateway
 from clean_eval.settings import (
     DIAGRAM_PATH,
     HeatmapSettings,
@@ -109,6 +110,7 @@ from clean_eval.use_cases.store import (
 
 # The stateless gateways, shared; git is per repository, gh per use.
 FS, ENV, CLOCK = FileSystemGateway(), EnvironmentGateway(), ClockGateway()
+LANGUAGES = (PythonGateway(),)  # the languages a rating reads
 CHECKOUT = FS.parent(FS.parent(FS.parent(FS.real_path(__file__))))  # the clean-eval checkout: package and skills
 SKILLS_DIR = FS.join(CHECKOUT, ".claude", "skills")  # the skills the CI agent follows
 RULE_PACKS_DIR = FS.join(SKILLS_DIR, "pr-review", "references", "rules")  # clean-eval's review rules: only these
@@ -280,6 +282,7 @@ def run_risk_heat_map(
     run_heatmap_action(
         git(folders.workspace),
         FS,
+        LANGUAGES,
         coverage_report(),
         CLOCK,
         ENV,
@@ -306,6 +309,7 @@ def run_pr_review(
         github(),
         git(repository_root(folders.workspace)),
         FS,
+        LANGUAGES,
         CLOCK,
         ENV,
         agent,
@@ -465,11 +469,12 @@ def rate(
 ) -> None:
     policy, source = load_policy(FS, repo, model)
     if rev:
-        heatmap = rate_revision(git(repo), CLOCK, rev, policy, RatingCache(), depth, max_modules)
+        heatmap = rate_revision(git(repo), LANGUAGES, CLOCK, rev, policy, RatingCache(), depth, max_modules)
     else:
         heatmap = rate_working_tree(
             git(repo),
             FS,
+            LANGUAGES,
             coverage_report(),
             CLOCK,
             policy,
@@ -644,7 +649,7 @@ def assess(
     if readme:
         published_heat_map(git(repo), base, readme)
     policy, source = load_policy(FS, repo, model)
-    heatmap, risk = assess_change(git(repo), CLOCK, base, head, policy)
+    heatmap, risk = assess_change(git(repo), LANGUAGES, CLOCK, base, head, policy)
     result = risk.model_dump(mode="json")
     result.update(base=base, head=head, model_source=source, model_version=policy.version, notes=heatmap.notes)
     text = json.dumps(result, indent=1)
@@ -750,7 +755,7 @@ def prepare_pr_review(
 ) -> None:
     root = repository_root(repo)
     FS.make_dirs(context_dir)
-    context = prepare_review(github(), git(root), FS, CLOCK, context_dir, pr, default_rule_packs(), readme)
+    context = prepare_review(github(), git(root), FS, LANGUAGES, CLOCK, context_dir, pr, default_rule_packs(), readme)
     print(context.model_dump_json())
 
 

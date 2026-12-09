@@ -36,6 +36,7 @@ from clean_eval.domain.rating import (
     LineCoverage,
     RatingCache,
     Snapshot,
+    Sources,
 )
 from clean_eval.domain.retro import (
     Period,
@@ -59,11 +60,13 @@ from clean_eval.use_cases.interfaces import (
     ReportPresenter,
     RunLog,
     Runner,
+    SourceLanguage,
 )
 from clean_eval.use_cases.rules.heatmap import MARKERS
 from tests.use_cases.fakes import (
     MemoryFileSystem,
     MemoryGit,
+    MemoryLanguage,
     SquashSubjects,
 )
 
@@ -71,7 +74,7 @@ EMPTY_GRAPH: frozendict[str, Any] = frozendict({"nodes": {}, "links": {}, "teste
 # The period a retro looks back over: six weeks, with fixes looked for in the 30 days after it.
 PERIOD: frozendict[str, Any] = frozendict({"since": "2026-01-15", "until": "2026-02-28"})
 
-# The file system and the repository: in memory, recording every call.
+# The file system, the repository and the source language: in memory, recording every call.
 
 
 @pytest.fixture
@@ -160,6 +163,20 @@ def git(
     mock = MagicMock(
         spec=Git,
         wraps=memory_git,
+    )
+    mock.configure_mock(**getattr(request, "param", {}))
+    return mock
+
+
+@pytest.fixture
+def language(
+    request,
+):
+    """A SourceLanguage: a MagicMock that reads Python through a MemoryLanguage. `request.param` configures it
+    (configure_mock's keywords), e.g. `{"is_manifest.side_effect": ...}` for a language that needs manifests."""
+    mock = MagicMock(
+        spec=SourceLanguage,
+        wraps=MemoryLanguage(),
     )
     mock.configure_mock(**getattr(request, "param", {}))
     return mock
@@ -428,6 +445,18 @@ def demo_snapshot():
         ref="main",
         sha="abc1234",
         root="/r",
+    )
+
+
+@pytest.fixture
+def demo_sources(
+    demo_snapshot,
+    source_files,
+):
+    """The Sources rated: `source_files`, of `demo_snapshot`, with no manifest."""
+    return Sources(
+        snapshot=demo_snapshot,
+        files=source_files,
     )
 
 

@@ -1,16 +1,11 @@
 """Reading code, from its text alone: classifying paths, splitting a repository into modules, queries over a
-knowledge graph, what one Python file says about risk, and the built-in knowledge graph."""
+knowledge graph, what one file says about risk, and the built-in knowledge graph."""
 
-import ast
 import fnmatch
 import functools
 import re
-import sys
 from collections import defaultdict
-from collections.abc import (
-    Container,
-    Iterable,
-)
+from collections.abc import Container
 from typing import Optional
 
 from clean_eval.domain.policy import Policy
@@ -18,9 +13,9 @@ from clean_eval.domain.rating import (
     FileSignals,
     FileSyntax,
     Graph,
-    PyStats,
     Scale,
     SourceFile,
+    SourceStats,
 )
 
 # Rules that classify paths and names: tests, test scales, manifests, tooling, core-flow names, ignored paths.
@@ -260,9 +255,7 @@ def test_files_to_modules(
     return out
 
 
-# What one Python file says about risk: ast metrics, write-call patterns and TODO markers, read from text. Nothing is
-# imported or run. Results are cached per file content, so rating many revisions of a repository parses each version of
-# a file once.
+# What one file says about risk beyond its syntax: write-call patterns and TODO markers, read from its text.
 
 TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
 # kind -> (call pattern, pattern the file must also match). The points per kind are business policy
@@ -300,35 +293,6 @@ WRITE_CALLS = frozendict(
 )
 
 
-def python_stats(
-    text: str,
-) -> Optional[PyStats]:
-    try:
-        tree = ast.parse(text)
-    except SyntaxError, ValueError, RecursionError:
-        return None
-    st = PyStats()
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            end = getattr(node, "end_lineno", node.lineno)
-            cx = 1
-            for sub in ast.walk(node):
-                if isinstance(sub, (ast.If, ast.For, ast.While, ast.AsyncFor, ast.ExceptHandler, ast.IfExp)):
-                    cx += 1
-                elif isinstance(sub, ast.BoolOp):
-                    cx += len(sub.values) - 1
-            args = [a for a in node.args.args + node.args.kwonlyargs if a.arg not in ("self", "cls")]
-            st.funcs.append((end - node.lineno + 1, cx))
-            st.typed += 1 if node.returns is not None and all(a.annotation is not None for a in args) else 0
-        elif isinstance(node, ast.ExceptHandler):
-            t = node.type
-            if t is None or (isinstance(t, ast.Name) and t.id in ("Exception", "BaseException")):
-                st.broad += 1
-            if all(isinstance(b, (ast.Pass, ast.Continue)) for b in node.body):
-                st.swallow += 1
-    return st
-
-
 def write_calls(
     text: str,
 ) -> dict[str, tuple[int, int]]:
@@ -344,237 +308,57 @@ def write_calls(
 
 
 def file_signals(
-    source_file: SourceFile,
-    cache: Optional[dict[str, FileSignals]] = None,
-) -> FileSignals:
-    """The FileSignals of a SourceFile: function sizes, complexity, typing, exception handling, TODOs and write calls.
-    `cache` ({content id: FileSignals}, e.g. a RatingCache's) is shared across revisions."""
-    key = source_file.blob or source_file.text
-    if cache is not None and key in cache:
-        return cache[key]
-    signals = FileSignals(
-        stats=python_stats(source_file.text),
-        todo=len(TODO.findall(source_file.text)),
-        effects=write_calls(source_file.text),
-    )
-    if cache is not None:
-        cache[key] = signals
-    return signals
-
-
-# The built-in knowledge graph, from source text alone (stdlib ast), for any revision and with nothing to install.
-#
-# Links are imports between repository files, resolved by path; functions and methods are nodes; a test file is linked
-# to a function when it imports the function's file (following one package `__init__` re-export) and names the function.
-# Per-file syntax is cached by content, so many revisions of one repository parse each version of a file once.
-
-STDLIB = frozenset(sys.stdlib_module_names)
-
-
-def qualified_definitions(
-    node: ast.AST,
-    prefix: str = "",
-) -> list[str]:
-    """The qualified names of the functions and methods under `node`, in source order: `Class.method`, `outer.inner`."""
-    found = []
-    for child in ast.iter_child_nodes(node):
-        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            found.append(prefix + child.name)
-            found += qualified_definitions(child, prefix + child.name + ".")
-        elif isinstance(child, ast.ClassDef):
-            found += qualified_definitions(child, prefix + child.name + ".")
-        else:
-            found += qualified_definitions(child, prefix)
-    return found
-
-
-def parse_syntax(
     text: str,
-) -> FileSyntax:
-    """The FileSyntax of a Python file (empty when it doesn't parse)."""
-    try:
-        tree = ast.parse(text)
-    except SyntaxError, ValueError, RecursionError:
-        return FileSyntax()
-    defs, imports, refs = qualified_definitions(tree), [], set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for a in node.names:
-                imports.append((a.name, 0, ()))
-                refs.add(a.asname or a.name.split(".")[0])
-        elif isinstance(node, ast.ImportFrom):
-            names = tuple(a.name for a in node.names if a.name != "*")
-            imports.append((node.module or "", node.level or 0, names))
-            refs.update(names)
-            refs.update(a.asname for a in node.names if a.asname)
-        elif isinstance(node, ast.Name):
-            refs.add(node.id)
-        elif isinstance(node, ast.Attribute):
-            refs.add(node.attr)
-    return FileSyntax(
-        defs=tuple(defs),
-        imports=tuple(imports),
-        refs=frozenset(refs),
+    stats: Optional[SourceStats],
+) -> FileSignals:
+    """The FileSignals of a source file's `text`, given the SourceStats its language reads in it: function sizes,
+    complexity, typing and error handling, plus its TODOs and write calls."""
+    return FileSignals(
+        stats=stats,
+        todo=len(TODO.findall(text)),
+        effects=write_calls(text),
     )
 
 
-# Where an import name can come from: (dotted name -> path, dotted suffix -> paths).
-type ModuleIndex = tuple[dict[str, str], dict[str, list[str]]]
+# The built-in knowledge graph, from what each file's language reads in its text, for any revision and with nothing to
+# install. Links are imports between repository files; functions and methods are nodes; a test file is linked to a
+# function when it reaches the function's file (also through one file that re-exports what it imports) and names the
+# function.
 
 
-def dotted_name(
-    path: str,
-) -> str:
-    p = path[:-3]
-    if p == "__init__" or p.endswith("/__init__"):
-        p = p[: -len("__init__")].rstrip("/")
-    return p.replace("/", ".")
+def tested_functions(
+    tests: list[str],
+    syntax: dict[str, FileSyntax],
+    links: dict[str, set[str]],
+    reexports: Container[str],
+) -> defaultdict[str, set[str]]:
+    """{function's qualified name: the `tests` (paths) that reach its file and name it}."""
+    tested = defaultdict(set)
+    for test in tests:
+        targets = set(links.get(test, ()))
+        for target in list(targets):
+            if target in reexports:
+                targets |= links.get(target, set())
+        for target in targets:
+            for qual in syntax[target].defs:
+                if qual.split(".")[-1] in syntax[test].refs:
+                    tested["%s::%s" % (target, qual)].add(test)
+    return tested
 
 
-def folder_of(
-    path: str,
-) -> str:
-    return path.rsplit("/", 1)[0] if "/" in path else ""
-
-
-def module_index(
-    paths: Iterable[str],
-) -> ModuleIndex:
-    """Where an import name can come from in this repository: (dotted name -> path, dotted suffix -> paths)."""
-    full, suffix = {}, defaultdict(list)
-    for path in paths:
-        dotted = dotted_name(path)
-        if not dotted:
-            continue
-        full.setdefault(dotted, path)
-        parts = dotted.split(".")
-        for i in range(1, len(parts)):
-            suffix[".".join(parts[i:])].append(path)
-    return full, suffix
-
-
-def is_import_root(
-    candidate: str,
-    dotted: str,
-    importer: str,
-) -> bool:
-    """A suffix match counts when its import root (the folder the dotted name hangs from) is the importer's folder or an
-    ancestor of it, or a top-level source folder such as `src` (installed-package layout)."""
-    segments = candidate.split("/")
-    covered = dotted.count(".") + 1 + (1 if segments[-1] == "__init__.py" else 0)  # `pkg` covers pkg/__init__.py
-    root = "/".join(segments[:-covered])
-    folder = folder_of(importer)
-    return root.count("/") == 0 or folder == root or folder.startswith(root + "/")
-
-
-def shared_segments(
-    first: str,
-    second: str,
-) -> int:
-    """How many leading path segments two repository paths share."""
-    count = 0
-    for mine, theirs in zip(first.split("/"), second.split("/")):
-        if mine != theirs:
-            break
-        count += 1
-    return count
-
-
-def lookup(
-    index: ModuleIndex,
-    dotted: str,
-    importer: str,
-) -> Optional[str]:
-    full, suffix = index
-    if dotted in full:
-        return full[dotted]
-    cands = [c for c in suffix.get(dotted, ()) if is_import_root(c, dotted, importer)]
-    if not cands:
-        return None
-    return max(cands, key=lambda candidate: (shared_segments(importer, candidate), -len(candidate)))
-
-
-def resolve(
-    index: ModuleIndex,
-    importer: str,
-    module: str,
-    level: int,
-    names: tuple[str, ...],
-) -> set[str]:
-    """The repository files an import of `importer` reaches."""
-    full, _ = index
-    out = set()
-    if level:  # relative imports resolve exactly against the importer's package
-        pkg = folder_of(importer).split("/") if folder_of(importer) else []
-        pkg = pkg[: max(len(pkg) - (level - 1), 0)]
-        base = ".".join(pkg + (module.split(".") if module else []))
-        unresolved = False
-        for n in names:
-            hit = full.get(base + "." + n if base else n)
-            if hit:
-                out.add(hit)
-            else:
-                unresolved = True
-        if (unresolved or not names) and base in full:
-            out.add(full[base])
-        return out
-    top = module.split(".")[0]
-    if top in STDLIB and top not in full:
-        return out
-    unresolved = False
-    for n in names:
-        hit = lookup(index, module + "." + n, importer)
-        if hit:
-            out.add(hit)
-        else:
-            unresolved = True
-    if unresolved or not names:
-        hit = lookup(index, module, importer)
-        if hit:
-            out.add(hit)
-    return out
-
-
-def cached_syntax(
-    source_file: SourceFile,
-    cache: dict[str, FileSyntax],
-) -> FileSyntax:
-    """The FileSyntax of `source_file`: from `cache` ({content id: FileSyntax}) when it holds it, else parsed and kept
-    there."""
-    key = source_file.blob or source_file.text
-    if key not in cache:
-        cache[key] = parse_syntax(source_file.text)
-    return cache[key]
-
-
-def builtin_graph(
+def knowledge_graph(
     files: list[SourceFile],
-    cache: Optional[dict[str, FileSyntax]] = None,
+    syntax: dict[str, FileSyntax],
+    links: dict[str, set[str]],
+    reexports: Container[str],
 ) -> Graph:
-    """The Graph of the Python files: imports as links, functions as nodes, and the test files that use them.
-    `cache` ({content id: FileSyntax}, e.g. a RatingCache's) is shared across revisions."""
-    cache = {} if cache is None else cache
-    py = [f for f in files if f.path.endswith(".py")]
-    syntax = {f.path: cached_syntax(f, cache) for f in py}
-    index = module_index(syntax)
-    nodes, links, tested = {}, defaultdict(set), defaultdict(set)
-    for f in py:
-        for qual in syntax[f.path].defs:
-            nodes["%s::%s" % (f.path, qual)] = ("Function", f.path, f.is_test)
-        for module, level, names in syntax[f.path].imports:
-            links[f.path].update(t for t in resolve(index, f.path, module, level, names) if t != f.path)
-    for t in (f for f in py if f.is_test):
-        targets = set(links.get(t.path, ()))
-        for tgt in list(targets):
-            if tgt.endswith("__init__.py"):  # one hop through a package's re-exports
-                targets |= links.get(tgt, set())
-        refs = syntax[t.path].refs
-        for tgt in targets:
-            for qual in syntax[tgt].defs:
-                if qual.split(".")[-1] in refs:
-                    tested["%s::%s" % (tgt, qual)].add(t.path)
-    links = {k: v for k, v in links.items() if v}
-    stats = {"source": "built-in ast", "nodes": len(nodes), "edges": sum(len(v) for v in links.values())}
+    """The Graph of the source `files`, from each one's FileSyntax ({path: FileSyntax}), the files each one's imports
+    reach (`links`, {path: paths}) and the files that re-export what they import: imports as links, functions as
+    nodes, and the test files that use them."""
+    nodes = {"%s::%s" % (f.path, qual): ("Function", f.path, f.is_test) for f in files for qual in syntax[f.path].defs}
+    links = {path: set(targets) for path, targets in links.items() if targets}
+    tested = tested_functions([f.path for f in files if f.is_test], syntax, links, reexports)
+    stats = {"source": "built-in", "nodes": len(nodes), "edges": sum(len(v) for v in links.values())}
     return Graph(
         nodes=nodes,
         links=links,

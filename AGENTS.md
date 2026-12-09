@@ -42,7 +42,7 @@ The package is in four layers. Imports point inward only: domain ‚Üê use_cases ‚
 | `domain/` | pydantic data models, and the enumerations (`StrEnum`) of their closed value sets; every invariant is a validator |
 | `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py`, `review.py`, `retro.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules, by the same features plus `analysis.py`. Business logic only: no external tool's formats or conventions |
 | `adaptor/` | the presenters (SVG treemap, Markdown summary, review comment) |
-| `external/` | one gateway per external dependency (git, GitHub, GitHub Actions, Claude Code, the coverage report, files, the environment and clock), holding all there is to know about it; the click command line `cli.py` (the entry point of every utility, and the composition root) and the CI agent's guard `agent_guard.py` |
+| `external/` | one gateway per external dependency (git, GitHub, GitHub Actions, Claude Code, the coverage report, a language's source, files, the environment and clock), holding all there is to know about it; the click command line `cli.py` (the entry point of every utility, and the composition root) and the CI agent's guard `agent_guard.py` |
 
 Beside the layers, `settings.py` holds `Settings` (pydantic-settings): everything a run reads from its environment, in
 groups of what belongs together (`run`, `review`, `evaluation`, `heatmap`, `agent`, `github`, `credentials`,
