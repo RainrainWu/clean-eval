@@ -409,6 +409,58 @@ class TestRate:
         ) == rated
 
 
+@pytest.mark.parametrize("history", [lf("go_shop_history")], indirect=True)
+class TestRateGo:
+    """`rate` on a Go repository: its packages are modules, read without the generated files; an import is a
+    dependency; tests link in either style; and Go's coverage profile is read."""
+
+    def test_a_go_repository_is_rated(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        modules = {m["name"]: m for m in json.loads((tmp_path / "data.json").read_text())["modules"]}
+        api, store = modules["api"], modules["store"]
+        assert (api["files"], store["files"]) == (1, 1)  # the generated files are left out
+        assert (store["facts"]["fan_in"], api["facts"]["fan_out"]) == (1, 1)  # api imports store
+        assert (api["tests"]["tested"], store["tests"]["tested"]) == (1, 1)  # an external test package; an internal one
+        assert store["facts"]["effect_counts"] == {"db_write": 2, "fs_destructive": 1}
+        assert (store["facts"]["swallow"], api["facts"]["broad"], api["facts"]["typed_share"]) == (1, 1, 0.0)
+
+    def test_its_coverage_profile_is_read(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+        go_shop_profile,
+    ):
+        Path(
+            repo.path,
+            "coverage.out",
+        ).write_text(go_shop_profile)
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        modules = {m["name"]: m for m in json.loads((tmp_path / "data.json").read_text())["modules"]}
+        assert (modules["store"]["facts"]["line_rate"], modules["api"]["facts"]["line_rate"]) == (0.75, 0.0)
+
+
+@pytest.mark.parametrize("history", [lf("polyglot_history")], indirect=True)
+class TestRateTwoLanguages:
+    """`rate` on a repository with both Python and Go rates both."""
+
+    def test_both_languages_are_rated(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        modules = {m["name"]: m for m in json.loads((tmp_path / "data.json").read_text())["modules"]}
+        assert (modules["go"]["files"], modules["src"]["files"]) == (2, 3)  # Go's api and store; Python's package
+        assert modules["go"]["tests"]["tested"] == 2
+
+
 @pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)
 class TestAssess:
     """`assess` rates the base of a change and gives the risk of each path it changes."""

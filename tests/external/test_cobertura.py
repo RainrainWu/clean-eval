@@ -1,9 +1,13 @@
-"""The Cobertura gateway (external/cobertura.py), over real files (`fs`, the file-system gateway): the line rates of
-a working tree's coverage report, given or found (at its root or one level below), never through a symlink, with each
-file mapped to its repository path through the report's sources."""
+"""The coverage report's gateway (external/cobertura.py, with external/coverprofile.py), over real files (`fs`, the
+file-system gateway): the line rates of a working tree's coverage report, given or found (at its root or one level
+below), never through a symlink, with each file mapped to its repository path: through a Cobertura report's sources, or
+through go.mod for Go's coverage profile."""
 
 import pytest
-from pytest_lazy_fixtures import lf
+from pytest_lazy_fixtures import (
+    lf,
+    lfc,
+)
 
 from clean_eval.domain.errors import MissingCoverageReport
 from clean_eval.external.cobertura import CoberturaGateway
@@ -127,3 +131,55 @@ class TestRepositoryPaths:
             .line_rates
             == rates
         )
+
+
+class TestGoCoverageProfile:
+    """Go's coverage profile, told apart from Cobertura by its content: each file's covered statements over its
+    statements, its import path mapped back to the repository through go.mod; coverage.out is found when no
+    coverage.xml is."""
+
+    @pytest.mark.parametrize(
+        "files",
+        [lfc(lambda shop, profile: {**shop, "coverage.out": profile}, lf("go_shop"), lf("go_shop_profile"))],
+        indirect=True,
+    )
+    def test_a_found_profile_is_read_and_mapped(
+        self,
+        fs,
+        root,
+    ):
+        coverage = CoberturaGateway(
+            fs,
+        ).line_rates(root)
+        # another module's file is left out
+        assert (coverage.report, coverage.line_rates) == ("coverage.out", {"store/store.go": 0.75, "api/api.go": 0.0})
+
+    @pytest.mark.parametrize(
+        "files",
+        [lfc(lambda shop, profile: {**shop, "build/cover.txt": profile}, lf("go_shop"), lf("go_shop_profile"))],
+        indirect=True,
+    )
+    def test_a_given_profile_is_read_whatever_its_name(
+        self,
+        fs,
+        root,
+    ):
+        coverage = CoberturaGateway(
+            fs,
+        ).line_rates(root, "build/cover.txt")
+        assert coverage.line_rates["store/store.go"] == 0.75
+
+    @pytest.mark.parametrize(
+        "files",
+        [lfc(lambda work, profile: {**work, "coverage.out": profile}, lf("go_workspace"), lf("go_workspace_profile"))],
+        indirect=True,
+    )
+    def test_each_module_of_a_workspace_maps_its_own_files(
+        self,
+        fs,
+        root,
+    ):
+        coverage = CoberturaGateway(
+            fs,
+        ).line_rates(root)
+        assert coverage.line_rates == {"services/billing/charge.go": 1.0, "libs/money/money.go": 0.5}

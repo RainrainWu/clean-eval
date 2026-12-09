@@ -1,9 +1,10 @@
-"""Cobertura's XML coverage report (coverage.xml, as coverage.py and pytest-cov write it): the line coverage a working
-tree's tests measured. It is the use cases' CoverageReport interface, and reads through the FileSystem gateway: the
-report is read as text, from the path it is given or found at the working tree's root or one level below it, never
-through a symlink.
+"""The coverage report: the line coverage a working tree's tests measured. It is the use cases' CoverageReport
+interface, and reads through the FileSystem gateway: the report is read as text, from the path it is given or found at
+the working tree's root or one level below it (coverage.xml, then Go's coverage.out and cover.out), never through a
+symlink. A report is Cobertura's XML (as coverage.py and pytest-cov write it), or Go's coverage profile, told apart by
+its content: coverprofile.py reads the profile.
 
-A class's `filename` is relative to one of the report's `<source>` folders, not to the repository: `--cov=src` names
+In Cobertura's report, a class's `filename` is relative to one of the report's `<source>` folders, not to the repository: `--cov=src` names
 src/pkg/x.py `pkg/x.py` under the source `<repo>/src`. And a `<source>` is an absolute path of the machine that ran the
 tests, which may not be this one. So each file is mapped to the first repository path that holds it: the source's
 place in the working tree, else the source's trailing folders (the report came from another machine), else the
@@ -15,6 +16,7 @@ from typing import Optional
 
 from clean_eval.domain.errors import MissingCoverageReport
 from clean_eval.domain.rating import LineCoverage
+from clean_eval.external import coverprofile
 from clean_eval.use_cases.interfaces import (
     CoverageReport,
     FileSystem,
@@ -22,7 +24,7 @@ from clean_eval.use_cases.interfaces import (
 
 CLASS = re.compile(r'<class [^>]*filename="([^"]+)"[^>]*line-rate="([0-9.]+)"')  # a source file's line rate
 SOURCE = re.compile(r"<source>([^<]*)</source>")  # a folder the report's filenames are relative to
-REPORT_NAME = "coverage.xml"
+REPORT_NAMES = ("coverage.xml", "coverage.out", "cover.out")
 
 
 def posix(
@@ -35,10 +37,12 @@ def found_report(
     fs: FileSystem,
     root: str,
 ) -> Optional[str]:
-    """The report at `root`, else one level below it; never a symlink, which could point outside the working tree."""
-    for report in fs.glob(root, REPORT_NAME) + fs.glob(root, "*/" + REPORT_NAME):
-        if not fs.is_link(report):
-            return report
+    """The first report of REPORT_NAMES at `root`, else one level below it; never a symlink, which could point outside
+    the working tree."""
+    for name in REPORT_NAMES:
+        for report in fs.glob(root, name) + fs.glob(root, "*/" + name):
+            if not fs.is_link(report):
+                return report
     return None
 
 
@@ -102,6 +106,21 @@ def repository_path(
     return None
 
 
+def cobertura_rates(
+    fs: FileSystem,
+    root: str,
+    text: str,
+) -> dict[str, float]:
+    """{repository path: line rate} of the files of the working tree `root` that the Cobertura report `text` names."""
+    sources = SOURCE.findall(text)
+    rates = {}
+    for match in CLASS.finditer(text):
+        found = repository_path(fs, root, sources, match.group(1))
+        if found is not None:
+            rates.setdefault(found, float(match.group(2)))
+    return rates
+
+
 class CoberturaGateway(CoverageReport):
     def __init__(
         self,
@@ -119,12 +138,10 @@ class CoberturaGateway(CoverageReport):
         if path is None:
             return LineCoverage()
         text = fs.read_text(path)
-        sources = SOURCE.findall(text)
-        rates = {}
-        for match in CLASS.finditer(text):
-            found = repository_path(fs, root, sources, match.group(1))
-            if found is not None:
-                rates.setdefault(found, float(match.group(2)))
+        if coverprofile.is_profile(text):
+            rates = coverprofile.line_rates(fs, root, text)
+        else:
+            rates = cobertura_rates(fs, root, text)
         return LineCoverage(
             report=fs.relative(path, root),
             line_rates=rates,

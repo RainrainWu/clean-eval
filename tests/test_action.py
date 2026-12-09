@@ -387,6 +387,30 @@ class TestPrReviewEndToEnd:
         assert [finding["rule"] for finding in final["findings"]] == ["CA-01", "NEW"]
 
 
+@pytest.mark.parametrize("workspace", [lf("go_discounts_workspace")], indirect=True)
+@pytest.mark.parametrize("pull_request", [lf("discounts_pull_request")], indirect=True)
+@pytest.mark.parametrize("gh_replies", [lf("posting_replies")], indirect=True)
+@pytest.mark.parametrize("claude_plan", [lf("go_review_plan")], indirect=True)
+@pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "7"}], indirect=True)
+class TestPrReviewOnGo:
+    """pr-review of a Go repository's PR: its base is rated, the change's Go files take their package's band, and the
+    review is posted with its finding on the Go line it names."""
+
+    def test_the_go_change_is_reviewed(
+        self,
+        action_run,
+        action,
+        fake_bin,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        risk = json.loads((action.out / "context" / "risk.json").read_text())
+        assert risk["files"] == {"billing/billing.go": "billing", "promo/promo.go": None}  # a new package is unrated
+        assert [module["module"] for module in risk["modules"] if module["rated"]] == ["billing"]
+        assert action.outputs()["verdict"] == "request_changes"
+        post = [json.loads(call["stdin"]) for call in fake_bin.gh_calls() if "POST" in call["args"]][0]
+        assert [(comment["path"], comment["line"]) for comment in post["comments"]] == [("billing/billing.go", 4)]
+
+
 class TestPrReview:
     """pr-review of PR #7: an invalid review is never posted, and only warned about, since the review is advice."""
 

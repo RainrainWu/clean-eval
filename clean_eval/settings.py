@@ -146,7 +146,7 @@ class HeatmapSettings(BaseModel):
     coverage_report: Optional[str] = Field(
         None,
         alias="CE_COVERAGE_REPORT",
-        description="risk-heat-map: the coverage report (coverage.xml), relative to the workspace (default: found)",
+        description="risk-heat-map: the coverage report (coverage.xml or a Go coverprofile), relative to the workspace (default: found)",
     )
     include: str = Field(
         "",

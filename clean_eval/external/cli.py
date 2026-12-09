@@ -57,6 +57,7 @@ from clean_eval.external.filesystem import FileSystemGateway
 from clean_eval.external.git import GitGateway
 from clean_eval.external.github import GitHubGateway
 from clean_eval.external.github_actions import GitHubActionsGateway
+from clean_eval.external.go_language import GoGateway
 from clean_eval.external.python_language import PythonGateway
 from clean_eval.settings import (
     DIAGRAM_PATH,
@@ -110,7 +111,7 @@ from clean_eval.use_cases.store import (
 
 # The stateless gateways, shared; git is per repository, gh per use.
 FS, ENV, CLOCK = FileSystemGateway(), EnvironmentGateway(), ClockGateway()
-LANGUAGES = (PythonGateway(),)  # the languages a rating reads
+LANGUAGES = (PythonGateway(), GoGateway())  # the languages a rating reads
 CHECKOUT = FS.parent(FS.parent(FS.parent(FS.real_path(__file__))))  # the clean-eval checkout: package and skills
 SKILLS_DIR = FS.join(CHECKOUT, ".claude", "skills")  # the skills the CI agent follows
 RULE_PACKS_DIR = FS.join(SKILLS_DIR, "pr-review", "references", "rules")  # clean-eval's review rules: only these

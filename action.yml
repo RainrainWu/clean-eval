@@ -75,8 +75,8 @@ inputs:
     default: docs/risk-heatmap.svg
   coverage-report:
     description: >-
-      risk-heat-map: the coverage report (Cobertura XML, e.g. coverage.xml as pytest-cov writes it), relative to the repo root.
-      Empty: coverage.xml at the root or one level below, if any. A report that isn't there fails the run.
+      risk-heat-map: the coverage report (Cobertura XML as pytest-cov writes it, or a Go coverprofile), relative to the repo root.
+      Empty: coverage.xml, coverage.out or cover.out at the root or one level below, if any. A report that isn't there fails the run.
     required: false
     default: ""
   include:
