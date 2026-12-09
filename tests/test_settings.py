@@ -303,9 +303,11 @@ class TestTheActionsInputs:
         action_yml,
         skill_actions,
     ):
-        setup = re.compile(r"uses: astral-sh/setup-uv@\S+.*|version: \"[^\"]+\"|uv sync .*")
+        setup = re.compile(r"uses: astral-sh/setup-uv@\S+.*|version: \"[^\"]+\"|uv sync .*|.* -m compileall .*")
         expected = setup.findall(action_yml)
         assert expected
+        assert any("--compile-bytecode" in line for line in expected)
+        assert any(line.endswith("-I -m compileall -q clean_eval") for line in expected)
         for skill, text in skill_actions.items():
             assert setup.findall(text) == expected, skill
             assert text.endswith('"$GITHUB_ACTION_PATH/../clean_eval" action %s\'\n' % skill)

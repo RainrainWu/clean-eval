@@ -19,7 +19,11 @@ sys.path.insert(
     ),
 )
 
-from clean_eval.external.cli import main  # noqa: E402
-
 if __name__ == "__main__":
+    if sys.argv[1:] == ["guard"]:
+        from clean_eval.external.agent_guard import hook
+
+        sys.exit(hook())
+    from clean_eval.external.cli import main
+
     main()

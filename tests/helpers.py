@@ -57,13 +57,13 @@ class CommandLine:
         self,
         *arguments,
         cwd,
+        interpreter_options=(),
         **options,
     ):
         """Run it with `arguments` in the folder `cwd`, and any other keyword of subprocess.run; the CompletedProcess,
         with text output."""
-        return subprocess.run(
-            [sys.executable, "-I", self.package, *arguments], cwd=cwd, capture_output=True, text=True, **options
-        )
+        command = [sys.executable, "-I", *interpreter_options, self.package, *arguments]
+        return subprocess.run(command, cwd=cwd, capture_output=True, text=True, **options)
 
 
 class Dates:

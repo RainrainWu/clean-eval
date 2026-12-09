@@ -119,7 +119,8 @@ runs:
       env:
         UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/clean-eval-venv
       run: |
-        uv sync --frozen --no-config --no-dev
+        uv sync --frozen --no-config --no-dev --compile-bytecode
+        "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q clean_eval
         echo "python=$UV_PROJECT_ENVIRONMENT/bin/python" >> "$GITHUB_OUTPUT"
     - id: run
       shell: bash

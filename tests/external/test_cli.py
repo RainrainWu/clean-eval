@@ -4,6 +4,7 @@ subprocess (`run_cli`), on throwaway repositories (`repo`, holding `history`).""
 
 import datetime as dt
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -313,6 +314,44 @@ class TestCommands:
         listed = [line.split()[0] for line in usage.split("Commands:\n", 1)[1].splitlines() if line.strip()]
         assert listed == cli_commands
         assert run_cli("-h", cwd=tmp_path).stdout == usage
+
+
+class TestGuardCommand:
+    """`guard` runs without loading the command line."""
+
+    @pytest.mark.parametrize(
+        ("tool_call", "status"),
+        [
+            pytest.param({"tool_name": "Read", "tool_input": {"file_path": "a.py"}}, 0, id="a read in the workspace"),
+            pytest.param({"tool_name": "Bash", "tool_input": {"command": "env"}}, 2, id="a shell"),
+        ],
+    )
+    def test_it_decides_without_the_command_line(
+        self,
+        run_cli,
+        sandbox,
+        tool_call,
+        status,
+    ):
+        environment = dict(
+            os.environ,
+            CE_GUARD_READ_ROOTS=os.pathsep.join(sandbox.read_roots),
+            CE_GUARD_WRITE_ROOTS=os.pathsep.join(sandbox.write_roots),
+        )
+        hook_input = json.dumps(dict(tool_call, cwd=sandbox.ws))
+        result = run_cli(
+            "guard",
+            cwd=sandbox.ws,
+            interpreter_options=("-X", "importtime"),
+            input=hook_input,
+            env=environment,
+        )
+        assert result.returncode == status
+        imported = {
+            line.split("|")[-1].strip() for line in result.stderr.splitlines() if line.startswith("import time:")
+        }
+        assert "clean_eval.external.agent_guard" in imported
+        assert not imported & {"clean_eval.external.cli", "click"}
 
 
 @pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)
