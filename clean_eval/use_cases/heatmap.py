@@ -2,31 +2,36 @@
 levels, summarize the heat map, put it into the README, and run the skill in CI."""
 
 import json
-import re
 from collections import (
     Counter,
     defaultdict,
 )
-from collections.abc import Mapping
+from collections.abc import (
+    Mapping,
+    Sequence,
+)
 from typing import Optional
 
 from clean_eval.domain.errors import (
     HeatmapError,
-    NoPythonSource,
+    NoSourceFiles,
 )
 from clean_eval.domain.policy import Policy
 from clean_eval.domain.rating import (
     Facts,
     FileSignals,
+    FileSyntax,
     Graph,
     Heatmap,
     Judgement,
+    Language,
     LineCoverage,
     ModuleRating,
     RatingCache,
     ReadmeUpdate,
     Snapshot,
     SourceFile,
+    Sources,
     TopFile,
 )
 from clean_eval.domain.review import (
@@ -52,14 +57,15 @@ from clean_eval.use_cases.interfaces import (
     ReportPresenter,
     RunLog,
     Runner,
+    SourceLanguage,
 )
 from clean_eval.use_cases.rules import analysis
 from clean_eval.use_cases.rules.analysis import (
-    builtin_graph,
     dependents,
     file_signals,
     functions_by_module,
     is_test,
+    knowledge_graph,
     split_modules,
     test_files_to_modules,
 )
@@ -82,23 +88,58 @@ from clean_eval.use_cases.store import (
     write_run_output,
 )
 
-# The sources to rate, through the Git and FileSystem interfaces: the Python files of a working tree, or of any revision
-# read straight from git objects. Files are only read as text; nothing from the repository is imported or run.
+# The sources to rate, through the Git and FileSystem interfaces: the source files of a working tree, or of any revision
+# read straight from git objects, in the languages the rating reads, and the manifests those languages resolve imports
+# with. Files are only read as text; nothing from the repository is imported or run.
 
-GENERATED = re.compile(r"(_pb2(_grpc)?\.py$|/generated/|/vendor/|/site-packages/)")
 MAX_FILE_BYTES = 1_500_000
 
 
-def count_loc(
-    text: str,
-) -> int:
-    return sum(1 for line in text.splitlines() if line.strip() and not line.strip().startswith("#"))
-
-
-def is_python_source(
+def language_of(
     path: str,
+    languages: Sequence[SourceLanguage],
+) -> Optional[SourceLanguage]:
+    """The language whose source the file at `path` is, None when it is none of `languages`'."""
+    return next((language for language in languages if language.is_source(path)), None)
+
+
+def is_manifest(
+    path: str,
+    languages: Sequence[SourceLanguage],
 ) -> bool:
-    return path.endswith(".py") and not GENERATED.search("/" + path)
+    return any(language.is_manifest(path) for language in languages)
+
+
+def source_file(
+    path: str,
+    text: str,
+    blob: str,
+    language: SourceLanguage,
+    policy: Policy,
+) -> SourceFile:
+    return SourceFile(
+        path=path,
+        text=text,
+        loc=language.loc(text),
+        is_test=is_test(path, policy),
+        language=language.language(),
+        test_loc=language.test_loc(text),
+        blob=blob,
+    )
+
+
+def read_tracked(
+    fs: FileSystem,
+    path: str,
+) -> Optional[str]:
+    """The text of a tracked file of the working tree; None for a symlink (it could point outside the repository), a
+    file gone from the tree, one that is too large, or one that can't be read."""
+    if fs.is_link(path) or not fs.is_file(path) or fs.size(path) > MAX_FILE_BYTES:
+        return None
+    try:
+        return fs.read_text(path)
+    except HeatmapError:
+        return None
 
 
 def working_tree_snapshot(
@@ -128,57 +169,107 @@ def revision_snapshot(
 def read_working_tree(
     git: Git,
     fs: FileSystem,
+    languages: Sequence[SourceLanguage],
     policy: Policy,
-) -> tuple[Snapshot, list[SourceFile]]:
-    """(Snapshot, the tracked Python files of the working tree as they are on disk now), each with the id git gives its
-    content, so working-tree and revision reads share caches."""
-    snapshot, out = working_tree_snapshot(git), []
+) -> Sources:
+    """The Sources of the working tree: its tracked source files and manifests as they are on disk now, each source
+    with the id git gives its content, so working-tree and revision reads share caches."""
+    snapshot, files, manifests = working_tree_snapshot(git), [], {}
     for rel in git.ls_files():
-        if not is_python_source(rel):
+        language = language_of(rel, languages)
+        if language is None and not is_manifest(rel, languages):
             continue
-        path = fs.join(snapshot.root, rel)
-        # a symlink could point outside the repository; a tracked file may be gone from the working tree
-        if fs.is_link(path) or not fs.is_file(path) or fs.size(path) > MAX_FILE_BYTES:
+        text = read_tracked(fs, fs.join(snapshot.root, rel))
+        if text is None:
             continue
-        try:
-            text = fs.read_text(path)
-        except HeatmapError:
-            continue
-        out.append(
-            SourceFile(
-                path=rel,
-                text=text,
-                loc=count_loc(text),
-                is_test=is_test(rel, policy),
-                blob=git.blob_id(text),
-            )
-        )
-    return snapshot, out
+        if language is None:
+            manifests[rel] = text
+        else:
+            files.append(source_file(rel, text, git.blob_id(text), language, policy))
+    return Sources(
+        snapshot=snapshot,
+        files=files,
+        manifests=manifests,
+    )
 
 
 def read_revision(
     git: Git,
+    languages: Sequence[SourceLanguage],
     rev: str,
     policy: Policy,
     blobs: Optional[dict[str, str]] = None,
-) -> tuple[Snapshot, list[SourceFile]]:
-    """(Snapshot, the Python files of a revision), read from git objects (no checkout). `blobs` ({blob id: text}, e.g. a
-    RatingCache's) is shared across revisions, so each file version is read once."""
+) -> Sources:
+    """The Sources of a revision, read from git objects (no checkout). `blobs` ({blob id: text}, e.g. a RatingCache's)
+    is shared across revisions, so each file version is read once."""
     blobs = {} if blobs is None else blobs
-    entries = [(p, b) for p, b, size in git.ls_tree(rev) if is_python_source(p) and size <= MAX_FILE_BYTES]
-    blobs.update(git.read_blobs([b for _, b in entries if b not in blobs]))
-    files = [
-        SourceFile(
-            path=p,
-            text=blobs[b],
-            loc=count_loc(blobs[b]),
-            is_test=is_test(p, policy),
-            blob=b,
-        )
-        for p, b in entries
-        if b in blobs
+    entries = [
+        (path, blob, language_of(path, languages))
+        for path, blob, size in git.ls_tree(rev)
+        if size <= MAX_FILE_BYTES and (language_of(path, languages) or is_manifest(path, languages))
     ]
-    return revision_snapshot(git, rev), files
+    blobs.update(git.read_blobs([blob for _, blob, _ in entries if blob not in blobs]))
+    files = [source_file(p, blobs[b], b, language, policy) for p, b, language in entries if language and b in blobs]
+    return Sources(
+        snapshot=revision_snapshot(git, rev),
+        files=files,
+        manifests={p: blobs[b] for p, b, language in entries if language is None and b in blobs},
+    )
+
+
+# What each file's language reads in it, cached by language and content, so rating many revisions of a repository
+# analyses each version of a file once: its syntax, for the knowledge graph, and its signals.
+
+
+def analysis_key(
+    source: SourceFile,
+) -> str:
+    return "%s:%s" % (source.language, source.blob or source.text)
+
+
+def readers(
+    languages: Sequence[SourceLanguage],
+) -> dict[Language, SourceLanguage]:
+    return {language.language(): language for language in languages}
+
+
+def build_graph(
+    sources: Sources,
+    languages: Sequence[SourceLanguage],
+    cache: Optional[dict[str, FileSyntax]] = None,
+) -> Graph:
+    """The built-in knowledge graph of the `sources`, from what each one's language reads in it. `cache` ({analysis
+    key: FileSyntax}, e.g. a RatingCache's) is shared across revisions."""
+    cache = {} if cache is None else cache
+    reader, syntax = readers(languages), {}
+    for f in sources.files:
+        key = analysis_key(f)
+        if key not in cache:
+            cache[key] = reader[f.language].syntax(f.text)
+        syntax[f.path] = cache[key]
+    links = {}
+    for language in languages:
+        own = {f.path: syntax[f.path] for f in sources.files if f.language == language.language()}
+        links.update(language.links(own, sources.manifests))
+    reexports = {f.path for f in sources.files if reader[f.language].reexports(f.path)}
+    return knowledge_graph(sources.files, syntax, links, reexports)
+
+
+def signals_of(
+    files: list[SourceFile],
+    languages: Sequence[SourceLanguage],
+    cache: Optional[dict[str, FileSignals]] = None,
+) -> dict[str, FileSignals]:
+    """{path: FileSignals} of the `files`, from what each one's language reads in it. `cache` ({analysis key:
+    FileSignals}, e.g. a RatingCache's) is shared across revisions."""
+    cache = {} if cache is None else cache
+    reader, out = readers(languages), {}
+    for f in files:
+        key = analysis_key(f)
+        if key not in cache:
+            cache[key] = file_signals(f.text, reader[f.language].stats(f.text))
+        out[f.path] = cache[key]
+    return out
 
 
 # Use cases: rate every sub-module of a repository on the four aspects. The working tree is read through the Git and
@@ -194,13 +285,15 @@ def rated_sources(
     return [f for f in files if not f.is_test and not analysis.excluded(f.path, policy)]
 
 
-def no_python_error(
+def no_source_error(
     snapshot: Snapshot,
+    languages: Sequence[SourceLanguage],
     policy: Policy,
-) -> NoPythonSource:
+) -> NoSourceFiles:
     scope = " within include (%s)" % ", ".join(policy.include) if policy.include else ""
-    return NoPythonSource(
-        "no Python source files%s in %s at %s" % (scope, snapshot.repo, snapshot.ref),
+    read = ", ".join(language.language() for language in languages)
+    return NoSourceFiles(
+        "no source files (%s)%s in %s at %s" % (read, scope, snapshot.repo, snapshot.ref),
     )
 
 
@@ -343,17 +436,15 @@ def rate_modules(
     policy: Policy,
     line_rates: dict[str, float],
     total_loc: int,
-    signals_cache: Optional[dict[str, FileSignals]],
+    signals: dict[str, FileSignals],
 ) -> list[ModuleRating]:
-    """Each module's rating, largest first, from what the whole repository holds: each file's signals (shared through
-    `signals_cache`); the knowledge `graph`, with each module's functions and the modules each one is depended on by
+    """Each module's rating, largest first, from what the whole repository holds: each file's `signals`; the knowledge `graph`, with each module's functions and the modules each one is depended on by
     and depends on; each test file's size and modules; the coverage report's `line_rates`; and the lines of rated code
     (`total_loc`)."""
     file_mod = {f.path: m for m, fl in mods.items() for f in fl}
     fan_in, fan_out = dependents(graph, file_mod, outside_folders(files, file_mod))
     funcs_of, test_mods = functions_by_module(graph, file_mod), test_files_to_modules(graph, file_mod)
     test_loc = {f.path: f.loc for f in files if f.is_test}
-    signals = {f.path: file_signals(f, signals_cache) for fl in mods.values() for f in fl}
     ratings = [
         rate_module(
             module_facts(
@@ -368,9 +459,9 @@ def rate_modules(
 
 
 def rate(
-    snapshot: Snapshot,
-    files: list[SourceFile],
+    sources: Sources,
     graph: Graph,
+    languages: Sequence[SourceLanguage],
     policy: Policy,
     today: str,
     coverage: Optional[LineCoverage] = None,
@@ -378,11 +469,13 @@ def rate(
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
 ) -> Heatmap:
-    """The Heatmap of a snapshot's files, given their knowledge graph and the line coverage of its report."""
-    src = rated_sources(files, policy)
+    """The Heatmap of the `sources`, given their knowledge graph, the `languages` they are in and the line coverage of
+    their report. `signals_cache` ({analysis key: FileSignals}, e.g. a RatingCache's) is shared across revisions."""
+    snapshot = sources.snapshot
+    src = rated_sources(sources.files, policy)
     mods, notes = split_modules(src, policy, depth, max_modules)
     if not mods:
-        raise no_python_error(snapshot, policy)
+        raise no_source_error(snapshot, languages, policy)
     notes.insert(
         0,
         "Knowledge graph (%s): %d nodes, %d edges"
@@ -394,7 +487,8 @@ def rate(
         )
     total_loc = sum(f.loc for f in src) or 1
     line_rates = coverage.line_rates if coverage else {}
-    ratings = rate_modules(mods, files, graph, policy, line_rates, total_loc, signals_cache)
+    signals = signals_of([f for files in mods.values() for f in files], languages, signals_cache)
+    ratings = rate_modules(mods, sources.files, graph, policy, line_rates, total_loc, signals)
     notes.append(coverage_note(coverage, src))
     return Heatmap(
         repo=snapshot.repo,
@@ -411,6 +505,7 @@ def rate(
 def rate_working_tree(
     git: Git,
     fs: FileSystem,
+    languages: Sequence[SourceLanguage],
     coverage: CoverageReport,
     clock: Clock,
     policy: Policy,
@@ -418,18 +513,18 @@ def rate_working_tree(
     max_modules: Optional[int] = None,
     coverage_report: Optional[str] = None,
 ) -> Heatmap:
-    """The Heatmap of the working tree as it is on disk, with the line coverage its report holds: `coverage_report`
-    (relative to the tree) when given, else the one the CoverageReport finds."""
-    snapshot, files = read_working_tree(git, fs, policy)
-    if not rated_sources(files, policy):
-        raise no_python_error(snapshot, policy)
+    """The Heatmap of the working tree as it is on disk, in the `languages` it reads, with the line coverage its report
+    holds: `coverage_report` (relative to the tree) when given, else the one the CoverageReport finds."""
+    sources = read_working_tree(git, fs, languages, policy)
+    if not rated_sources(sources.files, policy):
+        raise no_source_error(sources.snapshot, languages, policy)
     return rate(
-        snapshot,
-        files,
-        builtin_graph(files),
+        sources,
+        build_graph(sources, languages),
+        languages,
         policy,
         clock.today(),
-        coverage.line_rates(snapshot.root, coverage_report),
+        coverage.line_rates(sources.snapshot.root, coverage_report),
         depth=depth,
         max_modules=max_modules,
     )
@@ -437,6 +532,7 @@ def rate_working_tree(
 
 def rate_revision(
     git: Git,
+    languages: Sequence[SourceLanguage],
     clock: Clock,
     rev: str,
     policy: Policy,
@@ -444,15 +540,15 @@ def rate_revision(
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
 ) -> Heatmap:
-    """The Heatmap of a revision, read from git objects. `cache` (a RatingCache) shares file contents and analysis
-    across revisions, so rating many of them reads and parses each file version once."""
-    snapshot, files = read_revision(git, rev, policy, cache.blobs)
-    if not rated_sources(files, policy):
-        raise no_python_error(snapshot, policy)
+    """The Heatmap of a revision, read from git objects, in the `languages` it reads. `cache` (a RatingCache) shares
+    file contents and analysis across revisions, so rating many of them reads and analyses each file version once."""
+    sources = read_revision(git, languages, rev, policy, cache.blobs)
+    if not rated_sources(sources.files, policy):
+        raise no_source_error(sources.snapshot, languages, policy)
     return rate(
-        snapshot,
-        files,
-        builtin_graph(files, cache.syntax),
+        sources,
+        build_graph(sources, languages, cache.syntax),
+        languages,
         policy,
         clock.today(),
         signals_cache=cache.signals,
@@ -682,6 +778,7 @@ def publish_review_guide(
 def run_heatmap_action(
     git: Git,
     fs: FileSystem,
+    languages: Sequence[SourceLanguage],
     coverage: CoverageReport,
     clock: Clock,
     env: Environment,
@@ -694,7 +791,7 @@ def run_heatmap_action(
     settings: Settings,
     default_packs: Mapping[str, str],
 ) -> None:
-    """The risk heat map's CI run on `folders.workspace`: rate every module; when the settings say `use_claude`, let
+    """The risk heat map's CI run on `folders.workspace`: rate every module in the `languages`; when the settings say `use_claude`, let
     the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap),
     and the review guide when the settings name one, with clean-eval's rule packs `default_packs`."""
     log.step("Rate every module")
@@ -703,7 +800,9 @@ def run_heatmap_action(
     if included:
         policy = policy.model_copy(update={"include": included})
         source += "; include from the action's input"
-    heatmap = rate_working_tree(git, fs, coverage, clock, policy, coverage_report=settings.heatmap.coverage_report)
+    heatmap = rate_working_tree(
+        git, fs, languages, coverage, clock, policy, coverage_report=settings.heatmap.coverage_report
+    )
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))
     judgement = level_with_the_agent(agent, fs, env, log, folders, settings)

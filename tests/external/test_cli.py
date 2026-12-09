@@ -384,6 +384,30 @@ class TestRate:
         assert rated.returncode == 0, rated.stderr
         assert json.loads((tmp_path / "data.json").read_text())["ref"] == shas[0]
 
+    @pytest.mark.parametrize(
+        ("revision", "rated"),
+        [(None, lf("billing_ratings")), (0, lf("billing_first_ratings"))],
+        ids=["the working tree", "the first commit"],
+    )
+    def test_the_ratings_are_as_they_were_before_languages(
+        self,
+        repo,
+        shas,
+        run_cli,
+        tmp_path,
+        revision,
+        rated,
+    ):
+        arguments = () if revision is None else ("--rev", shas[revision])
+        assert run_cli("rate", *arguments, "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        status = tmp_path / "status.json"
+        run_cli("readme", str(tmp_path / "data.json"), "--status-json", str(status), cwd=repo.path)
+        modules = json.loads((tmp_path / "data.json").read_text())["modules"]
+        assert (
+            {m["name"]: (m["loc"], m["scores"]) for m in modules},
+            json.loads(status.read_text())["fingerprint"],
+        ) == rated
+
 
 @pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)
 class TestAssess:

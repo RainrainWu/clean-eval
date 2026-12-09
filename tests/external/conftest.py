@@ -47,6 +47,7 @@ from clean_eval.external import cli
 from clean_eval.external.claude_code import ClaudeCodeGateway
 from clean_eval.external.filesystem import FileSystemGateway
 from clean_eval.external.git import GitGateway
+from clean_eval.external.python_language import PythonGateway
 from clean_eval.use_cases.interfaces import (
     CodeHost,
     Environment,
@@ -68,6 +69,7 @@ from tests.helpers import (
 from tests.use_cases.fakes import (
     MemoryFileSystem,
     MemoryGit,
+    MemoryLanguage,
 )
 
 PACKAGE = os.path.join(
@@ -177,6 +179,66 @@ def shas(
     if not history:
         return []
     return request.getfixturevalue("repo").git("rev-list", "--reverse", "HEAD").split()
+
+
+@pytest.fixture
+def python_language(
+    request,
+):
+    """A SourceLanguage reading Python: PythonGateway; or, with `request.param` "MemoryLanguage", the use cases'
+    in-memory fake. The contract tests parametrize it with both ("MemoryLanguage", "PythonGateway")."""
+    if getattr(request, "param", "PythonGateway") == "MemoryLanguage":
+        return MemoryLanguage()
+    return PythonGateway()
+
+
+@pytest.fixture
+def flat_package():
+    """A repository's files, {path: text}, whose imports name repository modules by their full dotted name or relative
+    to the importer: a package that re-exports its core, which imports a sibling and the standard library, and a test
+    of it."""
+    return {
+        "app/__init__.py": "from .core import run\n",
+        "app/core.py": "import json\nfrom app import util\n\ndef run():\n    return util.helper()\n",
+        "app/util.py": "def helper():\n    return 1\n",
+        "tests/test_core.py": "import app.core\n\ndef test_run():\n    assert app.core.run()\n",
+    }
+
+
+@pytest.fixture
+def nested_definitions():
+    """The text of a Python file that defines a function, a class with a method, and a function inside a function."""
+    return "def top():\n    def inner():\n        pass\n\nclass Svc:\n    def go(self, x):\n        return len(x)\n"
+
+
+# What the command line rated in `billing_history` before it read source through a language (as main rated it then):
+# each module's (lines, scores), and the README's fingerprint.
+
+
+@pytest.fixture
+def billing_ratings():
+    """The working tree of `billing_history` as rated before languages."""
+    return (
+        {
+            "src/billing/core.py": (123, {"biz": 45, "effects": 3, "entropy": 12, "unverified": 100, "overall": 75}),
+            "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
+            "src/users": (2, {"biz": 1, "effects": 0, "entropy": 12, "unverified": 100, "overall": 54}),
+        },
+        "c205b5c22c06",
+    )
+
+
+@pytest.fixture
+def billing_first_ratings():
+    """The first commit of `billing_history` as rated before languages."""
+    return (
+        {
+            "src/billing/core.py": (123, {"biz": 55, "effects": 8, "entropy": 12, "unverified": 100, "overall": 78}),
+            "src/users": (90, {"biz": 27, "effects": 0, "entropy": 13, "unverified": 100, "overall": 70}),
+            "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
+        },
+        "234dc77eb794",
+    )
 
 
 # The histories the git gateway's tests give `history` (test_git.py).

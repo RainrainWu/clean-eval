@@ -41,6 +41,12 @@ class Scale(StrEnum):
     OTHER = "other"
 
 
+class Language(StrEnum):
+    """A programming language whose source the heat map reads."""
+
+    PYTHON = "python"
+
+
 class ReadmeAction(StrEnum):
     """What updating the README did to its heat-map section: added it, or updated it."""
 
@@ -75,35 +81,47 @@ class SourceFile(BaseModel):
     text: str
     loc: Count
     is_test: bool
+    language: Language
+    test_loc: Count = 0  # lines of test code inside it
     blob: str = ""  # content id (git blob sha) when known, so per-file analysis can be reused across revisions
 
 
-class PyStats(BaseModel):
-    """What the syntax tree of one Python file shows."""
+class Sources(BaseModel):
+    """What a rating reads of a snapshot: its source files, and the manifests their languages resolve imports with."""
+
+    snapshot: Snapshot
+    files: list[SourceFile]
+    manifests: dict[str, str] = {}  # repo-relative path -> text
+
+
+class SourceStats(BaseModel):
+    """What the syntax of one source file shows."""
 
     funcs: list[tuple[Count, Count]] = []  # (lines, complexity) per function
-    typed: Count = 0  # functions with every argument and the return annotated
-    broad: Count = 0  # broad exception handlers
-    swallow: Count = 0  # handlers that only pass or continue
+    typed: Count = 0  # functions with every parameter and the result typed
+    broad: Count = 0  # handlers that catch any error
+    swallow: Count = 0  # handlers that drop the error and carry on
 
 
 class FileSignals(BaseModel):
     """What one file says about risk, computed once per file content."""
 
-    stats: Optional[PyStats]  # None when the file cannot be parsed
+    stats: Optional[SourceStats]  # None when the file cannot be parsed
     todo: Count
     effects: dict[str, tuple[Count, Count]]  # write-call kind -> (count, first line)
 
 
 class FileSyntax(BaseModel):
-    """What the syntax tree of one Python file says about its links: its functions, imports and the names it uses."""
+    """What the syntax of one source file says about its links: its functions, imports and the names it uses."""
 
     model_config = ConfigDict(
         frozen=True,
     )
 
     defs: tuple[str, ...] = ()  # functions and methods: "f", "Class.method"
-    imports: tuple[tuple[str, int, tuple[str, ...]], ...] = ()  # (module, level, names)
+    # (what it imports, how many levels up from the file's own package a relative import starts (0: not relative), the
+    # names it takes from it), as the file's language writes them
+    imports: tuple[tuple[str, int, tuple[str, ...]], ...] = ()
     refs: frozenset[str] = frozenset()  # identifiers, attribute names and imported names used
 
 
@@ -121,7 +139,7 @@ class LineCoverage(BaseModel):
 
 
 class Graph(BaseModel):
-    nodes: dict[str, tuple[str, str, bool]]  # qualified name -> (kind, repo-relative file, is_test), Python only
+    nodes: dict[str, tuple[str, str, bool]]  # qualified name -> (kind, repo-relative file, is_test)
     links: dict[str, set[str]]  # file -> files it imports or calls into (resolved edges only)
     tested: dict[str, set[str]]  # function qualified name -> test files linked to it
     stats: dict[str, Any]
@@ -259,7 +277,7 @@ class ReadmeUpdate(BaseModel):
 
 class RatingCache(BaseModel):
     """What rating many revisions of one repository shares, so each version of a file is read and analysed once: blob
-    texts by id, and the syntax and signals of each file content."""
+    texts by id, and the syntax and signals of each file content in its language."""
 
     blobs: dict[str, str] = {}
     syntax: dict[str, FileSyntax] = {}
