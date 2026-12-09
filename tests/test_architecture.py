@@ -282,24 +282,35 @@ class TestUseCasesHoldInterfacesAndFunctions:
                 classes = [node.name for node in codebase.nodes(path, ast.ClassDef)]
                 assert classes == [], path.relative_to(codebase.package)
 
-    def test_each_interface_has_one_implementation_with_nothing_more(
+    def test_each_implementation_holds_one_class_of_its_interface_with_nothing_more(
         self,
         codebase,
         architecture,
     ):
         for name, interface in codebase.classes(codebase.package / architecture.interfaces_module).items():
-            rel = architecture.implementations[name]
-            classes = [cls for cls in codebase.classes(codebase.package / rel).values() if issubclass(cls, interface)]
-            assert len(classes) == 1, rel
-            assert not inspect.isabstract(classes[0]), rel  # every abstract method implemented
-            # and nothing the interface doesn't declare: what the business logic can use is what it defined
-            assert codebase.public_methods(classes[0]) <= set(interface.__abstractmethods__), rel
+            for rel in architecture.implementations[name]:
+                module = codebase.classes(codebase.package / rel).values()
+                classes = [cls for cls in module if issubclass(cls, interface)]
+                assert len(classes) == 1, rel
+                assert not inspect.isabstract(classes[0]), rel  # every abstract method implemented
+                # and nothing the interface doesn't declare: what the business logic can use is what it defined
+                assert codebase.public_methods(classes[0]) <= set(interface.__abstractmethods__), rel
+
+    def test_every_gateway_is_registered(
+        self,
+        codebase,
+        architecture,
+    ):
+        for path in codebase.layer_files("external"):
+            rel = path.relative_to(codebase.package).as_posix()
+            classes = [node.name for node in codebase.parse(path).body if isinstance(node, ast.ClassDef)]
+            assert rel in architecture.gateways or not [name for name in classes if name.endswith("Gateway")], rel
 
     def test_every_gateway_implements_an_interface(
         self,
         architecture,
     ):
-        assert set(architecture.gateways) <= set(architecture.implementations.values())
+        assert set(architecture.gateways) <= {rel for rels in architecture.implementations.values() for rel in rels}
 
 
 class TestDomainHoldsDataModels:

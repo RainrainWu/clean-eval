@@ -301,7 +301,7 @@ class Policy(BaseModel):
     )
     # Path conventions (regular expressions over repo-relative paths).
     test_dirs: tuple[str, ...] = ("tests", "test", "spec", "specs", "e2e")
-    test_file: str = r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$)"
+    test_file: str = r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$|.*_test\.go$)"
     tooling: str = r"(^|/)(scripts?|docs?|examples?|tools?|benchmarks?|notebooks?|fixtures?)(/|$)"
     keywords: str = (
         r"orchestr|pipeline|ingest|retriev|chat|agent|auth|billing|payment|gateway|handler|core|engine|router"

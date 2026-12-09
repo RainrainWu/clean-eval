@@ -441,6 +441,13 @@ class SourceLanguage(ABC):
         not."""
 
     @abstractmethod
+    def generated(
+        self,
+        text: str,
+    ) -> bool:
+        """Whether a source file's text says a tool generated it (left out, as a generated path is)."""
+
+    @abstractmethod
     def is_manifest(
         self,
         path: str,
@@ -470,6 +477,15 @@ class SourceLanguage(ABC):
         """The SourceStats of a source file: each function's lines and complexity (one, plus one per branch, loop,
         handler and extra boolean operand), how many are fully typed, and its error handlers that catch any error or
         drop the error. None when the text doesn't parse."""
+
+    @abstractmethod
+    def effects(
+        self,
+        text: str,
+    ) -> dict[str, tuple[int, int]]:
+        """The calls in a source file that write outside the process, by kind (`db_write`, `aws_write`, `es_write`,
+        `http_write`, `fs_destructive`, `fs_write`, `subprocess`): {kind: (how many, the line of the first)}, a kind
+        left out when there are none. A call counts only where the file uses the library it belongs to."""
 
     @abstractmethod
     def syntax(

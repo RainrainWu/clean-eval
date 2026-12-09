@@ -1,6 +1,8 @@
 """Reading code (use_cases/rules/analysis.py): classifying paths, splitting modules, graph queries, per-file
 signals, and the built-in knowledge graph."""
 
+import re
+
 import pytest
 from pytest_lazy_fixtures import lf
 
@@ -13,6 +15,7 @@ from clean_eval.use_cases.rules.analysis import (
     split_modules,
     write_calls,
 )
+from tests.use_cases.fakes import MemoryLanguage
 
 
 class TestClassifyPaths:
@@ -254,18 +257,25 @@ class TestGraphQueries:
 
 
 class TestWriteCalls:
-    """The write calls in a file, by kind, with their count and first line; a kind counts only in its context."""
+    """The write calls a language's patterns find in a file, by kind, with their count and first line; a kind counts
+    only in its context, and the patterns of one kind add up."""
 
     def test_writes_are_counted_with_their_first_line(
         self,
         aws_writes,
     ):
-        assert write_calls(aws_writes)["aws_write"] == (2, 3)
+        assert write_calls(aws_writes, MemoryLanguage.WRITES)["aws_write"] == (2, 3)
 
     def test_a_call_outside_its_context_is_not_a_write(
         self,
     ):
-        assert "aws_write" not in write_calls("x.put_object(1)\n")  # no boto import: not an AWS write
+        assert "aws_write" not in write_calls("x.put_object(1)\n", MemoryLanguage.WRITES)  # no boto import
+
+    def test_the_patterns_of_one_kind_add_up(
+        self,
+    ):
+        patterns = [("db_write", re.compile(r"\.commit\(\)"), None), ("db_write", re.compile(r"INSERT"), None)]
+        assert write_calls("x.commit()\nINSERT\nINSERT\n", patterns) == {"db_write": (3, 1)}
 
 
 class TestFileSignals:
@@ -278,7 +288,7 @@ class TestFileSignals:
         stats = SourceStats(
             typed=1,
         )
-        signals = file_signals(aws_writes + "# TODO\n", stats)
+        signals = file_signals(aws_writes + "# TODO\n", stats, {"aws_write": (2, 3)})
         assert (signals.stats, signals.todo, list(signals.effects)) == (stats, 1, ["aws_write"])
 
 

@@ -12,13 +12,14 @@ know none of it.
   - `github_actions.py`: the runner's step outputs and job summary;
   - `claude_code.py`: the CI agent: the claude CLI, run sandboxed, its npm install, its prompt and the skills it
     follows, and the job's OIDC token for keyless sign-in;
-  - `cobertura.py`: the coverage report (coverage.xml);
+  - `cobertura.py`: the coverage report, Cobertura XML or, through `coverprofile.py`, a Go coverprofile;
   - `python_language.py`: Python source, read with `ast`, and how its imports resolve;
+  - `go_language.py`: Go source, read with tree-sitter, how its imports resolve through go.mod, and generated files;
   - `filesystem.py`;
   - `environment.py`: environment variables, what a secret looks like in them and in text (secret-looking names,
     well-known credential formats), and the clock.
 - **One interface each.** A gateway implements exactly one interface from `clean_eval/use_cases/interfaces.py` and
-  exposes nothing beyond it.
+  exposes nothing beyond it. An interface can have several gateways: `SourceLanguage` has one per language.
 - **Failures** map to the domain's errors: `HeatmapError`, or `RemoteError` with `kind` `not_found` or `error`.
 - **What a gateway reads** is validated into domain models.
 

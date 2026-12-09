@@ -172,8 +172,8 @@ def read_working_tree(
     languages: Sequence[SourceLanguage],
     policy: Policy,
 ) -> Sources:
-    """The Sources of the working tree: its tracked source files and manifests as they are on disk now, each source
-    with the id git gives its content, so working-tree and revision reads share caches."""
+    """The Sources of the working tree: its tracked source files (none generated) and manifests as they are on disk
+    now, each source with the id git gives its content, so working-tree and revision reads share caches."""
     snapshot, files, manifests = working_tree_snapshot(git), [], {}
     for rel in git.ls_files():
         language = language_of(rel, languages)
@@ -184,7 +184,7 @@ def read_working_tree(
             continue
         if language is None:
             manifests[rel] = text
-        else:
+        elif not language.generated(text):
             files.append(source_file(rel, text, git.blob_id(text), language, policy))
     return Sources(
         snapshot=snapshot,
@@ -209,7 +209,11 @@ def read_revision(
         if size <= MAX_FILE_BYTES and (language_of(path, languages) or is_manifest(path, languages))
     ]
     blobs.update(git.read_blobs([blob for _, blob, _ in entries if blob not in blobs]))
-    files = [source_file(p, blobs[b], b, language, policy) for p, b, language in entries if language and b in blobs]
+    files = [
+        source_file(p, blobs[b], b, language, policy)
+        for p, b, language in entries
+        if language and b in blobs and not language.generated(blobs[b])
+    ]
     return Sources(
         snapshot=revision_snapshot(git, rev),
         files=files,
@@ -267,7 +271,8 @@ def signals_of(
     for f in files:
         key = analysis_key(f)
         if key not in cache:
-            cache[key] = file_signals(f.text, reader[f.language].stats(f.text))
+            language = reader[f.language]
+            cache[key] = file_signals(f.text, language.stats(f.text), language.effects(f.text))
         out[f.path] = cache[key]
     return out
 

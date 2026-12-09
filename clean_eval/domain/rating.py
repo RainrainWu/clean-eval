@@ -45,6 +45,7 @@ class Language(StrEnum):
     """A programming language whose source the heat map reads."""
 
     PYTHON = "python"
+    GO = "go"
 
 
 class ReadmeAction(StrEnum):

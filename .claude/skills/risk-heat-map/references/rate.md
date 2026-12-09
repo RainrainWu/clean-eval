@@ -7,9 +7,10 @@ out (the 0.5 is `overall_peak_share`).
 
 ## Inputs
 
-- **Signals:** a knowledge graph plus lines, `ast` metrics and write-call regexes from the source. Python only. The
+- **Signals:** a knowledge graph plus lines, syntax-tree metrics and write-call regexes from the source: Python and Go. The
   graph is built from the source alone, for any revision: imports between files, functions, and a test linked to a
-  function when the test file imports the function's file (one package `__init__` hop) and names it.
+  function when the test file imports the function's file (one package `__init__` hop) and names it. Generated Go
+  (a `// Code generated ... DO NOT EDIT.` header, `*.pb.go`, `vendor/`) is left out.
 - **Modules:** top-level folders, tests excluded; `--depth` (default 3) splits each module of 200+ lines into its
   sub-folders level by level, or into one module per file in a flat folder of 2-25 files; at most 60 modules.
 - **Levels:** each aspect is rated 0-3, 0 most severe. Level 0 takes the Critical band (75-100), 1 High (50-74), 2

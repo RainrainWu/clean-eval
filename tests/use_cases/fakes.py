@@ -25,6 +25,7 @@ from clean_eval.use_cases.interfaces import (
     Git,
     SourceLanguage,
 )
+from clean_eval.use_cases.rules.analysis import write_calls
 
 
 class MemoryFileSystem(FileSystem):
@@ -577,6 +578,11 @@ class MemoryLanguage(SourceLanguage):
     relative to the importer's package). It needs no manifest."""
 
     BRANCHES = (ast.If, ast.For, ast.While, ast.AsyncFor, ast.ExceptHandler, ast.IfExp)
+    # Two kinds of write call: SQL that writes and a commit, and an AWS client's object writes where boto3 is used.
+    WRITES = (
+        ("db_write", re.compile(r"\bINSERT\s+INTO\b|\.commit\(\)", re.I), None),
+        ("aws_write", re.compile(r"\.(put_object|delete_object)\("), re.compile(r"boto3")),
+    )
     FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
     def language(
@@ -590,11 +596,23 @@ class MemoryLanguage(SourceLanguage):
     ):
         return path.endswith(".py") and not path.endswith("_pb2.py")
 
+    def generated(
+        self,
+        text,
+    ):
+        return False
+
     def is_manifest(
         self,
         path,
     ):
         return False
+
+    def effects(
+        self,
+        text,
+    ):
+        return write_calls(text, self.WRITES)
 
     def loc(
         self,

@@ -19,10 +19,48 @@ from clean_eval.domain.rating import (
     SourceStats,
 )
 from clean_eval.use_cases.interfaces import SourceLanguage
+from clean_eval.use_cases.rules.analysis import (
+    WritePattern,
+    write_calls,
+)
 
 GENERATED = re.compile(r"(_pb2(_grpc)?\.py$|/generated/|/vendor/|/site-packages/)")
 STDLIB = frozenset(sys.stdlib_module_names)
 PACKAGE_ENTRY = "__init__"
+# The calls that write outside the process, by kind, with the library a file must use for each to count.
+PYTHON_WRITES: tuple[WritePattern, ...] = (
+    (
+        "db_write",
+        re.compile(
+            r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|COLUMN|INDEX)|ALTER\s+TABLE|TRUNCATE)\b"
+            r"|\bsession\.(add|delete|merge)\(|\.commit\(\)|bulk_insert",
+            re.I,
+        ),
+        None,
+    ),
+    (
+        "aws_write",
+        re.compile(
+            r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|send_message"
+            r"|send_message_batch|publish|start_execution|invoke|put_parameter|delete_parameter|put_record"
+            r"|terminate_\w+|create_\w+|delete_\w+|update_\w+)\("
+        ),
+        re.compile(r"boto3|botocore"),
+    ),
+    (
+        "es_write",
+        re.compile(r"\.(bulk|index|delete_by_query|update_by_query|delete)\("),
+        re.compile(r"elasticsearch|opensearch", re.I),
+    ),
+    (
+        "http_write",
+        re.compile(r"\b(requests|httpx|client|session)\.(post|put|patch|delete)\("),
+        re.compile(r"requests|httpx|aiohttp"),
+    ),
+    ("fs_destructive", re.compile(r"\b(os\.remove|os\.unlink|shutil\.rmtree|rmtree)\(|\.unlink\("), None),
+    ("fs_write", re.compile(r"open\([^)]*['\"][wa]b?['\"]|\.write_text\(|\.write_bytes\("), None),
+    ("subprocess", re.compile(r"\b(subprocess\.(run|Popen|call|check_output)|os\.system)\("), None),
+)
 
 # Where an import name can come from: (dotted name -> path, dotted suffix -> paths).
 type ModuleIndex = tuple[dict[str, str], dict[str, list[str]]]
@@ -244,6 +282,12 @@ class PythonGateway(SourceLanguage):
     ) -> bool:
         return path.endswith(".py") and not GENERATED.search("/" + path)
 
+    def generated(
+        self,
+        text: str,
+    ) -> bool:
+        return False
+
     def is_manifest(
         self,
         path: str,
@@ -278,6 +322,12 @@ class PythonGateway(SourceLanguage):
             elif isinstance(node, ast.ExceptHandler):
                 count_handler(stats, node)
         return stats
+
+    def effects(
+        self,
+        text: str,
+    ) -> dict[str, tuple[int, int]]:
+        return write_calls(text, PYTHON_WRITES)
 
     def syntax(
         self,

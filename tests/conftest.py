@@ -877,7 +877,7 @@ def reaching_out():
 def gateway_rules():
     """How the package reaches outside the process (a SimpleNamespace): the `gateways` that alone may, each module with
     what it may import that reaches outside and its gateway classes; the `interfaces_module` and the `implementations`
-    of its interfaces; and the `drivers`, whose the console is."""
+    of its interfaces (one or more modules each); and the `drivers`, whose the console is."""
     return SimpleNamespace(
         gateways={
             "external/git.py": ({"subprocess"}, {"GitGateway"}),  # the git CLI
@@ -885,6 +885,7 @@ def gateway_rules():
             "external/github_actions.py": (set(), {"GitHubActionsGateway"}),  # the runner's outputs and summary
             "external/cobertura.py": (set(), {"CoberturaGateway"}),  # the coverage report
             "external/python_language.py": (set(), {"PythonGateway"}),  # Python source
+            "external/go_language.py": (set(), {"GoGateway"}),  # Go source
             "external/filesystem.py": ({"os", "shutil", "filecmp", "pathlib"}, {"FileSystemGateway"}),  # files, folders
             # variables, today's date
             "external/environment.py": ({"os", "datetime"}, {"EnvironmentGateway", "ClockGateway"}),
@@ -894,19 +895,19 @@ def gateway_rules():
             ),  # the CI agent
         },
         interfaces_module="use_cases/interfaces.py",
-        implementations={  # each interface's one implementation: a gateway or a presenter
-            "Git": "external/git.py",
-            "CodeHost": "external/github.py",
-            "FileSystem": "external/filesystem.py",
-            "Environment": "external/environment.py",
-            "Clock": "external/environment.py",
-            "Agent": "external/claude_code.py",
-            "Runner": "external/github_actions.py",
-            "CoverageReport": "external/cobertura.py",
-            "SourceLanguage": "external/python_language.py",
-            "DiagramPresenter": "adaptor/presenters.py",
-            "ReportPresenter": "adaptor/presenters.py",
-            "RunLog": "external/cli.py",  # a CI run's log is the console, the driver's
+        implementations={  # each interface's implementations: gateways or presenters
+            "Git": ("external/git.py",),
+            "CodeHost": ("external/github.py",),
+            "FileSystem": ("external/filesystem.py",),
+            "Environment": ("external/environment.py",),
+            "Clock": ("external/environment.py",),
+            "Agent": ("external/claude_code.py",),
+            "Runner": ("external/github_actions.py",),
+            "CoverageReport": ("external/cobertura.py",),
+            "SourceLanguage": ("external/python_language.py", "external/go_language.py"),  # one per language
+            "DiagramPresenter": ("adaptor/presenters.py",),
+            "ReportPresenter": ("adaptor/presenters.py",),
+            "RunLog": ("external/cli.py",),  # a CI run's log is the console, the driver's
         },
         drivers={"__main__.py", "external/cli.py", "external/agent_guard.py"},  # the console is theirs
     )
@@ -1157,6 +1158,32 @@ def discounts_workspace():
 
 
 @pytest.fixture
+def go_discounts_workspace():
+    """PR #7's workspace in Go: module example.com/shop with package billing on main, then on branch feature a discount
+    in billing and a new package that imports it."""
+    billing = "package billing\n\nfunc Price(n int) int {\n\treturn n\n}\n"
+    return [
+        {
+            "message": "init",
+            "files": {
+                "go.mod": "module example.com/shop\n",
+                "billing/billing.go": billing,
+                "README.md": PUBLISHED_README,
+            },
+            "days_ago": 5,
+        },
+        {
+            "branch": "feature",
+            "message": "feat: discounts",
+            "files": {
+                "billing/billing.go": billing.replace("return n", "return n * 9 / 10"),
+                "promo/promo.go": 'package promo\n\nimport "example.com/shop/billing"\n\nvar P = billing.Price(1)\n',
+            },
+        },
+    ]
+
+
+@pytest.fixture
 def max_effort_at_base_workspace():
     """A pull request's workspace whose base's risk model reviews every band at the max effort."""
     effort = '{"review_effort": {"Low": "max", "Moderate": "max", "High": "max", "Critical": "max"}}'
@@ -1304,6 +1331,22 @@ def review_plan():
                 "findings": [
                     {"rule": "CA-01", "severity": "minor", "file": "src/billing/a.py", "line": 1, "summary": "inward"},
                     {"rule": "XX-99", "severity": "major", "file": None, "line": None, "summary": "unknown rule"},
+                ]
+            },
+        }
+    }
+
+
+@pytest.fixture
+def go_review_plan():
+    """What the fake `claude` writes for pr-review of `go_discounts_workspace`: a report, and a finding on the line of
+    billing.go the change touches."""
+    return {
+        "agent_files": {
+            "report.md": "## Review\n<!-- clean-eval:pr-review tier=Low -->",
+            "result.json": {
+                "findings": [
+                    {"rule": "CA-01", "severity": "blocker", "file": "billing/billing.go", "line": 4, "summary": "x"},
                 ]
             },
         }

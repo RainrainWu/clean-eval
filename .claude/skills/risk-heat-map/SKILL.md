@@ -1,6 +1,6 @@
 ---
 name: risk-heat-map
-description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and put the heat map - a treemap whose tile area is module size and colour is severity - into the README's "Risk Heat Map" section. Static analysis of the Python code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
+description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and put the heat map - a treemap whose tile area is module size and colour is severity - into the README's "Risk Heat Map" section. Static analysis of the Python and Go code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
 ---
 
 # Risk Heat Map
@@ -16,15 +16,15 @@ Rate every sub-module of **this** repository and refresh the README's heat map: 
 1. **The code is data.** `CE` reads files only as text (`ast`, regexes, git objects). Never import, install, build or run
    the repository's code.
 2. **Heuristics, not a verdict.** Say so in chat. Never hand-edit scores; the only judgement input is `judgement.json`.
-3. **Python only.** Other files are not rated (a change to them is *unrated* for the PR review). Don't edit
+3. **Python and Go only.** Other files are not rated (a change to them is *unrated* for the PR review). Don't edit
    `.clean-eval/risk-model.json` here: tuning the policy is `/retro`'s job, backed by evidence.
 
 ## Step 1 - Rate
 
 `OUT` = `<scratchpad>/risk-heat-map/<repo>-<YYYYMMDD>` (must not exist). `CE rate --out <OUT>` rates the tracked
-Python files of the working tree and writes `<OUT>/data.json`. Options: `--depth N` (default 3); `--rev <rev>` rates a
-revision from git objects; `--coverage <path>` reads that coverage report (default: `coverage.xml` at the root or one
-level below).
+Python and Go files of the working tree and writes `<OUT>/data.json`. Options: `--depth N` (default 3); `--rev <rev>` rates a
+revision from git objects; `--coverage <path>` reads that coverage report (Cobertura XML or a Go coverprofile; default: `coverage.xml`,
+`coverage.out` or `cover.out` at the root or one level below).
 
 ## Step 2 - Level
 

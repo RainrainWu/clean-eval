@@ -5,7 +5,10 @@ import fnmatch
 import functools
 import re
 from collections import defaultdict
-from collections.abc import Container
+from collections.abc import (
+    Container,
+    Iterable,
+)
 from typing import Optional
 
 from clean_eval.domain.policy import Policy
@@ -255,68 +258,43 @@ def test_files_to_modules(
     return out
 
 
-# What one file says about risk beyond its syntax: write-call patterns and TODO markers, read from its text.
+# What one file says about risk beyond its syntax: its TODO markers, and its write calls, found by the patterns of its
+# language's libraries.
 
 TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
-# kind -> (call pattern, pattern the file must also match). The points per kind are business policy
-# (Policy.effect_points).
-WRITE_CALLS = frozendict(
-    {
-        "db_write": (
-            re.compile(
-                r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|COLUMN|INDEX)|ALTER\s+TABLE|TRUNCATE)\b"
-                r"|\bsession\.(add|delete|merge)\(|\.commit\(\)|bulk_insert",
-                re.I,
-            ),
-            None,
-        ),
-        "aws_write": (
-            re.compile(
-                r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|send_message"
-                r"|send_message_batch|publish|start_execution|invoke|put_parameter|delete_parameter|put_record"
-                r"|terminate_\w+|create_\w+|delete_\w+|update_\w+)\("
-            ),
-            re.compile(r"boto3|botocore"),
-        ),
-        "es_write": (
-            re.compile(r"\.(bulk|index|delete_by_query|update_by_query|delete)\("),
-            re.compile(r"elasticsearch|opensearch", re.I),
-        ),
-        "http_write": (
-            re.compile(r"\b(requests|httpx|client|session)\.(post|put|patch|delete)\("),
-            re.compile(r"requests|httpx|aiohttp"),
-        ),
-        "fs_destructive": (re.compile(r"\b(os\.remove|os\.unlink|shutil\.rmtree|rmtree)\(|\.unlink\("), None),
-        "fs_write": (re.compile(r"open\([^)]*['\"][wa]b?['\"]|\.write_text\(|\.write_bytes\("), None),
-        "subprocess": (re.compile(r"\b(subprocess\.(run|Popen|call|check_output)|os\.system)\("), None),
-    }
-)
+# A write-call pattern: (kind, the call, a pattern the file must also match for the call to count, or None). The points
+# per kind are business policy (Policy.effect_points).
+type WritePattern = tuple[str, re.Pattern[str], Optional[re.Pattern[str]]]
 
 
 def write_calls(
     text: str,
+    patterns: Iterable[WritePattern],
 ) -> dict[str, tuple[int, int]]:
-    """{kind: (count, first line)} of write-call patterns in one file."""
+    """{kind: (count, first line)} of the write calls the `patterns` find in one file."""
     out = {}
-    for kind, (call, gate) in WRITE_CALLS.items():
+    for kind, call, gate in patterns:
         if gate and not gate.search(text):
             continue
         matches = list(call.finditer(text))
         if matches:
-            out[kind] = (len(matches), text.count("\n", 0, matches[0].start()) + 1)
+            count, line = out.get(kind, (0, None))
+            first = text.count("\n", 0, matches[0].start()) + 1
+            out[kind] = (count + len(matches), first if line is None else min(line, first))
     return out
 
 
 def file_signals(
     text: str,
     stats: Optional[SourceStats],
+    effects: dict[str, tuple[int, int]],
 ) -> FileSignals:
-    """The FileSignals of a source file's `text`, given the SourceStats its language reads in it: function sizes,
-    complexity, typing and error handling, plus its TODOs and write calls."""
+    """The FileSignals of a source file's `text`, given what its language reads in it: the SourceStats (function sizes,
+    complexity, typing and error handling) and the write calls (`effects`); plus its TODOs."""
     return FileSignals(
         stats=stats,
         todo=len(TODO.findall(text)),
-        effects=write_calls(text),
+        effects=effects,
     )
 
 

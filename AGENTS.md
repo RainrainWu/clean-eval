@@ -14,7 +14,7 @@ This file is the big picture. Each layer's own rules are in its `AGENTS.md`: `cl
 ## Commands
 
 ```bash
-uv sync                                                  # Python 3.15 and the locked dependencies (pydantic, click) in .venv
+uv sync                                                  # Python 3.15 and the locked dependencies (pydantic, click, tree-sitter) in .venv
 uv run pytest                                            # the whole suite, ~30 s; no network (fake gh and claude)
 uv run pytest -m "not e2e"                               # without the subprocess end-to-end tests, ~5 s
 uv run pytest tests/use_cases/test_heatmap.py            # one module (::TestRate for one class, -k to filter)
