@@ -15,6 +15,9 @@ know none of it.
   - `cobertura.py`: the coverage report, Cobertura XML or, through `coverprofile.py`, a Go coverprofile;
   - `python_language.py`: Python source, read with `ast`, and how its imports resolve;
   - `go_language.py`: Go source, read with tree-sitter, how its imports resolve through go.mod, and generated files;
+  - `rust_language.py`: Rust source, read with tree-sitter, its test code, and how its `use` paths resolve through
+    Cargo.toml and the `mod` tree;
+  - `syntax_tree.py` (no gateway): what the tree-sitter languages share;
   - `filesystem.py`;
   - `environment.py`: environment variables, what a secret looks like in them and in text (secret-looking names,
     well-known credential formats), and the clock.

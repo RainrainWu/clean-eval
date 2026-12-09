@@ -46,6 +46,7 @@ class Language(StrEnum):
 
     PYTHON = "python"
     GO = "go"
+    RUST = "rust"
 
 
 class ReadmeAction(StrEnum):
@@ -80,7 +81,7 @@ class SourceFile(BaseModel):
         ),
     ]  # repo-relative, "/"-separated
     text: str
-    loc: Count
+    loc: Count  # lines of code, test code inside it aside
     is_test: bool
     language: Language
     test_loc: Count = 0  # lines of test code inside it
@@ -124,6 +125,8 @@ class FileSyntax(BaseModel):
     # names it takes from it), as the file's language writes them
     imports: tuple[tuple[str, int, tuple[str, ...]], ...] = ()
     refs: frozenset[str] = frozenset()  # identifiers, attribute names and imported names used
+    test_refs: frozenset[str] = frozenset()  # the names its own test code uses, when it holds any
+    declares: tuple[str, ...] = ()  # the modules it declares in files of their own, as its language writes them
 
 
 # The knowledge graph as the business rules see it: relationships between files, functions and tests.

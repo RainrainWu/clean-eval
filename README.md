@@ -1,8 +1,8 @@
 # clean-eval
 Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices.
 
-clean-eval rates and reviews **Python** and **Go** code bases: the risk heat map reads their source, and a PR review
-needs the heat map, so a repository in neither language can't use it yet.
+clean-eval rates and reviews **Python**, **Go** and **Rust** code bases: the risk heat map reads their source, and a PR
+review needs the heat map, so a repository in none of them can't use it yet.
 
 ## Skills
 
@@ -89,7 +89,8 @@ Notes:
 - On a large code base, `include` (globs, one per line) makes `risk-heat-map` rate only those paths; put the same
   `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.
 - `risk-heat-map` reads `coverage.xml`, `coverage.out` or `cover.out` at the root or one level below for the
-  Unverified aspect; run your tests first with pytest-cov (`--cov-report=xml`) or `go test -coverprofile=coverage.out`,
+  Unverified aspect; run your tests first with pytest-cov (`--cov-report=xml`), `go test -coverprofile=coverage.out`
+  or `cargo llvm-cov --cobertura --output-path coverage.xml`,
   and point `coverage-report` at the report when it is elsewhere.
 - The retro reads people's comments and clean-eval's own review. If another AI reviewer comments on your PRs too
   (Claude Code Review, say), name its login in the retro's `ai-reviewers` (one per line): the retro then also reads

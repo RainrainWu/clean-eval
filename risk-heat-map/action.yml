@@ -1,5 +1,5 @@
 name: clean-eval risk heat map
-description: Rate how risky each module of a Python or Go code base is to change, and publish the heat map in the README.
+description: Rate how risky each module of a Python, Go or Rust code base is to change, and publish the heat map in the README.
 author: RainrainWu
 branding:
   icon: shield
@@ -46,7 +46,7 @@ inputs:
     default: docs/risk-heatmap.svg
   coverage-report:
     description: >-
-      The coverage report (Cobertura XML as pytest-cov writes it, or a Go coverprofile), relative to the repo root.
+      The coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
       Empty: coverage.xml, coverage.out or cover.out at the root or one level below, if any. A report that isn't there fails the run.
     required: false
     default: ""

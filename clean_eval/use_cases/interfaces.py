@@ -459,7 +459,7 @@ class SourceLanguage(ABC):
         self,
         text: str,
     ) -> int:
-        """How many lines of code a source file holds: neither blank nor only a comment."""
+        """How many lines of code a source file holds, its test code included: neither blank nor only a comment."""
 
     @abstractmethod
     def test_loc(
@@ -493,7 +493,8 @@ class SourceLanguage(ABC):
         text: str,
     ) -> FileSyntax:
         """The FileSyntax of a source file: its functions and methods in source order, qualified by what encloses them
-        (`Class.method`, `outer.inner`), what it imports, and the names it uses. Empty when the text doesn't parse."""
+        (`Class.method`, `outer.inner`), test code's left out; what it imports; the names it uses, and those its own test
+        code uses; and the modules it declares in files of their own. Empty when the text doesn't parse."""
 
     @abstractmethod
     def links(

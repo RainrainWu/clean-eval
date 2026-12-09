@@ -445,11 +445,48 @@ class TestRateGo:
         assert (modules["store"]["facts"]["line_rate"], modules["api"]["facts"]["line_rate"]) == (0.75, 0.0)
 
 
+@pytest.mark.parametrize("history", [lf("rust_workspace_history")], indirect=True)
+class TestRateRust:
+    """`rate` on a Cargo workspace: test code, inline or under tests/, is kept out of the size and linked to the
+    functions it names; a `use` across crates is a dependency; and cargo-llvm-cov's report is read."""
+
+    def test_a_cargo_workspace_is_rated(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        (crates,) = json.loads((tmp_path / "data.json").read_text())["modules"]
+        facts = crates["facts"]
+        # lib, orders, pricing, util (16 lines less its 8 of tests) and main; tests/orders.rs is test code
+        assert (crates["files"], crates["loc"]) == (5, 30)
+        # place, through tests/orders.rs; round, through util's own test module
+        assert (facts["graph_functions"], facts["linked_functions"], facts["linked_test_files"]) == (4, 2, 2)
+        assert facts["effect_counts"] == {"fs_destructive": 1, "http_write": 1}
+        assert (facts["broad"], facts["swallow"], facts["typed_share"]) == (1, 1, 1.0)
+
+    def test_its_llvm_cov_report_is_read(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+        llvm_cov_report,
+    ):
+        Path(
+            repo.path,
+            "coverage.xml",
+        ).write_text(llvm_cov_report)
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        (crates,) = json.loads((tmp_path / "data.json").read_text())["modules"]
+        assert crates["facts"]["line_rate"] is not None
+
+
 @pytest.mark.parametrize("history", [lf("polyglot_history")], indirect=True)
 class TestRateTwoLanguages:
-    """`rate` on a repository with both Python and Go rates both."""
+    """`rate` on a repository with Python, Go and Rust rates all three."""
 
-    def test_both_languages_are_rated(
+    def test_every_language_is_rated(
         self,
         repo,
         run_cli,
@@ -459,6 +496,7 @@ class TestRateTwoLanguages:
         modules = {m["name"]: m for m in json.loads((tmp_path / "data.json").read_text())["modules"]}
         assert (modules["go"]["files"], modules["src"]["files"]) == (2, 3)  # Go's api and store; Python's package
         assert modules["go"]["tests"]["tested"] == 2
+        assert modules["rust"]["files"] == 5
 
 
 @pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)

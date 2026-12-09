@@ -6,6 +6,7 @@ import functools
 import re
 from collections import defaultdict
 from collections.abc import (
+    Collection,
     Container,
     Iterable,
 )
@@ -113,17 +114,37 @@ ROOT_MODULE = "(root)"
 FILES_SUFFIX = "/(files)"
 
 
+def folders_of(
+    paths: Iterable[str],
+) -> set[str]:
+    """Every folder that holds one of `paths`, at any depth."""
+    return {"/".join(parts[:i]) for parts in (path.split("/") for path in paths) for i in range(1, len(parts))}
+
+
+def placement(
+    path: str,
+    folders: Container[str],
+) -> str:
+    """Where the module split places a file: in the folder of its own name beside it, when there is one (`a.rs` beside
+    `a/`, one module), else where it is."""
+    head, _, name = path.rpartition("/")
+    stem = name.rpartition(".")[0]
+    folder = "%s/%s" % (head, stem) if head else stem
+    return "%s/%s" % (folder, name) if stem and folder in folders else path
+
+
 def descend_single_chains(
     name: str,
     files: list[SourceFile],
+    place: dict[str, str],
 ) -> tuple[str, int, set[str]]:
     depth = name.count("/") + 1
     while True:
-        kids = {f.path.split("/")[depth] for f in files if f.path.count("/") > depth}
-        direct = [f for f in files if f.path.count("/") == depth]
+        kids = {place[f.path].split("/")[depth] for f in files if place[f.path].count("/") > depth}
+        direct = [f for f in files if place[f.path].count("/") == depth]
         if len(kids) == 1 and not direct:
             depth += 1
-            name = "/".join(files[0].path.split("/")[:depth])
+            name = "/".join(place[files[0].path].split("/")[:depth])
             continue
         return name, depth, kids
 
@@ -132,10 +153,11 @@ def child_modules(
     files: list[SourceFile],
     name: str,
     depth: int,
+    place: dict[str, str],
 ) -> dict[str, list[SourceFile]]:
     out = {}
     for f in files:
-        parts = f.path.split("/")
+        parts = place[f.path].split("/")
         key = "/".join(parts[: depth + 1]) if len(parts) > depth + 1 else name + FILES_SUFFIX
         out.setdefault(key, []).append(f)
     return out
@@ -159,9 +181,11 @@ def split_modules(
     Returns ({name: files}, notes)."""
     depth = policy.depth if depth is None else depth
     max_modules = policy.max_modules if max_modules is None else max_modules
+    folders = folders_of(f.path for f in src)
+    place = {f.path: placement(f.path, folders) for f in src}
     mods = {}
     for f in src:
-        parts = f.path.split("/")
+        parts = place[f.path].split("/")
         mods.setdefault(parts[0] if len(parts) > 1 else ROOT_MODULE, []).append(f)
     notes = []
     for level in range(2, depth + 1):
@@ -170,11 +194,11 @@ def split_modules(
             if name == ROOT_MODULE or name.endswith(FILES_SUFFIX) or total_loc(files) < policy.split_min_loc:
                 out[name] = files
                 continue
-            base, d, kids = descend_single_chains(name, files)
+            base, d, kids = descend_single_chains(name, files, place)
             if not kids and 2 <= len(files) <= policy.split_max_files:
                 new, what = {f.path: [f] for f in files}, "one module per file, %d files" % len(files)
             elif len(kids) >= 2:
-                new = child_modules(files, base, d)
+                new = child_modules(files, base, d, place)
                 what = "%d modules" % len(new)
             else:
                 out[name] = files
@@ -191,12 +215,14 @@ def split_modules(
 
 def module_of(
     path: str,
-    names: Container[str],
+    names: Collection[str],
 ) -> Optional[str]:
     """The rated module a path belongs to, or None: the file itself when it is a module, else the deepest folder module
-    that contains it (`<dir>/(files)` for files directly in a split folder), else `(root)` for a top-level file."""
+    that contains it (`<dir>/(files)` for files directly in a split folder; a file is in the folder of its own name
+    beside it, as the split places it), else `(root)` for a top-level file."""
     if path in names:
         return path
+    path = placement(path, folders_of(name.removesuffix(FILES_SUFFIX) + "/" for name in names))
     parts = path.split("/")
     if len(parts) == 1:
         return ROOT_MODULE if ROOT_MODULE in names else None
@@ -301,7 +327,7 @@ def file_signals(
 # The built-in knowledge graph, from what each file's language reads in its text, for any revision and with nothing to
 # install. Links are imports between repository files; functions and methods are nodes; a test file is linked to a
 # function when it reaches the function's file (also through one file that re-exports what it imports) and names the
-# function.
+# function. A source file whose own test code names one of its functions is linked to it as a test file.
 
 
 def tested_functions(
@@ -336,6 +362,10 @@ def knowledge_graph(
     nodes = {"%s::%s" % (f.path, qual): ("Function", f.path, f.is_test) for f in files for qual in syntax[f.path].defs}
     links = {path: set(targets) for path, targets in links.items() if targets}
     tested = tested_functions([f.path for f in files if f.is_test], syntax, links, reexports)
+    for f in files:
+        for qual in syntax[f.path].defs:
+            if not f.is_test and qual.split(".")[-1] in syntax[f.path].test_refs:
+                tested["%s::%s" % (f.path, qual)].add(f.path)
     stats = {"source": "built-in", "nodes": len(nodes), "edges": sum(len(v) for v in links.values())}
     return Graph(
         nodes=nodes,

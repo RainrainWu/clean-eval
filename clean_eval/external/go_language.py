@@ -12,7 +12,6 @@ What the aspects read, in Go's terms:
 
 import posixpath
 import re
-from collections.abc import Iterator
 from typing import Optional
 
 import tree_sitter
@@ -22,6 +21,13 @@ from clean_eval.domain.rating import (
     FileSyntax,
     Language,
     SourceStats,
+)
+from clean_eval.external.syntax_tree import (
+    BOOLEAN_OPERATORS,
+    code_lines,
+    descendants,
+    parse,
+    text_of,
 )
 from clean_eval.use_cases.interfaces import SourceLanguage
 from clean_eval.use_cases.rules.analysis import (
@@ -38,7 +44,6 @@ MODULE = re.compile(r"^module\s+(\S+)", re.M)  # a go.mod's module path
 TEST_SUFFIX = "_test.go"
 FUNCTIONS = frozenset({"function_declaration", "method_declaration"})
 BRANCHES = frozenset({"if_statement", "for_statement", "expression_case", "type_case", "communication_case"})
-BOOLEAN_OPERATORS = frozenset({"&&", "||"})
 BROAD = frozenset({"panic", "recover"})  # what stops or catches any error
 ASSIGNMENTS = frozenset({"assignment_statement", "short_var_declaration"})
 PARAMETERS = frozenset({"parameter_declaration", "variadic_parameter_declaration"})
@@ -74,32 +79,6 @@ GO_WRITES: tuple[WritePattern, ...] = (
     ("fs_write", re.compile(r"\bos\.(WriteFile|Create)\("), re.compile(r'"os"')),
     ("subprocess", re.compile(r"\bexec\.Command(Context)?\("), re.compile(r'"os/exec"')),
 )
-
-
-def parse(
-    text: str,
-) -> Optional[tree_sitter.Node]:
-    """The syntax tree of a Go file; None when it has errors."""
-    parser = tree_sitter.Parser(
-        GO,
-    )
-    root = parser.parse(text.encode("utf-8", "surrogateescape")).root_node
-    return None if root.has_error else root
-
-
-def descendants(
-    node: tree_sitter.Node,
-) -> Iterator[tree_sitter.Node]:
-    """`node` and every node below it, in source order."""
-    yield node
-    for child in node.children:
-        yield from descendants(child)
-
-
-def text_of(
-    node: Optional[tree_sitter.Node],
-) -> str:
-    return node.text.decode("utf-8", "surrogateescape") if node is not None and node.text is not None else ""
 
 
 def complexity(
@@ -248,14 +227,7 @@ class GoGateway(SourceLanguage):
         self,
         text: str,
     ) -> int:
-        count, in_comment = 0, False
-        for line in (raw.strip() for raw in text.splitlines()):
-            if in_comment:
-                in_comment, line = "*/" not in line, line.partition("*/")[2].strip()
-            while line.startswith("/*") and not in_comment:
-                in_comment, line = "*/" not in line, line.partition("*/")[2].strip()
-            count += 1 if line and not in_comment and not line.startswith("//") else 0
-        return count
+        return code_lines(text)
 
     def test_loc(
         self,
@@ -267,7 +239,7 @@ class GoGateway(SourceLanguage):
         self,
         text: str,
     ) -> Optional[SourceStats]:
-        root = parse(text)
+        root = parse(GO, text)
         if root is None:
             return None
         stats = SourceStats()
@@ -288,7 +260,7 @@ class GoGateway(SourceLanguage):
         self,
         text: str,
     ) -> FileSyntax:
-        root = parse(text)
+        root = parse(GO, text)
         if root is None:
             return FileSyntax()
         nodes = list(descendants(root))

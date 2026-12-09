@@ -6,7 +6,10 @@ import re
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.rating import SourceStats
+from clean_eval.domain.rating import (
+    FileSyntax,
+    SourceStats,
+)
 from clean_eval.use_cases.rules import analysis  # analysis.test_files_to_modules by its module, or pytest collects it
 from clean_eval.use_cases.rules.analysis import (
     file_signals,
@@ -155,6 +158,20 @@ class TestSplitModules:
         assert "pkg/src/pkg/one" in modules
         assert "pkg/src/pkg/two" in modules
 
+    @pytest.mark.parametrize("source_files", [lf("file_beside_its_folder_files")], indirect=True)
+    @pytest.mark.parametrize("depth", [2])
+    def test_a_file_beside_the_folder_of_its_name_is_one_module_with_it(
+        self,
+        source_files,
+        policy,
+        depth,
+    ):
+        modules, _ = split_modules(source_files, policy, depth)
+        assert {name: [f.path for f in files] for name, files in modules.items()} == {
+            "crate/orders": ["crate/orders.rs", "crate/orders/pricing.rs"],
+            "crate/util": ["crate/util/round.rs"],
+        }
+
     @pytest.mark.parametrize("source_files", [lf("ext_and_dom_files")], indirect=True)
     @pytest.mark.parametrize(
         ("depth", "max_modules", "expected"),
@@ -189,6 +206,8 @@ class TestModuleOf:
             ("src/ext/new.py", None),
             ("src/core/c.py", "src/core/(files)"),
             ("src/core/deep/d.py", "src/core/deep"),
+            ("src/api.rs", "src/api"),
+            ("src/core/deep.rs", "src/core/deep"),
             ("setup.py", "(root)"),
             ("tools/x/y.sh", "tools"),
             ("terraform/main.tf", None),
@@ -199,6 +218,8 @@ class TestModuleOf:
             "a new file in a folder split per file",
             "a file of a split folder",
             "in a sub-folder module",
+            "a file beside the folder of its name",
+            "a file beside a sub-folder module",
             "a top-level file",
             "any file of a folder module",
             "outside every module",
@@ -327,3 +348,22 @@ class TestKnowledgeGraph:
         built = knowledge_graph(source_files, syntax, links, reexports)
         assert set(built.tested) == tested
         assert all(tests == {"tests/test_core.py"} for tests in built.tested.values())
+
+
+@pytest.mark.parametrize("source_files", [[{"path": "src/util.rs", "loc": 10}]], indirect=True)
+class TestInlineTests:
+    """A source file whose own test code (Rust's `#[cfg(test)]` module) names one of its functions is that function's
+    test file."""
+
+    def test_a_file_whose_test_code_names_its_function_tests_it(
+        self,
+        source_files,
+    ):
+        syntax = {
+            "src/util.rs": FileSyntax(
+                defs=("round", "Store.load"),
+                refs=frozenset({"round", "load"}),
+                test_refs=frozenset({"round"}),
+            )
+        }
+        assert knowledge_graph(source_files, syntax, {}, set()).tested == {"src/util.rs::round": {"src/util.rs"}}

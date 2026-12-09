@@ -349,7 +349,7 @@ class Policy(BaseModel):
     # Side Effects & Reversibility.
     effect_points: dict[str, Number] = Field(
         default_factory=lambda: dict(
-            db_write=3, aws_write=2, es_write=2, http_write=1.5, fs_destructive=3, fs_write=1, subprocess=1
+            db_write=3, aws_write=2, es_write=2, http_write=1.5, fs_destructive=3, fs_write=1, subprocess=1, unsafe=1
         )
     )
     migration_points: Number = 6

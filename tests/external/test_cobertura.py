@@ -183,3 +183,23 @@ class TestGoCoverageProfile:
             fs,
         ).line_rates(root)
         assert coverage.line_rates == {"services/billing/charge.go": 1.0, "libs/money/money.go": 0.5}
+
+
+class TestCargoCoverage:
+    """A Cobertura report of a Cargo workspace, as cargo-llvm-cov writes it with absolute filenames of the machine that
+    ran the tests: each file maps onto the repository by its trailing folders, and a dependency's file is left out."""
+
+    @pytest.mark.parametrize(
+        "files",
+        [lfc(lambda work, report: {**work, "coverage.xml": report}, lf("rust_workspace"), lf("llvm_cov_report"))],
+        indirect=True,
+    )
+    def test_absolute_filenames_map_onto_the_repository(
+        self,
+        fs,
+        root,
+    ):
+        coverage = CoberturaGateway(
+            fs,
+        ).line_rates(root)
+        assert coverage.line_rates == {"crates/core/src/orders.rs": 0.5, "crates/core/src/util.rs": 1.0}

@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-settings>=2.16,<3",
     "tree-sitter>=0.27,<0.28",
     "tree-sitter-go>=0.25,<0.26",
+    "tree-sitter-rust>=0.24,<0.25",
 ]
 
 [dependency-groups]

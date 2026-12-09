@@ -66,6 +66,17 @@ def large_and_small_module_files():
 
 
 @pytest.fixture
+def file_beside_its_folder_files():
+    """A large module, crate, whose file orders.rs sits beside the folder orders/ (Rust's way to write one module), and
+    a folder util/: `source_files` specs."""
+    return [
+        {"path": "crate/orders.rs", "loc": 150},
+        {"path": "crate/orders/pricing.rs", "loc": 150},
+        {"path": "crate/util/round.rs", "loc": 150},
+    ]
+
+
+@pytest.fixture
 def src_layout_files():
     """A package in a src layout, whose two sub-packages sit at the end of a single-child chain (pkg/src/pkg), and a
     small module beside it: `source_files` specs."""

@@ -297,12 +297,14 @@ def go_workspace_profile():
 def polyglot_history(
     go_shop,
     package_repository,
+    rust_workspace,
 ):
-    """A repository with both Python (`package_repository`) and Go (`go_shop` under go/) in one commit, as `history`
-    takes it."""
+    """A repository with Python (`package_repository`), Go (`go_shop` under go/) and Rust (`rust_workspace` under
+    rust/) in one commit, as `history` takes it."""
     go = {"go/" + path: text for path, text in go_shop.items()}
     go["go/go.mod"] = "module example.com/shop\n"
-    return [{"subject": "init", "files": {**package_repository, **go}}]
+    rust = {"rust/" + path: text for path, text in rust_workspace.items()}
+    return [{"subject": "init", "files": {**package_repository, **go, **rust}}]
 
 
 @pytest.fixture
@@ -1424,3 +1426,91 @@ def claude_code(
         run_folders.out,
         skills_folder,
     )
+
+
+@pytest.fixture
+def rust_workspace():
+    """A Cargo workspace's files, {path: text}: crate shop-core, whose library declares orders (orders.rs beside the
+    folder orders/, which holds pricing.rs) and util (with an inline test module, and a file it removes), and is tested
+    from tests/orders.rs; and crate shop-api, a binary that uses shop_core and posts with reqwest."""
+    return {
+        "Cargo.toml": '[workspace]\nmembers = ["crates/*"]\n',
+        "crates/core/Cargo.toml": '[package]\nname = "shop-core"\nversion = "0.1.0"\n',
+        "crates/core/src/lib.rs": "pub mod orders;\nmod util;\n",
+        "crates/core/src/orders.rs": (
+            "mod pricing;\nuse crate::util::round;\nuse self::pricing::total;\n\n"
+            "pub fn place(items: &[u32]) -> u32 {\n    let sum = total(items);\n"
+            "    if sum > 100 && items.len() > 1 {\n        round(sum)\n    } else {\n        sum\n    }\n}\n"
+        ),
+        "crates/core/src/orders/pricing.rs": "pub fn total(items: &[u32]) -> u32 {\n    items.iter().sum()\n}\n",
+        "crates/core/src/util.rs": (
+            "use std::fs;\n\npub fn round(value: u32) -> u32 {\n"
+            '    let _ = fs::remove_file("/tmp/cache");\n'
+            "    match value.checked_div(10) {\n        Some(v) => v * 10,\n        None => 0,\n    }\n}\n\n"
+            "#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn rounds_down() {\n"
+            "        assert_eq!(round(123), 120);\n    }\n}\n"
+        ),
+        "crates/core/tests/orders.rs": (
+            "use shop_core::orders::place;\n\n#[test]\nfn places_an_order() {\n    assert_eq!(place(&[1, 2]), 3);\n}\n"
+        ),
+        "crates/api/Cargo.toml": '[package]\nname = "shop-api"\nversion = "0.1.0"\n',
+        "crates/api/src/main.rs": (
+            "use shop_core::orders::place;\n\nfn main() {\n    let client = reqwest::Client::new();\n"
+            "    let total = place(&[1, 2, 3]);\n"
+            '    client.post("http://x").body(total.to_string()).send().unwrap();\n}\n'
+        ),
+    }
+
+
+@pytest.fixture
+def rust_workspace_history(
+    rust_workspace,
+):
+    """`rust_workspace` in one commit, as `history` takes it."""
+    return [{"subject": "init", "files": rust_workspace}]
+
+
+@pytest.fixture
+def llvm_cov_report():
+    """A Cobertura report of `rust_workspace` as cargo-llvm-cov writes it on a CI runner: absolute filenames of another
+    machine; orders.rs half covered, util.rs fully, and a file of a dependency's."""
+    return (
+        '<?xml version="1.0" ?>\n<coverage line-rate="0.6">\n<sources></sources>\n<packages><package name="shop">'
+        "<classes>"
+        '<class name="orders" filename="/home/runner/work/shop/shop/crates/core/src/orders.rs" line-rate="0.5"/>'
+        '<class name="util" filename="/home/runner/work/shop/shop/crates/core/src/util.rs" line-rate="1"/>'
+        '<class name="dep" filename="/home/runner/.cargo/registry/src/serde/lib.rs" line-rate="0.9"/>'
+        "</classes></package></packages>\n</coverage>\n"
+    )
+
+
+@pytest.fixture
+def rust_signals():
+    """The text of a Rust file with one of each signal: a function with an if, an &&, a for and a match of three arms;
+    a method that unwraps, expects and panics, with an if and a loop; a function that swallows errors with `let _ =` and
+    an empty `Err(_)` arm (an empty `Ok(_)` arm swallows none), with a while; and an inline test module, which
+    unwraps and swallows too."""
+    return (
+        "fn typed(n: u32) -> u32 {\n    if n > 0 && n < 9 {\n        for _i in 0..n {}\n    }\n"
+        "    match n {\n        0 => 1,\n        1 => 2,\n        _ => 3,\n    }\n}\n\n"
+        "impl<T> Store<T> {\n    fn load(&self) -> String {\n        let text = read().unwrap();\n"
+        '        let v = parse(&text).expect("valid");\n        if v.is_empty() {\n            panic!("empty");\n'
+        "        }\n        loop {\n            break;\n        }\n        text\n    }\n}\n\n"
+        "fn careless() {\n    let _ = save();\n    match save() {\n        Ok(_) => {}\n        Err(_) => {}\n"
+        "    }\n    while false {}\n}\n\n"
+        "#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn checks() {\n"
+        "        typed(1);\n        let _ = careless();\n        read().unwrap();\n    }\n}\n"
+    )
+
+
+@pytest.fixture
+def rust_nested_modules():
+    """A Rust crate's files, {path: text}: the library declares a (a.rs, which declares inner and uses it by its bare
+    name) and b (b/mod.rs); a/inner.rs reaches b through `super::super`."""
+    return {
+        "Cargo.toml": '[package]\nname = "x"\n',
+        "src/lib.rs": "mod a;\nmod b;\n",
+        "src/a.rs": "mod inner;\nuse inner::f;\n",
+        "src/a/inner.rs": "use super::super::b::g;\npub fn f() {}\n",
+        "src/b/mod.rs": "pub fn g() {}\n",
+    }

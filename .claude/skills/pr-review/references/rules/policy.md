@@ -11,13 +11,13 @@ Rule fields:
 - **Severity** — `blocker` (must fix before merge), `major` (should fix), `minor` (nit / optional).
 - **Min tier** — the lowest risk band at which the rule is checked. A PR is checked at the most severe band
   among the modules it touches, as rated by the Risk Heat Map at the PR's base (Low < Moderate < High < Critical;
-  a path no rated module covers, such as a new module or non-Python code, counts as Moderate).
+  a path no rated module covers, such as a new module or code in a language the heat map doesn't read, counts as Moderate).
 
 ## Layers
 
 Clean-architecture layers, innermost first. Dependencies may only point **inward** (down this list's
 index). Map your repo's paths to layers here; files matching no layer are unclassified and exempt from
-CA-01/CA-02.
+CA-01/CA-02. A file beside the folder of its name (Rust's `domain.rs` beside `domain/`) is in that folder's layer.
 
 | Layer | Path globs |
 |---|---|
