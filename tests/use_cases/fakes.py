@@ -1,7 +1,7 @@
 """In-memory implementations of three of the use cases' interfaces (clean_eval/use_cases/interfaces.py), a file
 system, a git repository and a source language, and how the fake code host numbers the PRs of the tests' histories. The
 three behave as the interfaces document: the contract tests in tests/external/test_filesystem.py, test_git.py and
-test_python_language.py run them and the real gateways through the same checks. The use cases' tests get them behind
+test_languages.py run them and the real gateways through the same checks. The use cases' tests get them behind
 MagicMocks (the `fs`, `git`, `language` and `host` fixtures of tests/use_cases/conftest.py), which record every
 call."""
 
@@ -573,9 +573,9 @@ class MemoryGit(Git):
 
 
 class MemoryLanguage(SourceLanguage):
-    """Python, read with `ast` as the real gateway reads it, but simpler where the tests need no more: a `_pb2.py` file
+    """Python, read with `ast` where the real gateway reads regexes, and simpler where the tests need no more: a `_pb2.py` file
     is its only generated code, and an import reaches a repository file only by its exact dotted name (absolute, or
-    relative to the importer's package). It needs no manifest."""
+    relative to the importer's package)."""
 
     BRANCHES = (ast.If, ast.For, ast.While, ast.AsyncFor, ast.ExceptHandler, ast.IfExp)
     # Two kinds of write call: SQL that writes and a commit, and an AWS client's object writes where boto3 is used.
@@ -599,12 +599,6 @@ class MemoryLanguage(SourceLanguage):
     def generated(
         self,
         text,
-    ):
-        return False
-
-    def is_manifest(
-        self,
-        path,
     ):
         return False
 
@@ -706,7 +700,6 @@ class MemoryLanguage(SourceLanguage):
     def links(
         self,
         syntax,
-        manifests,
     ):
         dotted = {path[:-3].removesuffix("/__init__").replace("/", "."): path for path in syntax}
         out = {}

@@ -9,11 +9,11 @@ import posixpath
 import re
 from typing import Optional
 
-from clean_eval.external.go_language import MODULE
 from clean_eval.use_cases.interfaces import FileSystem
 
 MODE = re.compile(r"\Amode: \w+\s*$", re.M)  # a coverage profile's first line
 BLOCK = re.compile(r"^(.+\.go):(\d+\.\d+,\d+\.\d+) (\d+) (\d+)$", re.M)
+MODULE = re.compile(r"^module\s+(\S+)", re.M)  # a go.mod's module path
 GO_MODS = ("go.mod", "*/go.mod", "*/*/go.mod")
 
 

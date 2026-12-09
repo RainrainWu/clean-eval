@@ -14,7 +14,7 @@ This file is the big picture. Each layer's own rules are in its `AGENTS.md`: `cl
 ## Commands
 
 ```bash
-uv sync                                                  # Python 3.15 and the locked dependencies (pydantic, click, tree-sitter and its grammars) in .venv
+uv sync                                                  # Python 3.15 and the locked dependencies (pydantic, click) in .venv
 uv run pytest                                            # the whole suite, ~30 s; no network (fake gh and claude)
 uv run pytest -m "not e2e"                               # without the subprocess end-to-end tests, ~5 s
 uv run pytest tests/use_cases/test_heatmap.py            # one module (::TestRate for one class, -k to filter)
@@ -87,7 +87,7 @@ them).
   coverage report. A gateway maps what its tool prints into domain models, and the domain's models onto what its tool
   takes (a `ReviewPost` becomes GitHub's review JSON, always a comment). The action's own contract (its inputs, its
   outputs, `claude.log`) is the product's, not a tool's.
-- **The rated repository's code is data.** Read it only as text (`ast`, regexes, git objects); never import, install or
+- **The rated repository's code is data.** Read it only as text (regexes, git objects); never import, install or
   run it.
 - **Every Python call runs isolated, with `python -I`.** This applies in the actions (`action.yml`), the skills and the docs, so a module
   planted in a checkout (a `json.py`, a `pydantic.py`) can't shadow the standard library or a dependency.

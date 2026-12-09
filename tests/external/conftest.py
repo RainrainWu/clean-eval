@@ -47,7 +47,8 @@ from clean_eval.external import cli
 from clean_eval.external.claude_code import ClaudeCodeGateway
 from clean_eval.external.filesystem import FileSystemGateway
 from clean_eval.external.git import GitGateway
-from clean_eval.external.python_language import PythonGateway
+from clean_eval.external.language_profiles import PYTHON
+from clean_eval.external.languages import LanguageGateway
 from clean_eval.use_cases.interfaces import (
     CodeHost,
     Environment,
@@ -185,11 +186,13 @@ def shas(
 def python_language(
     request,
 ):
-    """A SourceLanguage reading Python: PythonGateway; or, with `request.param` "MemoryLanguage", the use cases'
-    in-memory fake. The contract tests parametrize it with both ("MemoryLanguage", "PythonGateway")."""
-    if getattr(request, "param", "PythonGateway") == "MemoryLanguage":
+    """A SourceLanguage reading Python: the gateway with Python's profile; or, with `request.param` "MemoryLanguage", the
+    use cases' in-memory fake. The contract tests parametrize it with both ("MemoryLanguage", "LanguageGateway")."""
+    if getattr(request, "param", "LanguageGateway") == "MemoryLanguage":
         return MemoryLanguage()
-    return PythonGateway()
+    return LanguageGateway(
+        PYTHON,
+    )
 
 
 @pytest.fixture

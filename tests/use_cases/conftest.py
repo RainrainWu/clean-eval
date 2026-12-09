@@ -173,7 +173,7 @@ def language(
     request,
 ):
     """A SourceLanguage: a MagicMock that reads Python through a MemoryLanguage. `request.param` configures it
-    (configure_mock's keywords), e.g. `{"is_manifest.side_effect": ...}` for a language that needs manifests."""
+    (configure_mock's keywords), e.g. `{"generated.side_effect": ...}` for a language that marks generated files."""
     mock = MagicMock(
         spec=SourceLanguage,
         wraps=MemoryLanguage(),

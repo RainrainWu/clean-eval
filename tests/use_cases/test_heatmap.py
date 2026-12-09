@@ -57,7 +57,6 @@ class TestSources:
         assert by_path["src/a.py"].blob == MemoryGit.blob_id(edited_source)  # git's id: caches are shared
         assert by_path["tests/test_a.py"].is_test
         assert {source.language for source in sources.files} == {"python"}
-        assert sources.manifests == {}
         assert (snapshot.repo, snapshot.ref, snapshot.sha, snapshot.root) == ("demo", "main", shas[-1][:7], "/repo")
         assert fs.read_text.call_args_list == [call("/repo/src/a.py"), call("/repo/tests/test_a.py")]  # nothing else
 
@@ -93,30 +92,6 @@ class TestSources:
                 ]
             ),
         ]
-
-    @pytest.mark.parametrize(
-        ("git", "files", "language"),
-        [
-            (
-                {"ls_files.return_value": lf("tracked_paths")},
-                lf("working_tree_files"),
-                {"is_manifest.side_effect": lambda path: path.endswith(".md")},
-            )
-        ],
-        indirect=True,
-    )
-    def test_the_manifests_a_language_needs_are_read_as_well(
-        self,
-        git,
-        fs,
-        language,
-        policy,
-        shas,
-    ):
-        expected = {"docs/n.md": "n\n"}
-        assert read_working_tree(git, fs, [language], policy).manifests == expected
-        assert read_revision(git, [language], shas[-1], policy).manifests == expected
-        language.stats.assert_not_called()  # read as text, never as source
 
 
 class TestRate:

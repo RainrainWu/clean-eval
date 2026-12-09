@@ -89,8 +89,8 @@ from clean_eval.use_cases.store import (
 )
 
 # The sources to rate, through the Git and FileSystem interfaces: the source files of a working tree, or of any revision
-# read straight from git objects, in the languages the rating reads, and the manifests those languages resolve imports
-# with. Files are only read as text; nothing from the repository is imported or run.
+# read straight from git objects, in the languages the rating reads. Files are only read as text; nothing from the
+# repository is imported or run.
 
 MAX_FILE_BYTES = 1_500_000
 
@@ -101,13 +101,6 @@ def language_of(
 ) -> Optional[SourceLanguage]:
     """The language whose source the file at `path` is, None when it is none of `languages`'."""
     return next((language for language in languages if language.is_source(path)), None)
-
-
-def is_manifest(
-    path: str,
-    languages: Sequence[SourceLanguage],
-) -> bool:
-    return any(language.is_manifest(path) for language in languages)
 
 
 def source_file(
@@ -173,24 +166,17 @@ def read_working_tree(
     languages: Sequence[SourceLanguage],
     policy: Policy,
 ) -> Sources:
-    """The Sources of the working tree: its tracked source files (none generated) and manifests as they are on disk
-    now, each source with the id git gives its content, so working-tree and revision reads share caches."""
-    snapshot, files, manifests = working_tree_snapshot(git), [], {}
+    """The Sources of the working tree: its tracked source files (none generated) as they are on disk now, each with
+    the id git gives its content, so working-tree and revision reads share caches."""
+    snapshot, files = working_tree_snapshot(git), []
     for rel in git.ls_files():
         language = language_of(rel, languages)
-        if language is None and not is_manifest(rel, languages):
-            continue
-        text = read_tracked(fs, fs.join(snapshot.root, rel))
-        if text is None:
-            continue
-        if language is None:
-            manifests[rel] = text
-        elif not language.generated(text):
+        text = read_tracked(fs, fs.join(snapshot.root, rel)) if language else None
+        if language and text is not None and not language.generated(text):
             files.append(source_file(rel, text, git.blob_id(text), language, policy))
     return Sources(
         snapshot=snapshot,
         files=files,
-        manifests=manifests,
     )
 
 
@@ -207,7 +193,7 @@ def read_revision(
     entries = [
         (path, blob, language_of(path, languages))
         for path, blob, size in git.ls_tree(rev)
-        if size <= MAX_FILE_BYTES and (language_of(path, languages) or is_manifest(path, languages))
+        if size <= MAX_FILE_BYTES and language_of(path, languages)
     ]
     blobs.update(git.read_blobs([blob for _, blob, _ in entries if blob not in blobs]))
     files = [
@@ -218,7 +204,6 @@ def read_revision(
     return Sources(
         snapshot=revision_snapshot(git, rev),
         files=files,
-        manifests={p: blobs[b] for p, b, language in entries if language is None and b in blobs},
     )
 
 
@@ -255,7 +240,7 @@ def build_graph(
     links = {}
     for language in languages:
         own = {f.path: syntax[f.path] for f in sources.files if f.language == language.language()}
-        links.update(language.links(own, sources.manifests))
+        links.update(language.links(own))
     reexports = {f.path for f in sources.files if reader[f.language].reexports(f.path)}
     return knowledge_graph(sources.files, syntax, links, reexports)
 

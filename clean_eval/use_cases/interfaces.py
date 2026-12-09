@@ -448,13 +448,6 @@ class SourceLanguage(ABC):
         """Whether a source file's text says a tool generated it (left out, as a generated path is)."""
 
     @abstractmethod
-    def is_manifest(
-        self,
-        path: str,
-    ) -> bool:
-        """Whether the file at `path` is one this language needs to resolve imports, such as a module's manifest."""
-
-    @abstractmethod
     def loc(
         self,
         text: str,
@@ -476,7 +469,7 @@ class SourceLanguage(ABC):
     ) -> Optional[SourceStats]:
         """The SourceStats of a source file: each function's lines and complexity (one, plus one per branch, loop,
         handler and extra boolean operand), how many are fully typed, and its error handlers that catch any error or
-        drop the error. None when the text doesn't parse."""
+        drop the error, from its code outside its own test code. None when the text can't be read."""
 
     @abstractmethod
     def effects(
@@ -492,19 +485,18 @@ class SourceLanguage(ABC):
         self,
         text: str,
     ) -> FileSyntax:
-        """The FileSyntax of a source file: its functions and methods in source order, qualified by what encloses them
-        (`Class.method`, `outer.inner`), test code's left out; what it imports; the names it uses, and those its own test
-        code uses; and the modules it declares in files of their own. Empty when the text doesn't parse."""
+        """The FileSyntax of a source file: its functions and methods in source order (by name, or qualified by what
+        encloses them: `Class.method`), its own test code's left out; what it imports; and the names it uses, and those
+        its own test code uses. Empty when the text can't be read."""
 
     @abstractmethod
     def links(
         self,
         syntax: dict[str, FileSyntax],
-        manifests: dict[str, str],
     ) -> dict[str, set[str]]:
         """The repository files each of the source files `syntax` names ({path: FileSyntax}) reaches through its
-        imports, among those files, given the repository's `manifests` ({path: text}). An import that reaches no
-        repository file (the standard library, a dependency) reaches nothing; a file never reaches itself."""
+        imports, among those files. An import that reaches no repository file (the standard library, a dependency)
+        reaches nothing; a file never reaches itself. It may be approximate: it only needs to place a module."""
 
     @abstractmethod
     def reexports(

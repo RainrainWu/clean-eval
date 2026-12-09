@@ -41,7 +41,7 @@ reaches this layer as domain models.
    of `Git`, `FileSystem` or `SourceLanguage` gets the same behavior in the in-memory fakes behind the `git`, `fs` and
    `language` mocks (`MemoryGit`, `MemoryFileSystem`, `MemoryLanguage` in `tests/use_cases/fakes.py`).
 4. For those three, add a check to the contract tests in `tests/external/test_git.py`, `test_filesystem.py` or
-   `test_python_language.py`, which run against both the fake and the gateway.
+   `test_languages.py`, which run against both the fake and the gateway.
 
 **Tests** go in `tests/use_cases/test_<module>.py` and `tests/use_cases/rules/test_<module>.py`. A use case's tests
 pass it the MagicMock fixtures of `tests/use_cases/conftest.py`, never real git, files or `gh`.
