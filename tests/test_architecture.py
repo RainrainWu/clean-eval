@@ -92,7 +92,7 @@ class TestDependencyRule:
     ):
         launcher = codebase.package / "__main__.py"
         names = [name for name in codebase.imports(launcher) if name.startswith(codebase.top + ".")]
-        assert names == ["clean_eval.external.cli"]
+        assert sorted(names) == ["clean_eval.external.agent_guard", "clean_eval.external.cli"]
 
     def test_the_rule_is_able_to_fail(
         self,
