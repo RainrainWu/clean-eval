@@ -27,6 +27,8 @@ from fathom.use_cases.rules.heatmap import (
 )
 
 LABEL_FLOOR = 1.0  # a label adding fewer aspect points than this is left out
+DRIVING_WEIGHT = 1.0  # a label accounting for fewer overall points doesn't drive the module's risk
+TOP_LABELS = 3  # the labels a summary shows for a module: what most drives its risk
 # Entropy terms that take a neutral value when a module has no functions, and so say nothing about it then.
 FUNCTION_TERMS = frozenset(("longest_func", "complex_funcs", "avg_complexity"))
 
@@ -205,3 +207,10 @@ def with_labels(
     if rating.facts is not None:
         rating.labels = module_labels(rating.facts, policy, rating.baseline)
     return rating
+
+
+def driving_labels(
+    module: ModuleRating,
+) -> list[ModuleLabel]:
+    """The labels that drive a module's risk: those accounting for at least DRIVING_WEIGHT overall points, most first."""
+    return [module_label for module_label in module.labels if module_label.weight >= DRIVING_WEIGHT]

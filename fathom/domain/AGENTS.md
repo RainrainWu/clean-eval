@@ -5,6 +5,7 @@ enumerations, constants and error types they use. A closed set of named values i
 `Language`, ...), whose members keep the values the stored data uses, so JSON and `.fathom/` files read as before:
 - `policy.py`: the risk model and the value types and bands every model uses;
 - `rating.py`: the code read, its knowledge graph, rated modules and the heat map, and a judgement;
+- `atlas.py`: the atlas, a card per module and the index;
 - `run.py`: a CI run's step outputs, secrets, agent task and run, and folders;
 - `errors.py`: the error types.
 

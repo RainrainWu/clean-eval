@@ -92,10 +92,20 @@ class Sources(BaseModel):
     files: list[SourceFile]
 
 
+class FunctionStat(BaseModel):
+    """One function of a source file: its name, the line it starts on (from 1), its length in lines and its
+    complexity."""
+
+    name: str
+    line: Count
+    lines: Count
+    complexity: Count
+
+
 class SourceStats(BaseModel):
     """What the syntax of one source file shows."""
 
-    funcs: list[tuple[Count, Count]] = []  # (lines, complexity) per function
+    functions: list[FunctionStat] = []  # in source order
     typed: Count = 0  # functions with every parameter and the result typed
     broad: Count = 0  # handlers that catch any error
     swallow: Count = 0  # handlers that drop the error and carry on
@@ -296,6 +306,20 @@ class ModuleTests(BaseModel):
     scales: dict[str, Count] = {}  # linked test files by scale (unit, integration, e2e, other)
 
 
+class ModuleFile(BaseModel):
+    """One source file of a module, and its lines of code."""
+
+    path: str
+    loc: Count
+
+
+class ModuleFunction(FunctionStat):
+    """One function of a module: the file it is in, and whether a test reaches it."""
+
+    file: str
+    tested: bool
+
+
 class TopFile(BaseModel):
     path: str
     loc: Count
@@ -316,6 +340,10 @@ class ModuleRating(BaseModel):
     evidence: Evidence
     top_files: list[TopFile] = []
     labels: list[ModuleLabel] = []  # most weight first
+    depends_on: list[str] = []  # the modules it imports or calls, by name
+    dependents: list[str] = []  # the modules and outside files that import or call it, by name
+    source_files: list[ModuleFile] = []  # largest first
+    functions: list[ModuleFunction] = []  # by file, in source order
     facts: Optional[Facts] = None  # the facts behind the scores, so a calibration can re-score under another policy
 
 

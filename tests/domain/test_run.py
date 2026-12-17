@@ -13,12 +13,12 @@ class TestStepOutputs:
         self,
     ):
         assert StepOutputs(
-            {"readme-changed": "true", "result": ""},
-        ).root == {"readme-changed": "true", "result": ""}
+            {"changed": "true", "result": ""},
+        ).root == {"changed": "true", "result": ""}
 
     @pytest.mark.parametrize(
         "outputs",
-        [{"readme-changed": "true\nresult=/etc/passwd"}, {"Bad Name": "x"}, {"result": 0.5}],
+        [{"changed": "true\nresult=/etc/passwd"}, {"Bad Name": "x"}, {"result": 0.5}],
         ids=repr,
     )
     def test_step_outputs_are_single_lines(

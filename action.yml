@@ -40,6 +40,10 @@ inputs:
     description: "Where the SVG treemap the README shows is written, relative to the repo root"
     required: false
     default: docs/risk-heatmap.svg
+  atlas:
+    description: "Where the atlas (a Markdown card per module and its index) is written, relative to the repo root. Empty: no atlas"
+    required: false
+    default: docs/atlas
   coverage-report:
     description: >-
       The coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
@@ -84,9 +88,9 @@ outputs:
   result:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
-  readme-changed:
-    description: "Whether the README section and diagram changed (true|false)"
-    value: ${{ steps.run.outputs.readme-changed }}
+  changed:
+    description: "Whether the README section, the diagram or the atlas changed (true|false)"
+    value: ${{ steps.run.outputs.changed }}
 
 runs:
   using: composite
@@ -121,6 +125,7 @@ runs:
         FATHOM_OUTPUT_DIR: ${{ runner.temp }}/fathom
         FATHOM_README: ${{ inputs.readme }}
         FATHOM_DIAGRAM: ${{ inputs.diagram }}
+        FATHOM_ATLAS: ${{ inputs.atlas }}
         FATHOM_USE_CLAUDE: ${{ inputs.use-claude }}
         FATHOM_INCLUDE: ${{ inputs.include }}
         FATHOM_COVERAGE_REPORT: ${{ inputs.coverage-report }}

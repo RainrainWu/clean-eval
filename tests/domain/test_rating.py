@@ -75,6 +75,23 @@ class TestModuleRating:
         stored = rating.model_dump(mode="json", exclude={"labels"})
         assert ModuleRating.model_validate(stored).labels == []
 
+    def test_a_rating_stored_before_the_atlas_has_no_detail(
+        self,
+        rating,
+    ):
+        stored = rating.model_dump(mode="json", exclude={"depends_on", "dependents", "source_files", "functions"})
+        again = ModuleRating.model_validate(stored)
+        assert (again.depends_on, again.dependents, again.source_files, again.functions) == ([], [], [], [])
+
+    @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
+    def test_the_detail_survives_json(
+        self,
+        rating,
+    ):
+        again = ModuleRating.model_validate_json(rating.model_dump_json())
+        assert again.functions == rating.functions
+        assert (again.depends_on, again.source_files[0].path) == (["src/core"], "src/api/f00.py")
+
     def test_a_label_outside_the_vocabulary_is_refused(
         self,
     ):

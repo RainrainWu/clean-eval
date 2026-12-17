@@ -5,6 +5,12 @@ from collections.abc import Sequence
 from typing import Optional
 from xml.sax.saxutils import escape
 
+from fathom.domain.atlas import (
+    AtlasIndex,
+    CardLink,
+    IndexRow,
+    ModuleCard,
+)
 from fathom.domain.policy import (
     BANDS,
     Aspect,
@@ -12,15 +18,28 @@ from fathom.domain.policy import (
 )
 from fathom.domain.rating import (
     Heatmap,
+    ModuleFunction,
+    ModuleLabel,
     ModuleRating,
+    Scores,
 )
 from fathom.use_cases.interfaces import (
+    AtlasPresenter,
     DiagramPresenter,
     ReportPresenter,
+)
+from fathom.use_cases.rules.atlas import (
+    CARD_MARKER,
+    INDEX,
+    card_link,
 )
 from fathom.use_cases.rules.heatmap import (
     MARKERS,
     band,
+)
+from fathom.use_cases.rules.labels import (
+    TOP_LABELS,
+    driving_labels,
 )
 
 # Presenters: adaptors that turn a heatmap into the SVG diagram, the README block and a Markdown summary.
@@ -110,15 +129,10 @@ def format_loc(
     return "%dk" % round(lines / 1000) if lines >= 10000 else "%.1fk" % (lines / 1000) if lines >= 1000 else str(lines)
 
 
-TOP_LABELS = 3  # the labels shown for a module: what most drives its risk
-SHOWN_WEIGHT = 1.0  # a label accounting for fewer overall points is not shown
-
-
 def top_labels(
     module: ModuleRating,
 ) -> list[str]:
-    shown = [module_label for module_label in module.labels if module_label.weight >= SHOWN_WEIGHT]
-    return [module_label.label.value for module_label in shown[:TOP_LABELS]]
+    return [module_label.label.value for module_label in driving_labels(module)[:TOP_LABELS]]
 
 
 def riskiest_lines(
@@ -291,3 +305,147 @@ class MarkdownReportPresenter(ReportPresenter):
         tail += ["", legend()]
         notes = ["", "Notes: " + "; ".join(heatmap.notes) + "."] if heatmap.notes else []
         return "\n".join(head + rows + tail + notes) + "\n"
+
+
+# AtlasPresenter: the atlas as Markdown pages, a card per module and the index.
+
+LINK_ESCAPES = (("%", "%25"), (" ", "%20"), ("(", "%28"), (")", "%29"), ("<", "%3C"), (">", "%3E"), ("|", "%7C"))
+
+
+def link_target(
+    path: str,
+) -> str:
+    """A relative path as a Markdown link's target: the characters that would end or break it escaped."""
+    for raw, escaped in LINK_ESCAPES:
+        path = path.replace(raw, escaped)
+    return path
+
+
+def card_link_line(
+    link: CardLink,
+) -> str:
+    name = markdown_name(link.name)
+    return "- [%s](%s)" % (name, link_target(link.link)) if link.link else "- %s" % name
+
+
+def scores_line(
+    scores: Scores,
+) -> str:
+    aspects = " · ".join(
+        "%s %s"
+        % (aspect.label, "N/A" if getattr(scores, aspect.score_key) is None else getattr(scores, aspect.score_key))
+        for aspect in Aspect
+    )
+    return "%s **%s %d** · %s" % (BAND_STYLE[band(scores.overall)][1], band(scores.overall), scores.overall, aspects)
+
+
+def label_rows(
+    labels: list[ModuleLabel],
+) -> list[str]:
+    if not labels:
+        return ["Nothing stands out."]
+    rows = ["| Label | Overall points | Aspect points | Count | Evidence |", "|---|---|---|---|---|"]
+    for module_label in labels:
+        points = ", ".join("%s %.1f" % (aspect.label, value) for aspect, value in module_label.points.items())
+        evidence = "; ".join(module_label.evidence).replace("|", "\\|")
+        count = "" if module_label.count is None else str(module_label.count)
+        rows.append(
+            "| `%s` | %.1f | %s | %s | %s |" % (module_label.label.value, module_label.weight, points, count, evidence)
+        )
+    return rows
+
+
+def file_rows(
+    card: ModuleCard,
+) -> list[str]:
+    rows = ["| File | Lines |", "|---|---|"]
+    rows += ["| %s | %d |" % (markdown_name(f.path), f.loc) for f in card.files]
+    return rows + (["", "_%d more files._" % card.more_files] if card.more_files else [])
+
+
+def function_rows(
+    functions: list[ModuleFunction],
+) -> list[str]:
+    rows = ["| Function | Where | Lines | Complexity |", "|---|---|---|---|"]
+    return rows + [
+        "| %s | %s | %d | %d |"
+        % (
+            markdown_name(function.name),
+            markdown_name("%s:%d" % (function.file, function.line)),
+            function.lines,
+            function.complexity,
+        )
+        for function in functions
+    ]
+
+
+def tests_section(
+    card: ModuleCard,
+) -> list[str]:
+    tests = card.tests
+    reached = "%d of %d functions are reached by a test" % (tests.tested, tests.functions)
+    lines = ["- %s%s." % (reached, " (%d%%)" % tests.coverage if tests.coverage is not None else "")]
+    lines.append("- %d linked test files, %d lines (%.2f per source line)." % (tests.files, tests.loc, tests.ratio))
+    if tests.scales:
+        lines.append("- By scale: %s." % ", ".join("%s %d" % item for item in sorted(tests.scales.items())))
+    if card.untested:
+        lines += ["", "Functions no test reaches, largest first:", ""] + function_rows(card.untested)
+        lines += ["", "_%d more._" % card.more_untested] if card.more_untested else []
+    return lines
+
+
+def link_section(
+    title: str,
+    links: list[CardLink],
+) -> list[str]:
+    return ["", "## %s" % title, ""] + ([card_link_line(link) for link in links] or ["None."])
+
+
+def index_cell(
+    row: IndexRow,
+) -> str:
+    """The first cell of an index row: the folder or module, indented by its depth; a module links to its card."""
+    name = markdown_name(row.path.rsplit("/", 1)[-1] + ("" if row.card else "/"))
+    shown = "[%s](%s)" % (name, link_target(row.card)) if row.card else "**%s**" % name
+    return "&nbsp;&nbsp;" * row.depth + shown
+
+
+def index_line(
+    row: IndexRow,
+) -> str:
+    style = BAND_STYLE[row.band][1]
+    if row.card:
+        risk = "%s %d" % (style, row.overall or 0)
+        labels = ", ".join("`%s`" % label.value for label, _ in row.labels)
+    else:
+        risk = "%s %s · %d modules" % (style, row.band, row.modules)
+        labels = ", ".join("`%s` ×%d" % (label.value, count) for label, count in row.labels)
+    return "| %s | %s | %s |" % (index_cell(row), risk, labels)
+
+
+class MarkdownAtlasPresenter(AtlasPresenter):
+    def card(
+        self,
+        card: ModuleCard,
+    ) -> str:
+        lines = [CARD_MARKER, "# %s" % markdown_name(card.module), "", scores_line(card.scores), ""]
+        lines += ["[Atlas index](%s) · generated by fathom: don't edit." % link_target(card_link(card.path, INDEX))]
+        lines += ["", "## Why", ""] + label_rows(card.labels)
+        lines += ["", "## Files", ""] + file_rows(card)
+        lines += link_section("Depends on", card.depends_on) + link_section("Depended on by", card.dependents)
+        lines += ["", "## Tests", ""] + tests_section(card)
+        lines += ["", "## Hot spots", ""] + (function_rows(card.hot_spots) if card.hot_spots else ["No functions."])
+        return "\n".join(lines) + "\n"
+
+    def index(
+        self,
+        index: AtlasIndex,
+    ) -> str:
+        lines = ["<!-- fathom:atlas fingerprint=%s -->" % index.fingerprint, "# Atlas of %s" % index.repo, ""]
+        lines.append(
+            "Every module of `%s` at `%s` (%s), with its risk and what drives it; each links to its card. Generated by "
+            "fathom: don't edit." % (index.ref, index.sha, index.generated_at)
+        )
+        lines += ["", "| Module | Risk | What drives it |", "|---|---|---|"]
+        lines += [index_line(row) for row in index.rows]
+        return "\n".join(lines + ["", legend()]) + "\n"

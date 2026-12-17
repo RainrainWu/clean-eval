@@ -20,9 +20,11 @@ import click
 from pydantic import ValidationError
 
 from fathom.adaptor.presenters import (
+    MarkdownAtlasPresenter,
     MarkdownReportPresenter,
     SvgDiagramPresenter,
 )
+from fathom.domain.atlas import AtlasUpdate
 from fathom.domain.errors import HeatmapError
 from fathom.domain.rating import (
     Heatmap,
@@ -44,11 +46,13 @@ from fathom.external.github_actions import GitHubActionsGateway
 from fathom.external.language_profiles import PROFILES
 from fathom.external.languages import LanguageGateway
 from fathom.settings import (
+    ATLAS_FOLDER,
     DIAGRAM_PATH,
     Settings,
 )
 from fathom.use_cases.ci import start_run
 from fathom.use_cases.heatmap import (
+    publish_atlas,
     rate_revision,
     rate_working_tree,
     run_heatmap_action,
@@ -57,6 +61,7 @@ from fathom.use_cases.heatmap import (
 )
 from fathom.use_cases.interfaces import (
     Agent,
+    AtlasPresenter,
     CoverageReport,
     DiagramPresenter,
     Git,
@@ -116,6 +121,10 @@ def diagram_presenter() -> DiagramPresenter:
 
 def report_presenter() -> ReportPresenter:
     return MarkdownReportPresenter()
+
+
+def atlas_presenter() -> AtlasPresenter:
+    return MarkdownAtlasPresenter()
 
 
 def runner_for(
@@ -196,6 +205,7 @@ def run_atlas(
         agent,
         diagram_presenter(),
         report_presenter(),
+        atlas_presenter(),
         runner,
         log,
         folders,
@@ -348,8 +358,8 @@ def rate(
 
 @fathom.command(
     short_help="Put the heat map into the README.",
-    help="Put the heat map into the README section and its diagram file; nothing changes when the ratings are the "
-    "same. DATA is the data.json from rate.",
+    help="Put the heat map into the README section and its diagram file, and write the atlas: a card per module and "
+    "its index; nothing changes when the ratings are the same. DATA is the data.json from rate.",
 )
 @repository_options
 @heatmap_options
@@ -357,7 +367,13 @@ def rate(
 @click.option(
     "--svg", "svg_path", default=DIAGRAM_PATH, help="diagram path, relative to --repo (default %s)" % DIAGRAM_PATH
 )
-@click.option("--status-json", help="write {readme_changed, action, fingerprint, modules} here")
+@click.option(
+    "--atlas",
+    "atlas_folder",
+    default=ATLAS_FOLDER,
+    help="atlas folder, relative to --repo (default %s; empty: no atlas)" % ATLAS_FOLDER,
+)
+@click.option("--status-json", help="write {readme_changed, atlas_changed, action, fingerprint, modules} here")
 def readme(
     repo: str,
     model: Optional[str],
@@ -365,6 +381,7 @@ def readme(
     judgement: Optional[str],
     readme_path: str,
     svg_path: str,
+    atlas_folder: str,
     status_json: Optional[str],
 ) -> None:
     heatmap, levels = heatmap_and_judgement(data, judgement)
@@ -379,12 +396,16 @@ def readme(
         levels,
         policy,
     )
+    atlas = AtlasUpdate()
+    if atlas_folder:
+        atlas = publish_atlas(FS, atlas_presenter(), FS.join(root, atlas_folder), result.heatmap, policy)
     if status_json:
         FS.write_text(
             status_json,
             json.dumps(
                 {
                     "readme_changed": result.changed,
+                    "atlas_changed": atlas.changed,
                     "action": result.action,
                     "fingerprint": result.fingerprint,
                     "modules": len(result.heatmap.modules),
@@ -396,6 +417,10 @@ def readme(
         print("%s the heat map in %s and %s (%d modules)" % (verb, readme_path, svg_path, len(result.heatmap.modules)))
     else:
         print("unchanged: %s already shows these ratings (fingerprint %s)" % (readme_path, result.fingerprint))
+    if atlas.changed:
+        print("atlas %s: %d written, %d removed" % (atlas_folder, len(atlas.written), len(atlas.removed)))
+    elif atlas_folder:
+        print("unchanged: %s already shows these ratings" % atlas_folder)
 
 
 @fathom.command(

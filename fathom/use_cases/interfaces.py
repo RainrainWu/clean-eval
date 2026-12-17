@@ -15,6 +15,10 @@ from abc import (
 )
 from typing import Optional
 
+from fathom.domain.atlas import (
+    AtlasIndex,
+    ModuleCard,
+)
 from fathom.domain.rating import (
     FileSyntax,
     Heatmap,
@@ -332,7 +336,7 @@ class SourceLanguage(ABC):
         self,
         text: str,
     ) -> Optional[SourceStats]:
-        """The SourceStats of a source file: each function's lines and complexity (one, plus one per branch, loop,
+        """The SourceStats of a source file: each function's name, first line, lines and complexity (one, plus one per branch, loop,
         handler and extra boolean operand), how many are fully typed, and its error handlers that catch any error or
         drop the error, from its code outside its own test code. None when the text can't be read."""
 
@@ -480,6 +484,25 @@ class ReportPresenter(ABC):
         heatmap: Heatmap,
     ) -> str:
         """A short Markdown summary: the riskiest modules and what drives them."""
+
+
+class AtlasPresenter(ABC):
+    """The atlas as pages: a module's card and the index. Each card starts with the card marker
+    (`use_cases/rules/atlas.py`), and the index carries its fingerprint, so a later run knows what it wrote."""
+
+    @abstractmethod
+    def card(
+        self,
+        card: ModuleCard,
+    ) -> str:
+        """One module's card."""
+
+    @abstractmethod
+    def index(
+        self,
+        index: AtlasIndex,
+    ) -> str:
+        """The atlas index: every module as a folder tree, linking to its card."""
 
 
 class RunLog(ABC):

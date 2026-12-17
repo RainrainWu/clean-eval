@@ -21,8 +21,8 @@ jobs:
       - name: Check outputs
         env:
           RESULT: ${{ steps.heatmap.outputs.result }}
-          README_CHANGED: ${{ steps.heatmap.outputs.readme-changed }}
+          CHANGED: ${{ steps.heatmap.outputs.changed }}
         run: |
           test -s "$RESULT"
-          echo "readme-changed=$README_CHANGED"
+          echo "changed=$CHANGED"
           python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d['modules']), 'modules')" "$RESULT"

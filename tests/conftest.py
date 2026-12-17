@@ -23,6 +23,8 @@ from fathom.domain.rating import (
     Facts,
     Heatmap,
     Judgement,
+    ModuleFile,
+    ModuleFunction,
     ModuleLabel,
     ModuleRating,
     ModuleTests,
@@ -99,6 +101,10 @@ RATING: frozendict[str, Any] = frozendict(
         "overall": None,
         "facts": None,
         "labels": (),
+        "depends_on": (),
+        "dependents": (),
+        "source_files": (),
+        "functions": (),
     }
 )
 # A README that publishes the heat map: its `## Risk Heat Map` section, the block between the markers as `readme`
@@ -342,7 +348,8 @@ def package_repository_files(
 def ratings(
     request,
 ):
-    """ModuleRatings, one per spec in `request.param` (dicts over RATING's keys); one module "m" when not parametrized.
+    """ModuleRatings, one per spec in `request.param` (dicts over RATING's keys; `source_files` and `functions` hold
+    ModuleFile and ModuleFunction fields); one module "m" when not parametrized.
     A rating's overall score is the rules' to compute (use_cases/rules/heatmap.py); here it is the spec's `overall`, by
     default the worst aspect, and its baseline is its aspect scores."""
     built = []
@@ -381,6 +388,10 @@ def ratings(
                 ),
                 facts=None if s["facts"] is None else Facts.model_validate({**FACTS, **s["facts"]}),
                 labels=[ModuleLabel.model_validate(label) for label in s["labels"]],
+                depends_on=list(s["depends_on"]),
+                dependents=list(s["dependents"]),
+                source_files=[ModuleFile.model_validate(spec) for spec in s["source_files"]],
+                functions=[ModuleFunction.model_validate(spec) for spec in s["functions"]],
             )
         )
     return built
@@ -392,6 +403,53 @@ def rating(
 ):
     """The first of `ratings`: module "m", unless `ratings` is parametrized."""
     return ratings[0]
+
+
+@pytest.fixture
+def atlas_ratings():
+    """The `ratings` specs of an atlas: src/api (Critical; 22 files, 30 functions of which 24 untested; depends on
+    src/core, and a script outside every module depends on it), src/core (on which src/api depends) and tools."""
+    return [
+        {
+            "name": "src/api",
+            "loc": 3000,
+            "biz": 90,
+            "effects": 80,
+            "entropy": 30,
+            "unverified": 70,
+            "labels": (
+                {"label": "writes-database", "weight": 30.0, "points": {"effects": 60.0}},
+                {"label": "untested", "weight": 20.0, "points": {"unverified": 70.0}},
+                {"label": "todos", "weight": 0.5, "points": {"entropy": 2.0}},
+            ),
+            "depends_on": ("src/core",),
+            "dependents": ("scripts/run.py",),
+            "source_files": tuple({"path": "src/api/f%02d.py" % index, "loc": 200 - index} for index in range(22)),
+            "functions": tuple(
+                {
+                    "name": "f%d" % index,
+                    "file": "src/api/a.py",
+                    "line": 1 + 10 * index,
+                    "lines": 5 + index,
+                    "complexity": 1 + index % 4,
+                    "tested": index % 5 == 0,
+                }
+                for index in range(30)
+            ),
+        },
+        {
+            "name": "src/core",
+            "loc": 1000,
+            "biz": 40,
+            "effects": 10,
+            "entropy": 20,
+            "unverified": 30,
+            "labels": ({"label": "untested", "weight": 5.0, "points": {"unverified": 30.0}},),
+            "dependents": ("src/api",),
+            "source_files": ({"path": "src/core/m.py", "loc": 1000},),
+        },
+        {"name": "tools", "loc": 200, "biz": 5, "effects": 5, "entropy": 5, "unverified": 5},
+    ]
 
 
 @pytest.fixture
@@ -734,6 +792,7 @@ def gateway_rules():
             "SourceLanguage": ("external/languages.py",),  # one per language
             "DiagramPresenter": ("adaptor/presenters.py",),
             "ReportPresenter": ("adaptor/presenters.py",),
+            "AtlasPresenter": ("adaptor/presenters.py",),
             "RunLog": ("external/cli.py",),  # a CI run's log is the console, the driver's
         },
         drivers={"__main__.py", "external/cli.py", "external/agent_guard.py"},  # the console is theirs

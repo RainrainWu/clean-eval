@@ -23,7 +23,7 @@ uv run ruff format .                                     # format: Black's style
 uv run ty check                                          # type check: the package, the tests and .github/scripts
 uv run python -I fathom rate --out <dir>                 # rate this repository -> <dir>/data.json
 uv run python -I fathom report <dir>/data.json           # the summary table
-uv run python -I fathom readme <dir>/data.json           # write the README's heat map and the diagram
+uv run python -I fathom readme <dir>/data.json           # write the README's heat map, the diagram and docs/atlas/
 ```
 
 - **Other commands:** `action`, which the GitHub Action runs, and `guard`, the CI agent's hook; see `fathom --help`.
@@ -38,8 +38,8 @@ The package is in four layers. Imports point inward only: domain ‚Üê use_cases ‚
 | Layer | Holds |
 |---|---|
 | `domain/` | pydantic data models, and the enumerations (`StrEnum`) of their closed value sets; every invariant is a validator |
-| `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules: `heatmap.py`, `labels.py` (what drives a module's risk), `run.py` (what a CI run's report is cleaned of) and `analysis.py`. Business logic only: no external tool's formats or conventions |
-| `adaptor/` | the presenters (SVG treemap, Markdown summary) |
+| `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules: `heatmap.py`, `labels.py` (what drives a module's risk), `atlas.py` (the module cards and their index), `run.py` (what a CI run's report is cleaned of) and `analysis.py`. Business logic only: no external tool's formats or conventions |
+| `adaptor/` | the presenters (SVG treemap, Markdown summary, Markdown atlas) |
 | `external/` | one gateway per external dependency (git, GitHub Actions, Claude Code, the coverage report, a language's source, files, the environment and clock), holding all there is to know about it; the click command line `cli.py` (the entry point of every utility, and the composition root) and the CI agent's guard `agent_guard.py` |
 
 Beside the layers, `settings.py` holds `Settings` (pydantic-settings): everything a run reads from its environment, in
@@ -64,7 +64,7 @@ The action runs one command, `fathom action`. Its inputs are environment variabl
    Claude Code gateway, behind the `Agent` interface). The `fathom guard` hook allows only listed paths and tools. It
    takes no instructions from the checkout: no CLAUDE.md, AGENTS.md, rules or skills.
 3. It validates the agent's levels, entry by entry, and applies them.
-4. It writes the README's section and the diagram, and reports the heat map, redacted, as the job summary.
+4. It writes the README's section, the diagram and the atlas (`docs/atlas/`), and reports the heat map, redacted, as the job summary.
 
 `fathom/external/AGENTS.md` has its safety rules.
 
@@ -115,7 +115,7 @@ The action runs one command, `fathom action`. Its inputs are environment variabl
 - **A repository's own `.fathom/risk-model.json` overrides the bundled defaults** of `domain/policy.py`; its
   contract is in `.claude/skills/fathom/references/rate.md`.
 - **Don't hand-edit generated output.** `fathom readme` writes the README's `## Risk Heat Map` section (between its
-  markers) and `docs/risk-heatmap.svg`.
+  markers), `docs/risk-heatmap.svg` and the atlas in `docs/atlas/`.
 - **The action never commits.**
 - **The CI agent takes no instructions from the checkout it rates.** `external/claude_code.py` keeps `--restricted`,
   sets

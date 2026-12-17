@@ -34,6 +34,7 @@ from pydantic_settings import (
 CLAUDE_CODE_VERSION = "2.1.328"  # the Claude Code the action installs (action.yml's claude-code-version default)
 MAX_TURNS = 60
 DIAGRAM_PATH = "docs/risk-heatmap.svg"  # where the README's heat-map diagram goes, relative to the repository
+ATLAS_FOLDER = "docs/atlas"  # where the atlas's cards and index go, relative to the repository
 
 
 # A group of settings: read-only, each field named by the variable it is read from.
@@ -75,7 +76,7 @@ class RunSettings(BaseModel):
 
 
 class HeatmapSettings(BaseModel):
-    """The risk heat map's inputs: where its README and diagram go, whether the agent levels the aspects, which paths
+    """The risk heat map's inputs: where its README, diagram and atlas go, whether the agent levels the aspects, which paths
     it rates and the coverage report it reads."""
 
     model_config = GROUP
@@ -89,6 +90,11 @@ class HeatmapSettings(BaseModel):
         DIAGRAM_PATH,
         alias="FATHOM_DIAGRAM",
         description="the diagram, in the workspace",
+    )
+    atlas: str = Field(
+        ATLAS_FOLDER,
+        alias="FATHOM_ATLAS",
+        description="the atlas folder, in the workspace (empty: no atlas)",
     )
     use_claude: bool = Field(
         False,

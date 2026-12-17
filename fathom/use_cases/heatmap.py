@@ -9,6 +9,7 @@ from collections import (
 from collections.abc import Sequence
 from typing import Optional
 
+from fathom.domain.atlas import AtlasUpdate
 from fathom.domain.errors import (
     HeatmapError,
     NoSourceFiles,
@@ -23,12 +24,15 @@ from fathom.domain.rating import (
     Judgement,
     Language,
     LineCoverage,
+    ModuleFile,
+    ModuleFunction,
     ModuleRating,
     RatingCache,
     ReadmeUpdate,
     Snapshot,
     SourceFile,
     Sources,
+    SourceStats,
     TopFile,
 )
 from fathom.domain.run import (
@@ -44,6 +48,7 @@ from fathom.use_cases.ci import (
 )
 from fathom.use_cases.interfaces import (
     Agent,
+    AtlasPresenter,
     Clock,
     CoverageReport,
     DiagramPresenter,
@@ -64,6 +69,14 @@ from fathom.use_cases.rules.analysis import (
     knowledge_graph,
     split_modules,
     test_files_to_modules,
+)
+from fathom.use_cases.rules.atlas import (
+    INDEX,
+    INDEX_FINGERPRINT,
+    atlas_index,
+    card_path,
+    module_card,
+    stale_cards,
 )
 from fathom.use_cases.rules.heatmap import (
     apply_levels,
@@ -361,7 +374,7 @@ def module_facts(
     """The Facts of the module `name`, made of `mod_files`, from what rate_modules reads of the whole repository."""
     loc = sum(f.loc for f in mod_files)
     py = [s for s in (signals[f.path].stats for f in mod_files) if s is not None]
-    n = sum(len(s.funcs) for s in py)
+    n = sum(len(s.functions) for s in py)
     counts, examples = module_effects(mod_files, signals)
     functions = funcs_of.get(name, [])
     linked, test_files = linked_tests(functions, graph)
@@ -370,7 +383,7 @@ def module_facts(
         loc=loc,
         files=len(mod_files),
         share=loc / total_loc,
-        funcs=[x for s in py for x in s.funcs],
+        funcs=[(function.lines, function.complexity) for s in py for function in s.functions],
         typed_share=sum(s.typed for s in py) / n if n else None,
         broad=sum(s.broad for s in py),
         swallow=sum(s.swallow for s in py),
@@ -407,10 +420,54 @@ def module_top_files(
             TopFile(
                 path=f.path,
                 loc=f.loc,
-                max_fn=max((x[0] for x in stats.funcs), default=0) if stats else None,
+                max_fn=max((function.lines for function in stats.functions), default=0) if stats else None,
             )
         )
     return out
+
+
+def module_functions(
+    mod_files: list[SourceFile],
+    signals: dict[str, FileSignals],
+    graph: Graph,
+) -> list[ModuleFunction]:
+    """The functions of a module's files, by file in source order, each marked by whether the knowledge `graph` links a
+    test to it."""
+    return [
+        ModuleFunction(
+            **function.model_dump(),
+            file=f.path,
+            tested=bool(graph.tested.get("%s::%s" % (f.path, function.name))),
+        )
+        for f in sorted(mod_files, key=lambda source_file: source_file.path)
+        for function in (signals[f.path].stats or SourceStats()).functions
+    ]
+
+
+def with_detail(
+    rating: ModuleRating,
+    mod_files: list[SourceFile],
+    signals: dict[str, FileSignals],
+    graph: Graph,
+    fan_in: defaultdict[str, set[str]],
+    fan_out: defaultdict[str, set[str]],
+) -> ModuleRating:
+    """`rating` with what a module card shows besides its scores: the modules it depends on and those that depend on
+    it, its files and its functions."""
+    return rating.model_copy(
+        update={
+            "depends_on": sorted(fan_out[rating.name]),
+            "dependents": sorted(fan_in[rating.name]),
+            "source_files": [
+                ModuleFile(
+                    path=f.path,
+                    loc=f.loc,
+                )
+                for f in sorted(mod_files, key=lambda source_file: (-source_file.loc, source_file.path))
+            ],
+            "functions": module_functions(mod_files, signals, graph),
+        },
+    )
 
 
 def rate_modules(
@@ -430,26 +487,33 @@ def rate_modules(
     funcs_of, test_mods = functions_by_module(graph, file_mod), test_files_to_modules(graph, file_mod)
     test_loc = {f.path: f.loc + f.test_loc if f.is_test else f.test_loc for f in files if f.is_test or f.test_loc}
     ratings = [
-        with_labels(
-            rate_module(
-                module_facts(
-                    name,
-                    fl,
-                    signals,
-                    graph,
-                    funcs_of,
-                    fan_in,
-                    fan_out,
-                    test_loc,
-                    test_mods,
-                    line_rates,
-                    total_loc,
+        with_detail(
+            with_labels(
+                rate_module(
+                    module_facts(
+                        name,
+                        fl,
+                        signals,
+                        graph,
+                        funcs_of,
+                        fan_in,
+                        fan_out,
+                        test_loc,
+                        test_mods,
+                        line_rates,
+                        total_loc,
+                        policy,
+                    ),
+                    module_top_files(fl, signals),
                     policy,
                 ),
-                module_top_files(fl, signals),
                 policy,
             ),
-            policy,
+            fl,
+            signals,
+            graph,
+            fan_in,
+            fan_out,
         )
         for name, fl in mods.items()
     ]
@@ -620,6 +684,48 @@ def update_readme(
     )
 
 
+# Use case: write the atlas, a card per module and the index, into its folder, through the FileSystem interface and an
+# AtlasPresenter. Only a card whose text changed is written, the index only when what it shows changed (its
+# fingerprint), and a card of a module that is gone is removed: a refresh with the same ratings writes nothing.
+
+
+def publish_atlas(
+    fs: FileSystem,
+    presenter: AtlasPresenter,
+    folder: str,
+    heatmap: Heatmap,
+    policy: Policy,
+) -> AtlasUpdate:
+    """Refresh the atlas of the finalized `heatmap` in `folder`."""
+    carded = {module.name for module in heatmap.modules}
+    cards = {card_path(module.name): presenter.card(module_card(module, carded, policy)) for module in heatmap.modules}
+    index = atlas_index(heatmap, cards)
+    listed = [path.replace(fs.sep, "/") for path in fs.files_under(folder)]
+    texts = {path: fs.read_text(atlas_file(fs, folder, path)) for path in listed if path.endswith(".md")}
+    written = [path for path, text in sorted(cards.items()) if texts.get(path) != text]
+    previous = INDEX_FINGERPRINT.search(texts.get(INDEX, ""))
+    if previous is None or previous.group(1) != index.fingerprint:
+        written.append(INDEX)
+    removed = stale_cards(listed, texts, set(cards))
+    for path in written:
+        fs.write_text(atlas_file(fs, folder, path), presenter.index(index) if path == INDEX else cards[path])
+    for path in removed:
+        fs.remove(atlas_file(fs, folder, path))
+    return AtlasUpdate(
+        written=written,
+        removed=removed,
+    )
+
+
+def atlas_file(
+    fs: FileSystem,
+    folder: str,
+    path: str,
+) -> str:
+    """The file at `path` ("/"-separated) in the atlas `folder`."""
+    return fs.join(folder, *path.split("/"))
+
+
 def finalize_heatmap_report(
     fs: FileSystem,
     env: Environment,
@@ -688,6 +794,7 @@ def publish_heatmap(
     env: Environment,
     diagram: DiagramPresenter,
     report: ReportPresenter,
+    atlas: AtlasPresenter,
     log: RunLog,
     folders: RunFolders,
     settings: Settings,
@@ -695,9 +802,10 @@ def publish_heatmap(
     judgement: Optional[Judgement],
     policy: Policy,
 ) -> StepOutputs:
-    """Put the heat map into the settings' README and diagram (relative to the workspace) and write its report: the
-    summary as the run's report, the finalized heat map as its result; its step output `readme-changed`. Each gets its
-    own copy of the heat map, since finalizing one applies the levels in place."""
+    """Put the heat map into the settings' README, diagram and atlas folder (relative to the workspace; no atlas when
+    the setting is empty) and write its report: the summary as the run's report, the finalized heat map as its result;
+    its step output `changed`, whether any of the three changed. Each gets its own copy of the heat map, since
+    finalizing one applies the levels in place."""
     readme = settings.heatmap.readme
     update = update_readme(
         fs,
@@ -710,11 +818,18 @@ def publish_heatmap(
     )
     final, text = summarize_heatmap(report, heatmap.model_copy(deep=True), judgement, policy)
     log.show("%s: %s (fingerprint %s)" % (readme, "updated" if update.changed else "unchanged", update.fingerprint))
+    changed = update.changed
+    if settings.heatmap.atlas:
+        refreshed = publish_atlas(fs, atlas, fs.join(folders.workspace, settings.heatmap.atlas), update.heatmap, policy)
+        log.show(
+            "%s: %d written, %d removed" % (settings.heatmap.atlas, len(refreshed.written), len(refreshed.removed))
+        )
+        changed = changed or refreshed.changed
     fs.write_text(fs.join(folders.out, "heatmap.md"), text)
     save_heatmap(fs, final, fs.join(folders.out, "result.json"))
     finalize_heatmap_report(fs, env, folders.out)
     return StepOutputs(
-        {"readme-changed": "true" if update.changed else "false"},
+        {"changed": "true" if changed else "false"},
     )
 
 
@@ -728,6 +843,7 @@ def run_heatmap_action(
     agent: Agent,
     diagram: DiagramPresenter,
     report: ReportPresenter,
+    atlas: AtlasPresenter,
     runner: Runner,
     log: RunLog,
     folders: RunFolders,
@@ -748,5 +864,5 @@ def run_heatmap_action(
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))
     judgement = level_with_the_agent(agent, fs, env, log, folders, settings)
     log.step("Publish the heat map")
-    outputs = publish_heatmap(fs, env, diagram, report, log, folders, settings, heatmap, judgement, policy)
+    outputs = publish_heatmap(fs, env, diagram, report, atlas, log, folders, settings, heatmap, judgement, policy)
     report_run(fs, runner, folders, "Risk Heat Map", outputs)

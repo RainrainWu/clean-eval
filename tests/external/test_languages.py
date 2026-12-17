@@ -46,8 +46,20 @@ class TestTheContract:
     ):
         stats = python_language.stats(typed_and_loose_functions)
         assert stats is not None
-        assert (len(stats.funcs), stats.typed, stats.broad, stats.swallow) == (2, 1, 1, 1)
-        assert stats.funcs[0] == (4, 3)  # four lines; one if and one boolean operator on top of the base path
+        assert (len(stats.functions), stats.typed, stats.broad, stats.swallow) == (2, 1, 1, 1)
+        assert (stats.functions[0].lines, stats.functions[0].complexity) == (
+            4,
+            3,
+        )  # four lines; one if and one boolean operator on top of the base path
+
+    def test_functions_are_named_with_the_line_they_start_on(
+        self,
+        python_language,
+        typed_and_loose_functions,
+    ):
+        stats = python_language.stats(typed_and_loose_functions)
+        assert stats is not None
+        assert [(function.name, function.line) for function in stats.functions] == [("typed", 2), ("loose", 8)]
 
     def test_the_syntax_names_definitions_imports_and_names_used(
         self,
@@ -118,7 +130,7 @@ class TestPython:
             PYTHON,
         ).stats('def f() -> str:\n    """If this, or that, for all."""\n    return "and or"  # if\n')
         assert stats is not None
-        assert stats.funcs == [(3, 1)]
+        assert [(function.lines, function.complexity) for function in stats.functions] == [(3, 1)]
 
 
 class TestGo:
@@ -160,7 +172,7 @@ class TestGo:
             GO,
         ).stats(go_signals)
         assert stats is not None
-        assert stats.funcs == [(11, 6), (4, 1), (9, 2)]
+        assert [(function.lines, function.complexity) for function in stats.functions] == [(11, 6), (4, 1), (9, 2)]
         assert (stats.typed, stats.broad, stats.swallow) == (1, 2, 3)
 
     def test_a_package_is_its_folder(
@@ -243,7 +255,7 @@ class TestRust:
         ).stats(rust_signals)
         assert stats is not None
         # each match arm adds a path
-        assert stats.funcs == [(10, 7), (11, 3), (8, 4)]
+        assert [(function.lines, function.complexity) for function in stats.functions] == [(10, 7), (11, 3), (8, 4)]
         assert (stats.typed, stats.broad, stats.swallow) == (3, 3, 2)
 
     def test_use_lists_are_expanded(
