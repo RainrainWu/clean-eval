@@ -1,7 +1,8 @@
-# Refresh the README "Risk Heat Map" weekly and open a PR when it changes. No Claude credentials needed; with
-# `use-claude: "true"`, sign in as fathom-retro.yml does.
-# Run it once by hand (Actions tab, "Run workflow") to publish the first heat map: a PR review needs it. Opening the PR
-# needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# Refresh the README "Risk Heat Map" weekly and open a PR when it changes. No Claude credentials needed. With
+# `use-claude: "true"`, also pass `anthropic-api-key` (or `claude-code-oauth-token`), or sign in keylessly with
+# `anthropic-federation-rule-id` and its organization and service-account IDs (the job then needs `id-token: write`).
+# Run it once by hand (Actions tab, "Run workflow") to publish the first heat map. Opening the PR needs
+# Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 name: fathom atlas
 on:
   schedule:
@@ -22,7 +23,7 @@ jobs:
           persist-credentials: false  # create-pull-request authenticates with its own token
       - id: heatmap
         name: fathom atlas
-        uses: RainrainWu/fathom/atlas@v3
+        uses: RainrainWu/fathom@v3
       - if: steps.heatmap.outputs.readme-changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:

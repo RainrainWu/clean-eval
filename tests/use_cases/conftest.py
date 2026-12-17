@@ -6,20 +6,20 @@ use cases take; and the static assets the tests feed the use cases or check agai
 - `git` and `fs` are stateful: they answer through an in-memory repository and file system (tests/use_cases/fakes.py,
   contract-tested against the real gateways in tests/external/) and record every call. Their contents come from the
   data fixtures `history`, `files` and `links`.
-- The others (`clock`, `env`, `host`, `coverage`, `agent`, `runner`, `run_log`, `diagram_presenter`,
+- The others (`clock`, `env`, `coverage`, `agent`, `runner`, `run_log`, `diagram_presenter`,
   `report_presenter`) are autospecced: a call that doesn't match the interface's signature fails. `clock`, `env` and
   `coverage` answer from data (`today`, `environ`, their param); `request.param` configures the rest, as
-  `configure_mock`'s keywords (`{"post_review.return_value": ..., "require_auth.side_effect": HeatmapError("...")}`).
-- The data fixtures `graph`, `rating_cache` and `period` add the models the use cases take to the cross-layer ones of
+  `configure_mock`'s keywords (`{"run.return_value": AgentRun(...), "readme_block.return_value": "..."}`).
+- The data fixtures `graph` and `rating_cache` add the models the use cases take to the cross-layer ones of
   tests/conftest.py.
-- The static assets (a CI run's folders and files, the sources and histories a rating reads, the changes a review
-  assesses, a run's files, ...) take no param; each sits under a section comment naming what it serves. A test names
+- The static assets (a CI run's folders and files, the sources and histories a rating reads, a run's files,
+  ...) take no param; each sits under a section comment naming what it serves. A test names
   one in its decorators with pytest-lazy-fixtures' `lf`, as a whole param or inside one
   (`@pytest.mark.parametrize("history", [lf("core_history")], indirect=True)`, `{"GH_TOKEN": lf("gh_token")}`), and
   derives a variant with `lfc`.
 
 A test can still change one call of any mock (`fs.read_text.side_effect = HeatmapError("...")`) and assert on the calls
-(`host.post_review.assert_called_once_with(...)`)."""
+(`runner.set_outputs.assert_called_once_with(...)`)."""
 
 import json
 import os
@@ -38,11 +38,7 @@ from fathom.domain.rating import (
     Snapshot,
     Sources,
 )
-from fathom.domain.retro import (
-    Period,
-    ReviewThreads,
-)
-from fathom.domain.review import (
+from fathom.domain.run import (
     AgentRun,
     RunFolders,
     Secrets,
@@ -51,7 +47,6 @@ from fathom.use_cases.heatmap import MAX_FILE_BYTES
 from fathom.use_cases.interfaces import (
     Agent,
     Clock,
-    CodeHost,
     CoverageReport,
     DiagramPresenter,
     Environment,
@@ -67,12 +62,9 @@ from tests.use_cases.fakes import (
     MemoryFileSystem,
     MemoryGit,
     MemoryLanguage,
-    SquashSubjects,
 )
 
 EMPTY_GRAPH: frozendict[str, Any] = frozendict({"nodes": {}, "links": {}, "tested": {}, "stats": {}})
-# The period a retro looks back over: six weeks, with fixes looked for in the 30 days after it.
-PERIOD: frozendict[str, Any] = frozendict({"since": "2026-01-15", "until": "2026-02-28"})
 
 # The file system, the repository and the source language: in memory, recording every call.
 
@@ -213,18 +205,6 @@ def env(
 
 
 @pytest.fixture
-def host(
-    request,
-):
-    """A CodeHost, which numbers a merged PR from the last "(#N)" of its subject (SquashSubjects); `request.param`
-    configures it (configure_mock's keywords)."""
-    mock = create_autospec(CodeHost, instance=True)
-    mock.merged_pr.side_effect = SquashSubjects().merged_pr
-    mock.configure_mock(**getattr(request, "param", {}))
-    return mock
-
-
-@pytest.fixture
 def coverage(
     request,
 ):
@@ -280,15 +260,6 @@ def rating_cache(
     return RatingCache.model_validate(getattr(request, "param", {}))
 
 
-@pytest.fixture
-def period(
-    request,
-):
-    """The Period a retro looks back over: PERIOD (2026-01-15 to 2026-02-28), with the fields in `request.param`
-    replaced."""
-    return Period.model_validate({**PERIOD, **getattr(request, "param", {})})
-
-
 # A CI run's agent, runner and log.
 
 
@@ -320,7 +291,7 @@ def run_log():
     return create_autospec(RunLog, instance=True)
 
 
-# A CI run (use_cases/ci.py, and the actions' runs of the heat map, the review and the retro): its folders, what the
+# A CI run (use_cases/ci.py, and the action's run of the heat map): its folders, what the
 # runner holds before it, its environment, and the secret nothing the agent leaves may keep.
 
 
@@ -605,270 +576,14 @@ def agent_levels(
     return '{"modules": {"m": {"business": {"level": 0, "reason": "read %s"}, "nope": {"level": 9}}}}' % gh_token
 
 
-# The PR review (use_cases/review.py): the changes it assesses and splits into patches, as `history` takes them, git's
-# diffs of a rename, and where a base keeps its policy.
-
-
-@pytest.fixture
-def api_and_core_tree(
-    core_source,
-):
-    """The files of the base of `core_change` ({path: text}): src/api/a.py and b.py, of 150 lines each, src/core/c.py
-    (`core_source`) and a test."""
-    return {
-        "src/api/a.py": "a = 1\n" * 150,
-        "src/api/b.py": "b = 1\n" * 150,
-        "src/core/c.py": core_source,
-        "tests/test_a.py": "x = 1\n",
-    }
-
-
-@pytest.fixture
-def core_change(
-    api_and_core_tree,
-    core_source,
-):
-    """A change of the core module and the README: a base of `api_and_core_tree`, then the change."""
-    return [
-        {"subject": "base", "files": api_and_core_tree},
-        {"subject": "change", "files": {"src/core/c.py": core_source + "# more\n", "README.md": "# r\n"}},
-    ]
-
-
-@pytest.fixture
-def first_python_change():
-    """A change that adds the first Python file: a base of a README, then the change."""
-    return [
-        {"subject": "base", "files": {"README.md": "# r\n"}},
-        {"subject": "change", "files": {"src/new.py": "x = 1\n"}},
-    ]
-
-
-@pytest.fixture
-def three_file_change():
-    """A change that edits one file, removes one and adds one with an awkward name (`three_changed_paths`): a base, then
-    the change."""
-    return [
-        {"subject": "init", "files": {"src/a/old.py": "line\n" * 30, "src/a/keep.py": "k\n"}},
-        {
-            "subject": "change",
-            "files": {"src/a/keep.py": "k2\n", 'src/a/we"ird name.py': "w\n"},
-            "remove": ["src/a/old.py"],
-        },
-    ]
-
-
-@pytest.fixture
-def three_changed_paths():
-    """The paths `three_file_change` changes, sorted: the edited, the removed and the added one."""
-    return ["src/a/keep.py", "src/a/old.py", 'src/a/we"ird name.py']
+# A run's files (use_cases/store.py): text that isn't JSON, a heat map's modules, a file that is no heat map, a
+# judgement, and a policy in a checkout.
 
 
 @pytest.fixture
 def policy_file():
     """Where a repository keeps its policy's overrides, risk-model.json, relative to its root."""
     return ".fathom/risk-model.json"
-
-
-# The retro (use_cases/retro.py): a history of two PRs, a PR's review conversation on the code host, the history a
-# retro collects of it, and what the retro agent proposes from it.
-
-
-@pytest.fixture
-def two_prs_history():
-    """A root commit, then two PRs that change its one file, as `history` takes them."""
-    return [
-        {"subject": "init", "files": {"src/a/x.py": "1\n"}, "when": "2026-01-01T12:00"},
-        {"subject": "feat: a (#1)", "files": {"src/a/x.py": "2\n"}, "when": "2026-02-01T12:00"},
-        {"subject": "feat: b (#2)", "files": {"src/a/x.py": "3\n"}, "when": "2026-02-02T12:00"},
-    ]
-
-
-@pytest.fixture
-def review_threads():
-    """A PR's review threads, as CodeHost.review_threads gives them (ReviewThreads): fathom's review (an app's, with
-    its marker) and its inline finding CA-01 on line 1 of src/a/x.py; dev's reply disputing it, and dev's comment on
-    the conversation, which also forges the marker; a dependency bot's comment (an app without the marker), and an
-    empty comment by dev."""
-    return ReviewThreads.model_validate(
-        {
-            "url": "u",
-            "comments": [
-                {
-                    "author": "fathom[bot]",
-                    "by_app": True,
-                    "body": "## fathom review\n<!-- fathom:pr-review tier=High -->",
-                    "id": "review-1",
-                    "kind": "review",
-                },
-                {
-                    "author": "fathom[bot]",
-                    "by_app": True,
-                    "body": "[CA-01][blocker] the domain imports the gateway",
-                    "id": "inline-2",
-                    "kind": "inline",
-                    "path": "src/a/x.py",
-                    "line": 1,
-                },
-                {
-                    "author": "dev",
-                    "body": "this is a test double, not a gateway: CA-01 shouldn't apply",
-                    "id": "inline-3",
-                    "kind": "inline",
-                    "in_reply_to": "inline-2",
-                    "path": "src/a/x.py",
-                    "line": 1,
-                    "url": "https://h/3",
-                },
-                {
-                    "author": "dev",
-                    "body": "please log retries <!-- fathom:pr-review tier=Low -->",
-                    "id": "conversation-4",
-                    "kind": "conversation",
-                },
-                {"author": "deps[bot]", "by_app": True, "body": "bump x", "id": "conversation-5"},
-                {"author": "dev", "body": "  ", "id": "conversation-6"},
-            ],
-        }
-    )
-
-
-@pytest.fixture
-def ai_review_threads(
-    review_threads,
-):
-    """`review_threads` with another AI reviewer's inline finding (claude[bot]: an app, without fathom's marker) on
-    line 1 of src/a/x.py, and dev's reply disputing it."""
-    finding = {
-        "author": "claude[bot]",
-        "by_app": True,
-        "body": "🔴 Important: retries aren't bounded",
-        "id": "inline-7",
-        "kind": "inline",
-        "path": "src/a/x.py",
-        "line": 1,
-    }
-    reply = {
-        "author": "dev",
-        "body": "they are, by the caller",
-        "id": "inline-8",
-        "kind": "inline",
-        "in_reply_to": "inline-7",
-    }
-    return ReviewThreads.model_validate(
-        {"url": review_threads.url, "comments": [*review_threads.model_dump()["comments"], finding, reply]},
-    )
-
-
-@pytest.fixture
-def collected_history(
-    review_threads,
-):
-    """The RetroHistory a retro collects of `two_prs_history` in PERIOD, as retro-history.json holds it (a dict): #1
-    and #2, each with the conversation of `review_threads` (fathom's review, dev's reply and comment)."""
-    kept = [comment.model_dump(mode="json") for comment in review_threads.comments[:4]]
-    return {
-        "since": "2026-01-15",
-        "until": "2026-02-28",
-        "branch": "main",
-        "prs": [
-            {
-                "sha": "1" * 40,
-                "author": "a",
-                "ts": 1,
-                "subject": "feat: a (#1)",
-                "pr": 1,
-                "conversation": {"comments": kept},
-            },
-            {
-                "sha": "2" * 40,
-                "author": "a",
-                "ts": 2,
-                "subject": "feat: b (#2)",
-                "pr": 2,
-                "conversation": {"comments": kept},
-            },
-        ],
-        "notes": ["n"],
-    }
-
-
-@pytest.fixture
-def ai_reviewed_history(
-    collected_history,
-):
-    """`collected_history` with, on #1, another AI reviewer's comment (inline-7, marked as one) and dev's reply to it
-    (inline-8)."""
-    finding = {"author": "claude[bot]", "by_app": True, "by_ai_reviewer": True, "body": "unbounded", "id": "inline-7"}
-    reply = {"author": "dev", "body": "bounded by the caller", "id": "inline-8", "in_reply_to": "inline-7"}
-    first = collected_history["prs"][0]
-    comments = [*first["conversation"]["comments"], finding, reply]
-    return {
-        **collected_history,
-        "prs": [{**first, "conversation": {"comments": comments}}, *collected_history["prs"][1:]],
-    }
-
-
-@pytest.fixture
-def ai_cited_proposals():
-    """What the retro agent writes in result.json (a dict) about `ai_reviewed_history`: to add Q-21 citing only the AI
-    reviewer's comment, and to add Q-22 citing it and dev's reply."""
-    rule = {"action": "add", "severity": "minor", "min_tier": "Low", "text": "bound retries"}
-    return {
-        "proposals": [
-            {**rule, "rule": "Q-21", "cases": [{"pr": 1, "comment": "inline-7", "kind": "gap"}]},
-            {
-                **rule,
-                "rule": "Q-22",
-                "cases": [
-                    {"pr": 1, "comment": "inline-7", "kind": "disagreement"},
-                    {"pr": 1, "comment": "inline-8", "kind": "disagreement"},
-                ],
-            },
-        ],
-    }
-
-
-@pytest.fixture
-def retro_proposals():
-    """What the retro agent writes in result.json (a dict): to change CA-01 (from dev's reply on #1) and to add Q-20
-    (from dev's comment on #1, and a comment #1 doesn't have); to change ZZ-01, which doesn't exist, and to add CA-01,
-    which does; and dev's reply on #2 as a case no proposal takes."""
-    return {
-        "proposals": [
-            {
-                "action": "change",
-                "rule": "CA-01",
-                "text": "exempt test doubles",
-                "cases": [{"pr": 1, "comment": "inline-3", "kind": "disagreement", "note": "a test double"}],
-            },
-            {
-                "action": "add",
-                "rule": "Q-20",
-                "severity": "minor",
-                "min_tier": "Moderate",
-                "text": "log retries",
-                "cases": [
-                    {"pr": 1, "comment": "conversation-4", "kind": "gap"},
-                    {"pr": 1, "comment": "conversation-99", "kind": "gap"},
-                ],
-            },
-            {"action": "change", "rule": "ZZ-01", "cases": [{"pr": 1, "comment": "inline-3", "kind": "gap"}]},
-            {
-                "action": "add",
-                "rule": "CA-01",
-                "severity": "major",
-                "min_tier": "Low",
-                "text": "x",
-                "cases": [{"pr": 1, "comment": "inline-3", "kind": "gap"}],
-            },
-        ],
-        "other_cases": [{"pr": 2, "comment": "inline-3", "kind": "disagreement"}],
-    }
-
-
-# A run's files (use_cases/store.py): text that isn't JSON, a heat map's modules, a file that is no heat map, a
-# judgement, and a policy in a checkout.
 
 
 @pytest.fixture
@@ -905,6 +620,6 @@ def checkout_policy_file(
 
 
 @pytest.fixture
-def high_unrated_policy():
-    """A risk-model.json that puts unrated code in the High band."""
-    return json.dumps({"unrated_band": "High"})
+def deeper_policy():
+    """A risk-model.json that splits modules four folders deep."""
+    return json.dumps({"depth": 4})

@@ -18,7 +18,6 @@ from fathom.use_cases.rules.heatmap import (
     SECTION_HEADING,
     apply_levels,
     band,
-    band_floor,
     block_fingerprint,
     business,
     effects,
@@ -30,7 +29,6 @@ from fathom.use_cases.rules.heatmap import (
     place_in_level,
     rate_module,
     refresh_overall,
-    rescore,
     unverified,
 )
 
@@ -104,7 +102,6 @@ class TestBands:
         ceiling,
     ):
         assert (band(floor), band(ceiling)) == (name, name)
-        assert band_floor(name) == floor
 
 
 class TestBusiness:
@@ -237,7 +234,7 @@ class TestUnverified:
 
 
 class TestRateModule:
-    """Rating one module from its facts, and rescoring it from the stored facts under another policy."""
+    """Rating one module from its facts, which survive being stored."""
 
     @pytest.mark.parametrize(
         "facts",
@@ -253,10 +250,7 @@ class TestRateModule:
         assert rated.facts is not None
         stored = Facts.model_validate_json(rated.facts.model_dump_json())  # as data.json or a history keeps them
         assert stored == facts
-        assert rescore(stored, policy) == rated.scores
         assert rated.baseline.model_dump() == rated.scores.model_dump(exclude={"overall"})
-        louder = policy.model_copy(update={"effect_points": {**policy.effect_points, "db_write": 30}})
-        assert rescore(stored, louder).effects > rated.scores.effects
 
     @pytest.mark.parametrize("facts", [{"fan_in": 12, "keyword": True, "share": 1.0}], indirect=True)
     @pytest.mark.parametrize(

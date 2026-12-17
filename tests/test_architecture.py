@@ -13,7 +13,6 @@ The rules read the code through the `codebase` fixture (tests.architecture.Codeb
 code a rule must reject (the `planted_*` fixtures)."""
 
 import ast
-import fnmatch
 import inspect
 from abc import ABC
 from enum import Enum
@@ -530,21 +529,3 @@ class TestCodeStyle:
             "8 one_line(z)",
             "14 lambda(m)",
         ]
-
-
-class TestReviewRulesCoverThisPackage:
-    """The default review rules must place every fathom layer in the matching rules layer, so the dependency rules
-    (CA-01, CA-02) apply to this repository's own code in reviews."""
-
-    def test_each_package_layer_maps_to_its_rules_layer(
-        self,
-        codebase,
-        architecture,
-    ):
-        layers = codebase.review_rules_layers()
-        for folder, expected in architecture.review_rules_layers.items():
-            sample = "fathom/%s/x.py" % folder
-            matched = [
-                name for name, globs in layers.items() if any(fnmatch.fnmatch(sample, pattern) for pattern in globs)
-            ]
-            assert matched == [expected], sample

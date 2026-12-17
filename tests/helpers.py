@@ -1,5 +1,5 @@
 """Test infrastructure for every layer's tests, and nothing from the package: dates relative to now, throwaway git
-repositories, fake `gh` and `claude` executables, files written into a folder, and the command line run in a
+repositories, a fake `claude` executable, files written into a folder, and the command line run in a
 subprocess. Classes only: the fixtures that hand them out (`repo`, `fake_bin`, `write_files`, `run_cli`) and the
 hermetic git config are in the conftest.py files, and files are read and written with pathlib."""
 
@@ -133,50 +133,6 @@ class Repo:
         return self.git("rev-parse", "HEAD")
 
 
-FAKE_GH = r"""
-import json, os, sys
-d = os.environ.get("FAKE_GH_DIR") or os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(d, "gh.json")) as f:
-    cfg = json.load(f)
-args = sys.argv[1:]
-stdin = sys.stdin.read() if "--input" in args else ""
-with open(os.path.join(d, "gh-calls.jsonl"), "a") as log:
-    log.write(json.dumps({"args": args, "stdin": stdin}) + "\n")
-
-def reply(key):
-    r = cfg.get(key, {"exit": 0, "out": "{}"})
-    if isinstance(r, list):  # successive replies
-        n_path = os.path.join(d, f"gh-count-{key}")
-        n = 0
-        if os.path.exists(n_path):
-            with open(n_path) as f:
-                n = int(f.read())
-        with open(n_path, "w") as f:
-            f.write(str(n + 1))
-        r = r[min(n, len(r) - 1)]
-    out = r.get("out", "")
-    sys.stdout.write(out if isinstance(out, str) else json.dumps(out))
-    sys.stderr.write(r.get("err", ""))
-    sys.exit(r.get("exit", 0))
-
-if args[:2] == ["auth", "status"]:
-    reply("auth")
-if args[:2] == ["pr", "view"]:
-    reply("pr_view_" + args[2] if "pr_view_" + args[2] in cfg else "pr_view")
-if args[0] == "api":
-    path = next(a for a in args[1:] if a.startswith("repos/"))
-    method = args[args.index("-X") + 1] if "-X" in args else "GET"
-    if path.endswith("/reviews") and method == "POST":
-        reply("post_review")
-    if path.endswith("/reviews"):
-        reply("list_reviews")
-    if "/issues/" in path and path.endswith("/comments"):
-        reply("conversation_comments")
-    if path.endswith("/comments"):
-        reply("inline_comments")
-sys.exit(0)
-"""
-
 FAKE_CLAUDE = r"""
 import json, os, sys
 d = os.path.dirname(os.path.abspath(__file__))
@@ -198,7 +154,7 @@ sys.exit(plan.get("exit", 0))
 
 
 class FakeBin:
-    """A bin folder `path` (made if missing) with fake `gh` and `claude`, configured through JSON files next to them."""
+    """A bin folder `path` (made if missing) with a fake `claude`, configured through a JSON file next to it."""
 
     def __init__(
         self,
@@ -211,18 +167,10 @@ class FakeBin:
         self.make_executable(
             Path(
                 self.dir,
-                "gh",
-            ),
-            FAKE_GH,
-        )
-        self.make_executable(
-            Path(
-                self.dir,
                 "claude",
             ),
             FAKE_CLAUDE,
         )
-        self.gh({})
         self.claude({})
 
     @staticmethod
@@ -237,16 +185,6 @@ class FakeBin:
         executable.write_text(f"#!{sys.executable}\n" + textwrap.dedent(source))
         executable.chmod(executable.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    def gh(
-        self,
-        cfg,
-    ):
-        """Configure the fake gh's replies (see FAKE_GH)."""
-        Path(
-            self.dir,
-            "gh.json",
-        ).write_text(json.dumps(cfg))
-
     def claude(
         self,
         plan,
@@ -256,16 +194,6 @@ class FakeBin:
             self.dir,
             "claude.json",
         ).write_text(json.dumps(plan))
-
-    def gh_calls(
-        self,
-    ):
-        """The fake gh's calls so far: {"args", "stdin"} each, oldest first."""
-        calls = Path(
-            self.dir,
-            "gh-calls.jsonl",
-        )
-        return [json.loads(line) for line in calls.read_text().splitlines()] if calls.exists() else []
 
     def claude_invocation(
         self,
@@ -280,5 +208,5 @@ class FakeBin:
     def env(
         self,
     ):
-        """The variables that put the fakes first on PATH."""
-        return {"PATH": self.dir + os.pathsep + os.environ["PATH"], "FAKE_GH_DIR": self.dir}
+        """The variables that put the fake first on PATH."""
+        return {"PATH": self.dir + os.pathsep + os.environ["PATH"]}

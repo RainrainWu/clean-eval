@@ -152,7 +152,7 @@ class TestWrites:
     @pytest.mark.parametrize(
         ("tool", "tool_input", "expected"),
         [
-            pytest.param("Write", {"file_path": "<ws>/fathom/domain/review.py"}, "outside", id="into the workspace"),
+            pytest.param("Write", {"file_path": "<ws>/fathom/domain/rating.py"}, "outside", id="into the workspace"),
             pytest.param("Edit", {"file_path": "<ctx>/risk.json"}, "outside", id="into the context"),
             pytest.param("Write", {}, "missing", id="no path"),
         ],

@@ -1,5 +1,5 @@
 """The files of a run (use_cases/store.py), through a mock of the FileSystem interface: JSON, the heat map, a reviewer's
-judgement, the policy and the review rules a checkout keeps."""
+judgement and the policy a checkout keeps."""
 
 import json
 
@@ -12,30 +12,24 @@ from fathom.domain.errors import (
 )
 from fathom.domain.policy import Policy
 from fathom.domain.rating import Judgement
-from fathom.use_cases.rules.review import parse_rules
 from fathom.use_cases.store import (
     load_heatmap,
     load_judgement,
     load_policy,
     read_json,
-    rules_in,
     save_heatmap,
-    write_json,
 )
 
 
 class TestJson:
-    """JSON files: models inside plain data are written as JSON, and reading what isn't JSON is an error."""
+    """JSON files: reading one gives its data, and reading what isn't JSON is an error."""
 
-    def test_models_inside_are_written_as_json(
+    @pytest.mark.parametrize("files", [{"/out/x.json": '{"repo": "demo"}'}], indirect=True)
+    def test_a_json_file_reads_as_its_data(
         self,
         fs,
-        heatmap,
     ):
-        write_json(fs, "/out/x.json", {"heatmap": heatmap})
-        data = read_json(fs, "/out/x.json")
-        assert isinstance(data, dict)
-        assert data["heatmap"]["repo"] == "demo"
+        assert read_json(fs, "/out/x.json") == {"repo": "demo"}
 
     @pytest.mark.parametrize("files", [{"/out/bad.json": lf("not_json")}], indirect=True)
     def test_a_file_that_is_not_json_is_an_error(
@@ -97,17 +91,17 @@ class TestLoadPolicy:
     ):
         assert load_policy(fs, "/repo") == (Policy(), "fathom default")
 
-    @pytest.mark.parametrize("files", [{lf("checkout_policy_file"): lf("high_unrated_policy")}], indirect=True)
+    @pytest.mark.parametrize("files", [{lf("checkout_policy_file"): lf("deeper_policy")}], indirect=True)
     def test_the_repositorys_policy_file_overrides_the_defaults(
         self,
         fs,
     ):
         loaded, source = load_policy(fs, "/repo")
-        assert (loaded.unrated_band, source) == ("High", ".fathom/risk-model.json")
+        assert (loaded.depth, source) == (4, ".fathom/risk-model.json")
 
     @pytest.mark.parametrize(
         "files",
-        [{lf("checkout_policy_file"): lf("high_unrated_policy"), "/bad.json": lf("not_json")}],
+        [{lf("checkout_policy_file"): lf("deeper_policy"), "/bad.json": lf("not_json")}],
         indirect=True,
     )
     def test_a_policy_file_given_is_read_and_must_be_valid(
@@ -119,7 +113,7 @@ class TestLoadPolicy:
 
     @pytest.mark.parametrize(
         ("files", "links"),
-        [({"/elsewhere.json": json.dumps({"unrated_band": "Low"})}, {lf("checkout_policy_file"): "/elsewhere.json"})],
+        [({"/elsewhere.json": json.dumps({"depth": 4})}, {lf("checkout_policy_file"): "/elsewhere.json"})],
         indirect=True,
     )
     def test_a_symlinked_policy_is_not_read(
@@ -128,36 +122,3 @@ class TestLoadPolicy:
     ):
         assert load_policy(fs, "/repo") == (Policy(), "fathom default")
         fs.read_text.assert_not_called()
-
-
-class TestRulesIn:
-    """The rules in force in a checkout: fathom's packs with its .fathom/rules/ over them, narrowed by its
-    review.json; an invalid review.json is ignored, with a note."""
-
-    @pytest.mark.parametrize(
-        "files",
-        [
-            {
-                "/repo/.fathom/rules/quality.md": "| Q-09 | minor | Low | own |\n",
-                "/repo/.fathom/review.json": '{"exclude": ["CA-*"]}',
-            }
-        ],
-        indirect=True,
-    )
-    def test_the_checkouts_packs_and_selection(
-        self,
-        fs,
-        rule_packs,
-    ):
-        rules, notes = rules_in(fs, "/repo", rule_packs)
-        assert ([rule.id for rule in parse_rules(rules).rules], notes) == (["Q-09"], [])
-
-    @pytest.mark.parametrize("files", [{"/repo/.fathom/review.json": '{"include": 3}'}], indirect=True)
-    def test_an_invalid_selection_is_ignored_with_a_note(
-        self,
-        fs,
-        rule_packs,
-    ):
-        rules, notes = rules_in(fs, "/repo", rule_packs)
-        assert [rule.id for rule in parse_rules(rules).rules] == ["CA-01", "Q-02", "Q-04"]
-        assert [note.split(":")[0] for note in notes] == ["ignored .fathom/review.json"]

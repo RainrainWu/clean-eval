@@ -1,5 +1,5 @@
 """Support for the end-to-end tests of the GitHub Action (tests/test_action.py): its command, `fathom action`, run
-as action.yml runs it on a GitHub runner (its step's `run:` line, by bash), with fake `gh` and `claude`
+as action.yml runs it on a GitHub runner (its step's `run:` line, by bash), with a fake `claude`
 (tests.helpers.FakeBin) and fake credentials. Classes and constants only; the fixtures that hand them out (`action`,
 `action_run`) are in tests/conftest.py."""
 
@@ -18,46 +18,35 @@ PACKAGE = (
     )
     / "fathom"
 )
-SKILL_ACTIONS = ("atlas", "pr-review", "retro")  # the folders of the skills' own actions
-# The command each action's last step runs, by its folder ("" for the root action): its `run:` line, which bash runs
-# with the step's environment.
-RUN_LINES = frozendict(
-    {
-        folder: re.findall(
-            r"^ +run: '(.+)'$",
-            Path(
-                ROOT,
-                folder,
-                "action.yml",
-            ).read_text(),
-            re.MULTILINE,
-        )[-1]
-        for folder in ("", *SKILL_ACTIONS)
-    }
-)
+# The command the action's last step runs: its `run:` line, which bash runs with the step's environment.
+RUN_LINE = re.findall(
+    r"^ +run: '(.+)'$",
+    Path(
+        ROOT,
+        "action.yml",
+    ).read_text(),
+    re.MULTILINE,
+)[-1]
 # The variables of the machine running the tests that a run must not inherit: the action's, the runner's, Claude's.
 NOT_INHERITED = ("FATHOM_", "GITHUB_", "CLAUDE", "ANTHROPIC_", "ACTIONS_", "RUNNER_")
 FAKE_KEY = "sk-ant-api03-" + "k" * 40  # the Anthropic API key the agent may see
-GH_TOKEN = "ghs_" + "t" * 36  # the GitHub token the agent must never see, and no report may leak
+GH_TOKEN = "ghs_" + "t" * 36  # a GitHub token of the runner's, which the agent must never see and no report may leak
 RUNNER_TOKEN = "x" * 20  # some other secret of the runner's environment
 
 
 class Action:
     """The action's command on `workspace` (a tests.helpers.Repo), run as action.yml runs it on a GitHub runner: the
-    action's inputs as FATHOM_* variables, fake credentials, the fake `gh` and `claude` of `fake_bin` first on PATH, and the
+    action's inputs as FATHOM_* variables, fake credentials, the fake `claude` of `fake_bin` first on PATH, and the
     runner's files in `folder`: the output folder `out`, the step outputs `gh_out` and the step summary `summary`.
 
-    Every run first configures the fakes: `claude` with `claude_plan`, and `gh` with `gh_replies` plus `pull_request`
-    under `pr_view`, its base and head being the workspace's main and HEAD as they are then."""
+    Every run first tells the fake `claude` its `claude_plan`."""
 
     def __init__(
         self,
         folder,
         fake_bin,
         workspace,
-        gh_replies,
         claude_plan,
-        pull_request,
     ):
         self.folder = Path(
             folder,
@@ -67,35 +56,17 @@ class Action:
         self.summary = self.folder / "summary.md"
         self.fake_bin = fake_bin
         self.workspace = workspace
-        self.gh_replies = gh_replies
         self.claude_plan = claude_plan
-        self.pull_request = pull_request
-
-    def configure_fakes(
-        self,
-    ):
-        """Tell the fake `claude` what to do, and the fake `gh` what to answer (see FakeBin)."""
-        self.fake_bin.claude(self.claude_plan)
-        shown = {
-            **self.pull_request,
-            "baseRefOid": self.workspace.git("rev-parse", "main"),
-            "headRefOid": self.workspace.git("rev-parse", "HEAD"),
-        }
-        self.fake_bin.gh({"pr_view": {"out": shown}, **self.gh_replies})
 
     def run(
         self,
         checkout=None,
-        root=False,
         **inputs,
     ):
-        """Run an action's command in `checkout` (by default the workspace) with `inputs` as the action's inputs
-        (`use_claude="true"` sets FATHOM_USE_CLAUDE), as its action.yml's step runs it: its `run:` line, by bash, with
-        fathom's Python and the action's folder; return the finished process. The action is the `skill` input's
-        own (whose run line names the skill), or the root one, given `skill` as FATHOM_SKILL, when `root` is set or the
-        skill has no action of its own."""
-        self.configure_fakes()
-        folder = "" if root or inputs.get("skill") not in SKILL_ACTIONS else inputs.pop("skill")
+        """Run the action's command in `checkout` (by default the workspace) with `inputs` as the action's inputs
+        (`use_claude="true"` sets FATHOM_USE_CLAUDE), as action.yml's step runs it: its `run:` line, by bash, with
+        fathom's Python and the action's folder; return the finished process."""
+        self.fake_bin.claude(self.claude_plan)
         where = str(checkout or self.workspace.path)
         env = {name: value for name, value in os.environ.items() if not name.startswith(NOT_INHERITED)}
         env.update(self.fake_bin.env())
@@ -105,7 +76,6 @@ class Action:
                 "GITHUB_ACTION_PATH": str(
                     Path(
                         ROOT,
-                        folder,
                     )
                 ),
                 "FATHOM_WORKSPACE": where,
@@ -119,7 +89,7 @@ class Action:
         )
         env.update({"FATHOM_" + name.upper(): value for name, value in inputs.items()})
         self.gh_out.write_text("")
-        return subprocess.run(["bash", "-c", RUN_LINES[folder]], capture_output=True, text=True, env=env, cwd=where)
+        return subprocess.run(["bash", "-c", RUN_LINE], capture_output=True, text=True, env=env, cwd=where)
 
     def outputs(
         self,

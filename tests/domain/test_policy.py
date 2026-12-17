@@ -22,9 +22,9 @@ class TestFromOverrides:
 
     @pytest.mark.parametrize(
         "policy",
-        [{"business_weights": {"dependents": 0.4}, "unrated_band": "High", "_note": "comment"}],
+        [{"business_weights": {"dependents": 0.4}, "depth": 4, "_note": "comment"}],
         indirect=True,
-        ids=["a weight, a band and a comment"],
+        ids=["a weight, a depth and a comment"],
     )
     def test_overrides_merge_into_the_defaults(
         self,
@@ -33,7 +33,7 @@ class TestFromOverrides:
     ):
         assert policy.business_weights["dependents"] == 0.4
         assert policy.business_weights["size"] == default_policy.business_weights["size"]  # other keys keep defaults
-        assert policy.unrated_band == "High"
+        assert policy.depth == 4
 
     @pytest.mark.parametrize("policy", [{"business_weights": {"keyword": 0}}], indirect=True, ids=["keyword 0"])
     def test_weights_may_be_zero(
@@ -74,7 +74,6 @@ class TestRefusedOverrides:
             {"business_weights": {"unknown": 1}},
             {"business_weights": {"dependents": -1}},
             {"business_weights": {"dependents": True}},
-            {"unrated_band": "Huge"},
             {"overall_peak_share": 2},
             {"depth": 0},
             {"depth": 1.5},
@@ -90,8 +89,6 @@ class TestRefusedOverrides:
                 id="{'business_weights': every default at 0}",
             ),
             {"version": "2"},
-            {"review_effort": {"Huge": "low"}},
-            {"review_effort": {"Low": "fast"}},
             {"effects_scale": "40"},
             {"effects_scale": float("nan")},
             {"business_weights": {"size": float("inf")}},
@@ -131,34 +128,6 @@ class TestFromText:
         with pytest.raises(InvalidPolicy) as raised:
             Policy.from_text("{not json", "risk-model.json")
         assert "risk-model.json is not valid JSON" in str(raised.value)
-
-
-class TestReviewEffort:
-    """The effort a review runs at, by its worst band: low for Low, medium for Moderate, high above; an override of one
-    band keeps the others' defaults."""
-
-    def test_the_default_effort_rises_with_the_band(
-        self,
-        default_policy,
-    ):
-        assert [default_policy.review_effort[band] for band in ("Low", "Moderate", "High", "Critical")] == [
-            "low",
-            "medium",
-            "high",
-            "high",
-        ]
-
-    @pytest.mark.parametrize("policy", [{"review_effort": {"Low": "medium", "Critical": "max"}}], indirect=True)
-    def test_an_override_names_only_the_bands_it_changes(
-        self,
-        policy,
-    ):
-        assert [policy.review_effort[band] for band in ("Low", "Moderate", "High", "Critical")] == [
-            "medium",
-            "medium",
-            "high",
-            "max",
-        ]
 
 
 class TestPolicy:

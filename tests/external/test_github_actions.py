@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from fathom.domain.review import StepOutputs
+from fathom.domain.run import StepOutputs
 from fathom.external.github_actions import GitHubActionsGateway
 
 
@@ -44,5 +44,5 @@ class TestAddSummary:
             fs,
             os.path.join(root, "outputs"),
             summary,
-        ).add_summary("PR Review #7", "## Review\n")
-        assert fs.read_text(summary) == "earlier\n## fathom · PR Review #7\n\n## Review\n"
+        ).add_summary("Risk heat map", "## Heat map\n")
+        assert fs.read_text(summary) == "earlier\n## fathom · Risk heat map\n\n## Heat map\n"

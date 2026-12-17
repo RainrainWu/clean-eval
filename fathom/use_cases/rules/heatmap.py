@@ -80,25 +80,6 @@ def band(
     return BANDS[-1][1]
 
 
-def band_floor(
-    name: str,
-) -> int:
-    """Lowest score of a band."""
-    for i, (_, n) in enumerate(BANDS):
-        if n == name:
-            return BANDS[i - 1][0] + 1 if i else 0
-    raise ValueError(
-        "unknown band %r" % name,
-    )
-
-
-def severity(
-    band: Optional[Band],
-) -> int:
-    """Order of bands, 0 for Low; None (unknown) sorts lowest."""
-    return band.rank if band else -1
-
-
 # The four risk aspects. Each is a pure function of one module's Facts and the Policy, and returns
 # (score 0-100, evidence lines).
 
@@ -325,14 +306,6 @@ def rate_module(
         top_files=top_files,
         facts=facts,
     )
-
-
-def rescore(
-    facts: Facts,
-    policy: Policy,
-) -> Scores:
-    """Static scores of a module from its stored Facts under another policy: the basis of calibration replays."""
-    return score_facts(facts, policy)[0]
 
 
 # Apply a reviewer's levels to a rated heatmap: the level fixes each aspect's band, the static score places it inside.

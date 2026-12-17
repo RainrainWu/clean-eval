@@ -18,34 +18,19 @@ from typing import (
 
 import click
 from pydantic import ValidationError
-from pydantic_core import to_jsonable_python
 
 from fathom.adaptor.presenters import (
     MarkdownReportPresenter,
     SvgDiagramPresenter,
 )
-from fathom.domain.errors import (
-    HeatmapError,
-    InvalidOutput,
-    InvalidRequest,
-)
-from fathom.domain.policy import Policy
+from fathom.domain.errors import HeatmapError
 from fathom.domain.rating import (
     Heatmap,
     Judgement,
     RatingCache,
     ReadmeAction,
 )
-from fathom.domain.retro import (
-    Period,
-    RetroHistory,
-    Reviewers,
-)
-from fathom.domain.review import (
-    RunFolders,
-    Secrets,
-    Skill,
-)
+from fathom.domain.run import RunFolders
 from fathom.external import agent_guard
 from fathom.external.claude_code import ClaudeCodeGateway
 from fathom.external.cobertura import CoberturaGateway
@@ -55,28 +40,23 @@ from fathom.external.environment import (
 )
 from fathom.external.filesystem import FileSystemGateway
 from fathom.external.git import GitGateway
-from fathom.external.github import GitHubGateway
 from fathom.external.github_actions import GitHubActionsGateway
 from fathom.external.language_profiles import PROFILES
 from fathom.external.languages import LanguageGateway
 from fathom.settings import (
     DIAGRAM_PATH,
-    HeatmapSettings,
     Settings,
 )
 from fathom.use_cases.ci import start_run
 from fathom.use_cases.heatmap import (
-    finalize_heatmap_report,
     rate_revision,
     rate_working_tree,
     run_heatmap_action,
     summarize_heatmap,
     update_readme,
-    update_review_guide,
 )
 from fathom.use_cases.interfaces import (
     Agent,
-    CodeHost,
     CoverageReport,
     DiagramPresenter,
     Git,
@@ -84,24 +64,6 @@ from fathom.use_cases.interfaces import (
     RunLog,
     Runner,
 )
-from fathom.use_cases.retro import (
-    collect_history,
-    finalize_retro,
-    prepare_retro,
-    run_retro_action,
-)
-from fathom.use_cases.review import (
-    assess_change,
-    finalize_pr_review,
-    post_review,
-    prepare_review,
-    published_heat_map,
-    rule_selection,
-    rules_at,
-    run_review_action,
-)
-from fathom.use_cases.rules.review import parse_rules
-from fathom.use_cases.rules.review import redact as redact_text
 from fathom.use_cases.store import (
     load_heatmap,
     load_judgement,
@@ -109,7 +71,7 @@ from fathom.use_cases.store import (
     save_heatmap,
 )
 
-# The stateless gateways, shared; git is per repository, gh per use.
+# The stateless gateways, shared; git is per repository.
 FS, ENV, CLOCK = FileSystemGateway(), EnvironmentGateway(), ClockGateway()
 LANGUAGES = tuple(  # the languages a rating reads
     LanguageGateway(
@@ -119,16 +81,13 @@ LANGUAGES = tuple(  # the languages a rating reads
 )
 CHECKOUT = FS.parent(FS.parent(FS.parent(FS.real_path(__file__))))  # the fathom checkout: package and skills
 SKILLS_DIR = FS.join(CHECKOUT, ".claude", "skills")  # the skills the CI agent follows
-RULE_PACKS_DIR = FS.join(SKILLS_DIR, "pr-review", "references", "rules")  # fathom's review rules: only these
 PACKAGE_DIR = FS.join(CHECKOUT, "fathom")
-HELP = """Rate how risky each sub-module of a repository is to change, put the heat map into its README, and assess and
-review changes by that risk.
+HELP = """Rate how risky each sub-module of a repository is to change, and put the heat map into its README: the
+first layer of the repository's atlas.
 
-The commands marked CI are the ones the GitHub Action runs (`action` runs the others around its agent, which only
-proposes): they
-decide and act."""
-ACTION_HELP = """CI: run SKILL (atlas, pr-review or retro) on a checkout, as the GitHub Action does. A run that fails
-reports an ::error:: and exits with status 1.
+The commands marked CI are the ones the GitHub Action runs."""
+ACTION_HELP = """CI: run the atlas on a checkout, as the GitHub Action does. A run that fails reports an ::error:: and exits
+with status 1.
 
 Its inputs are environment variables, which the run reads once into its settings (fathom/settings.py): action.yml
 sets the FATHOM_* ones from the action's inputs, and the runner sets the rest. An empty variable counts as unset."""
@@ -145,10 +104,6 @@ def git(
     )
 
 
-def github() -> CodeHost:
-    return GitHubGateway()
-
-
 def coverage_report() -> CoverageReport:
     return CoberturaGateway(
         FS,
@@ -161,20 +116,6 @@ def diagram_presenter() -> DiagramPresenter:
 
 def report_presenter() -> ReportPresenter:
     return MarkdownReportPresenter()
-
-
-def today() -> str:
-    return CLOCK.today()
-
-
-def secrets() -> Secrets:
-    """What to redact: the secrets of this process's environment."""
-    return ENV.secrets()
-
-
-def default_rule_packs() -> dict[str, str]:
-    """fathom's own rule packs: {file name: text}."""
-    return {FS.name(path): FS.read_text(path) for path in FS.glob(RULE_PACKS_DIR, "*.md")}
 
 
 def runner_for(
@@ -228,28 +169,6 @@ def action_help() -> str:
     return "\n\n".join([ACTION_HELP, *paragraphs])
 
 
-def repository_root(
-    path: str,
-) -> str:
-    return GitGateway(
-        path,
-    ).toplevel()
-
-
-def period(
-    since: str,
-    until: str,
-) -> Period:
-    """The Period of PRs merged from `since` to `until` (YYYY-MM-DD, inclusive)."""
-    try:
-        return Period(
-            since=since,
-            until=until,
-        )
-    except ValidationError as e:
-        raise InvalidRequest.from_validation(e, "since/until must be dates as YYYY-MM-DD")
-
-
 def heatmap_and_judgement(
     data: str,
     judgement_path: Optional[str],
@@ -259,24 +178,6 @@ def heatmap_and_judgement(
     return load_heatmap(FS, data), judgement
 
 
-def print_or_write(
-    history: RetroHistory,
-    out: Optional[str],
-) -> None:
-    """Print `history` as JSON, or write it to `out` and say what it holds."""
-    text = json.dumps(to_jsonable_python(history), indent=2)
-    if not out:
-        print(text)
-        return
-    FS.write_text(out, text)
-    print(
-        "wrote %s: %d PRs, %d with comments by people" % (out, len(history.prs), len(history.reviewed)),
-        file=sys.stderr,
-    )
-    for note in history.notes:
-        print("note: %s" % note, file=sys.stderr)
-
-
 def run_atlas(
     settings: Settings,
     folders: RunFolders,
@@ -284,7 +185,7 @@ def run_atlas(
     runner: Runner,
     log: RunLog,
 ) -> None:
-    """The risk heat map's CI run in `folders`, with the gateways and presenters it takes."""
+    """The atlas's CI run in `folders`, with the gateways and presenters it takes."""
     run_heatmap_action(
         git(folders.workspace),
         FS,
@@ -299,74 +200,7 @@ def run_atlas(
         log,
         folders,
         settings,
-        default_rule_packs(),
     )
-
-
-def run_pr_review(
-    settings: Settings,
-    folders: RunFolders,
-    agent: Agent,
-    runner: Runner,
-    log: RunLog,
-) -> None:
-    """The PR review's CI run in `folders`, with the gateways it takes."""
-    run_review_action(
-        github(),
-        git(repository_root(folders.workspace)),
-        FS,
-        LANGUAGES,
-        CLOCK,
-        ENV,
-        agent,
-        report_presenter(),
-        runner,
-        log,
-        folders,
-        settings,
-        default_rule_packs(),
-    )
-
-
-def run_retro(
-    settings: Settings,
-    folders: RunFolders,
-    agent: Agent,
-    runner: Runner,
-    log: RunLog,
-) -> None:
-    """The retro's CI run in `folders`, with the gateways it takes."""
-    run_retro_action(
-        git(repository_root(folders.workspace)),
-        FS,
-        CLOCK,
-        ENV,
-        github(),
-        agent,
-        report_presenter(),
-        runner,
-        log,
-        folders,
-        settings,
-        default_rule_packs(),
-    )
-
-
-def run_skill(
-    skill: Skill,
-    settings: Settings,
-    folders: RunFolders,
-    agent: Agent,
-    runner: Runner,
-    log: RunLog,
-) -> None:
-    """Run `skill`'s CI run in `folders`."""
-    if skill == Skill.ATLAS:
-        run_atlas(settings, folders, agent, runner, log)
-    elif skill == Skill.PR_REVIEW:
-        run_pr_review(settings, folders, agent, runner, log)
-    else:
-        run_retro(settings, folders, agent, runner, log)
 
 
 # The command line.
@@ -512,40 +346,6 @@ def rate(
         print("note:", note)
 
 
-def check_guide_path(
-    readme_path: str,
-    svg_path: str,
-    guide_path: str,
-) -> None:
-    """Refuse a review guide that is the README or the diagram, as the action's settings do."""
-    try:
-        HeatmapSettings.model_validate(
-            {"FATHOM_README": readme_path, "FATHOM_DIAGRAM": svg_path, "FATHOM_REVIEW_GUIDE": guide_path}
-        )
-    except ValidationError as error:
-        raise click.BadParameter(
-            error.errors()[0]["msg"],
-            param_hint="--review-guide",
-        )
-
-
-def write_guide(
-    root: str,
-    guide_path: str,
-    heatmap: Heatmap,
-    levels: Optional[Judgement],
-    policy: Policy,
-) -> None:
-    """Write the review guide of `heatmap` and the rules in force in the checkout `root` to `guide_path` in it, and say
-    what it did and any note on the rules."""
-    changed, notes = update_review_guide(
-        FS, report_presenter(), root, FS.join(root, guide_path), heatmap, levels, policy, default_rule_packs()
-    )
-    for note in notes:
-        print("fathom: %s" % note, file=sys.stderr)
-    print("%s the review guide in %s" % ("wrote" if changed else "unchanged:", guide_path))
-
-
 @fathom.command(
     short_help="Put the heat map into the README.",
     help="Put the heat map into the README section and its diagram file; nothing changes when the ratings are the "
@@ -558,11 +358,6 @@ def write_guide(
     "--svg", "svg_path", default=DIAGRAM_PATH, help="diagram path, relative to --repo (default %s)" % DIAGRAM_PATH
 )
 @click.option("--status-json", help="write {readme_changed, action, fingerprint, modules} here")
-@click.option(
-    "--review-guide",
-    "guide_path",
-    help="also write a review guide here, relative to --repo: the bands and the review rules in force",
-)
 def readme(
     repo: str,
     model: Optional[str],
@@ -571,13 +366,10 @@ def readme(
     readme_path: str,
     svg_path: str,
     status_json: Optional[str],
-    guide_path: Optional[str],
 ) -> None:
     heatmap, levels = heatmap_and_judgement(data, judgement)
     root = FS.absolute(repo)
     policy = load_policy(FS, repo, model)[0]
-    if guide_path:
-        check_guide_path(readme_path, svg_path, guide_path)
     result = update_readme(
         FS,
         diagram_presenter(),
@@ -604,8 +396,6 @@ def readme(
         print("%s the heat map in %s and %s (%d modules)" % (verb, readme_path, svg_path, len(result.heatmap.modules)))
     else:
         print("unchanged: %s already shows these ratings (fingerprint %s)" % (readme_path, result.fingerprint))
-    if guide_path:
-        write_guide(root, guide_path, heatmap, levels, policy)
 
 
 @fathom.command(
@@ -634,256 +424,7 @@ def report(
         sys.stdout.write(text)
 
 
-@fathom.command(
-    short_help="The risk a change carries.",
-    help="The risk a change (base..head) carries, from the heat map of its base. With --readme, only when that README "
-    "publishes a heat map at the base, as a PR review requires.",
-)
-@repository_options
-@click.option("--base", required=True)
-@click.option("--head", required=True)
-@click.option("--readme", help="require the heat map this README (from the repository root) publishes at the base")
-@click.option("--out", help="write the JSON here instead of stdout")
-def assess(
-    repo: str,
-    model: Optional[str],
-    base: str,
-    head: str,
-    readme: Optional[str],
-    out: Optional[str],
-) -> None:
-    if readme:
-        published_heat_map(git(repo), base, readme)
-    policy, source = load_policy(FS, repo, model)
-    heatmap, risk = assess_change(git(repo), LANGUAGES, CLOCK, base, head, policy)
-    result = risk.model_dump(mode="json")
-    result.update(base=base, head=head, model_source=source, model_version=policy.version, notes=heatmap.notes)
-    text = json.dumps(result, indent=1)
-    if out:
-        FS.write_text(out, text)
-        print(
-            "%s..%s: %s (max score %d) across %d modules -> %s"
-            % (base[:8], head[:8], risk.max_band, risk.max_score, len(risk.modules), out)
-        )
-    else:
-        print(text)
-
-
-@fathom.command(
-    short_help="The review rules at a revision.",
-    help="The rules a review of a change based at REV applies, as one text: fathom's rule packs, the repository's "
-    "own packs in .fathom/rules/ over them, and only the rules its .fathom/review.json selects (or --include and "
-    "--exclude, instead). Notes on them go to stderr.",
-)
-@click.option("--repo", default=".", help="repository root (default: current folder)")
-@click.option("--rev", default="HEAD", show_default=True, help="the revision the repository's packs are read from")
-@click.option("--include", multiple=True, help="apply only this rule: an ID, or a glob of IDs (CA-*); repeatable")
-@click.option("--exclude", multiple=True, help="skip this rule (ignored with --include); repeatable")
-@click.option("--out", help="write them here instead of stdout")
-def rules(
-    repo: str,
-    rev: str,
-    include: tuple[str, ...],
-    exclude: tuple[str, ...],
-    out: Optional[str],
-) -> None:
-    text, source, notes = rules_at(git(repo), rev, default_rule_packs(), rule_selection(include, exclude))
-    for note in notes:
-        print("fathom: %s" % note, file=sys.stderr)
-    if out:
-        FS.write_text(out, text)
-        print("%d rules from %s -> %s" % (len(parse_rules(text).rules), source, out))
-    else:
-        sys.stdout.write(text)
-
-
-@fathom.command(
-    short_help="Merged PRs of a period, with their review conversations.",
-    help="Merged PRs of a period, each with the comments people made on its review and fathom's own review (for "
-    "the retro). Needs an authenticated gh CLI.",
-)
-@click.option("--repo", default=".", help="repository root (default: current folder)")
-@click.option("--since", required=True, help="YYYY-MM-DD")
-@click.option("--until", default=today, show_default="today", help="YYYY-MM-DD")
-@click.option("--branch", help="default: origin/HEAD, origin/main|master, or HEAD")
-@click.option(
-    "--reviewer-login",
-    "reviewer_logins",
-    multiple=True,
-    help="login whose fathom markers count (repeatable; default: any app's login)",
-)
-@click.option(
-    "--ai-reviewer",
-    "ai_reviewers",
-    multiple=True,
-    help="login of another AI reviewer whose comments to read too, marked (repeatable)",
-)
-@click.option("--out", help="write the JSON here instead of stdout")
-def history(
-    repo: str,
-    since: str,
-    until: str,
-    branch: Optional[str],
-    reviewer_logins: tuple[str, ...],
-    ai_reviewers: tuple[str, ...],
-    out: Optional[str],
-) -> None:
-    root = repository_root(repo)
-    reviewers = Reviewers(
-        fathom=reviewer_logins,
-        ai=ai_reviewers,
-    )
-    collected = collect_history(git(root), github(), period(since, until), branch, reviewers)
-    print_or_write(collected, out)
-
-
-# The commands the GitHub Action runs around its agent.
-
-
-@fathom.group(
-    short_help="CI: precompute the agent's context.",
-    help="CI: precompute the agent's context, so it runs with no shell, no network and no token.",
-)
-def prepare() -> None:
-    """The group of the two kinds of context."""
-
-
-@prepare.command("pr-review", help="The context of a PR review: its diff, history, risk, and its base's config.")
-@click.option("--repo", default=".", help="repository root (default: current folder)")
-@click.option("--ctx", "context_dir", required=True, help="folder for the context")
-@click.option("--pr", type=int, required=True)
-@click.option("--readme", default="README.md", show_default=True, help="the README that publishes the heat map")
-def prepare_pr_review(
-    repo: str,
-    context_dir: str,
-    pr: int,
-    readme: str,
-) -> None:
-    root = repository_root(repo)
-    FS.make_dirs(context_dir)
-    context = prepare_review(github(), git(root), FS, LANGUAGES, CLOCK, context_dir, pr, default_rule_packs(), readme)
-    print(context.model_dump_json())
-
-
-@prepare.command(
-    "retro",
-    help="The context of a retro: the period's review conversations, the rules in force, the diffs commented on.",
-)
-@click.option("--repo", default=".", help="repository root (default: current folder)")
-@click.option("--ctx", "context_dir", required=True, help="folder for the context")
-@click.option("--since", required=True, help="YYYY-MM-DD")
-@click.option("--until", required=True, help="YYYY-MM-DD")
-@click.option("--branch", help="default: origin/HEAD, origin/main|master, or HEAD")
-def prepare_retro_context(
-    repo: str,
-    context_dir: str,
-    since: str,
-    until: str,
-    branch: Optional[str],
-) -> None:
-    root = repository_root(repo)
-    FS.make_dirs(context_dir)
-    context = prepare_retro(
-        git(root),
-        FS,
-        github(),
-        context_dir,
-        root,
-        period(since, until),
-        default_rule_packs(),
-        branch=branch,
-    )
-    print(context.model_dump_json())
-
-
-@fathom.command(
-    short_help="CI: validate the agent's output.",
-    help="CI: validate the agent's output and write the result CI trusts, redacted, and the step outputs.",
-)
-@click.option(
-    "--skill",
-    type=click.Choice(
-        [skill.value for skill in Skill],
-    ),
-    required=True,
-)
-@click.option("--ctx", "context_dir", required=True)
-@click.option("--agent", required=True)
-@click.option("--out", required=True)
-@click.option("--gh-output", required=True, help="the step-outputs file ($GITHUB_OUTPUT)")
-@click.pass_context
-def finalize(
-    context: click.Context,
-    skill: str,
-    context_dir: str,
-    agent: str,
-    out: str,
-    gh_output: str,
-) -> None:
-    try:
-        if skill == Skill.PR_REVIEW:
-            result, outputs = finalize_pr_review(FS, ENV, report_presenter(), context_dir, agent, out)
-        elif skill == Skill.RETRO:
-            result, outputs = finalize_retro(FS, ENV, report_presenter(), context_dir, agent, out)
-        else:
-            result, outputs = finalize_heatmap_report(FS, ENV, out)
-    except InvalidOutput as e:
-        print("::error::fathom: invalid agent output: %s" % e, file=sys.stderr)
-        context.exit(2)
-    if result is not None and result.redactions:
-        print(
-            "::warning::fathom redacted %d secret-looking value(s) from agent output" % result.redactions,
-            file=sys.stderr,
-        )
-    GitHubActionsGateway(
-        FS,
-        gh_output,
-    ).set_outputs(outputs)
-    print(outputs.model_dump_json())
-
-
-@fathom.command(
-    short_help="CI: post the validated review.",
-    help="CI: post the validated review on the PR (exit status 1 when no attempt went through).",
-)
-@click.option("--pr", type=int, required=True)
-@click.option("--ctx", "context_dir", help="context folder with diff/index.json, to attach only comments on diff lines")
-@click.option("--out", required=True)
-@click.option("--head", required=True)
-@click.pass_context
-def post(
-    context: click.Context,
-    pr: int,
-    context_dir: Optional[str],
-    out: str,
-    head: str,
-) -> None:
-    outcome = post_review(github(), FS, ENV, out, pr, head, context_dir)
-    for level, message in outcome.log:
-        if level == "warning":
-            print("::warning::" + message, file=sys.stderr)
-        else:
-            print(message)
-    if not outcome.posted:
-        context.exit(1)
-
-
-@fathom.command(
-    short_help="CI: scrub secrets from a file.",
-    help="CI: scrub secrets from the file at PATH, in place (e.g. the agent transcript).",
-)
-@click.argument("path")
-def redact(
-    path: str,
-) -> None:
-    if FS.exists(path):
-        text, count = redact_text(FS.read_text(path), secrets())
-        if count:
-            FS.write_text(path, text)
-            print(
-                "::warning::fathom redacted %d secret-looking value(s) from %s" % (count, FS.name(path)),
-                file=sys.stderr,
-            )
+# The commands the GitHub Action runs.
 
 
 @fathom.command(
@@ -897,17 +438,10 @@ def guard(
     context.exit(agent_guard.hook())
 
 
-@fathom.command(short_help="CI: run a skill as the GitHub Action does.", help=action_help())
-@click.argument(
-    "skill",
-    type=click.Choice(
-        [skill.value for skill in Skill],
-    ),
-)
+@fathom.command(short_help="CI: run the atlas as the GitHub Action does.", help=action_help())
 @click.pass_context
 def action(
     context: click.Context,
-    skill: str,
 ) -> None:
     log = ConsoleRunLog()
     failure = None
@@ -915,10 +449,7 @@ def action(
         settings = run_settings()
         runner = runner_for(settings)
         folders = start_run(git(settings.run.workspace), FS, runner, settings)
-        run_skill(
-            Skill(
-                skill,
-            ),
+        run_atlas(
             settings,
             folders,
             agent_for(settings, folders),

@@ -11,7 +11,7 @@ from fathom.domain.errors import (
     HeatmapError,
     RunFailed,
 )
-from fathom.domain.review import (
+from fathom.domain.run import (
     AgentRun,
     StepOutputs,
 )
@@ -123,7 +123,7 @@ class TestRunAgent:
         run_agent(agent, fs, env, run_log, run_folders, agent_task, ["/repo/.fathom"])
         agent.run.assert_called_once_with(agent_task, run_folders, ["/repo/.fathom"])
         assert memory_fs.read_text("/out/" + TRANSCRIPT) == "read [REDACTED]\n"
-        run_log.step.assert_called_once_with("Run the agent: Review it.")
+        run_log.step.assert_called_once_with("Run the agent: Level it.")
         run_log.show.assert_called_once_with("read [REDACTED]\n")
         run_log.warning.assert_not_called()
 
@@ -153,7 +153,7 @@ class TestRunAgent:
         run_log.warning.assert_called_once_with("the agent exited with status 3 (see claude.log)")
 
 
-@pytest.mark.parametrize("files", [{"/out/report.md": "## Review\n"}], indirect=True)
+@pytest.mark.parametrize("files", [{"/out/report.md": "## Heat map\n"}], indirect=True)
 class TestReportRun:
     """The run reports its step outputs to the runner, and its report goes into the job summary under the run's
     title."""
@@ -167,9 +167,9 @@ class TestReportRun:
         outputs = StepOutputs(
             {"verdict": "approve"},
         )
-        report_run(fs, runner, run_folders, "PR Review #7", outputs)
+        report_run(fs, runner, run_folders, "Risk heat map", outputs)
         runner.set_outputs.assert_called_once_with(outputs)
-        runner.add_summary.assert_called_once_with("PR Review #7", "## Review\n")
+        runner.add_summary.assert_called_once_with("Risk heat map", "## Heat map\n")
 
 
 class TestInputLines:

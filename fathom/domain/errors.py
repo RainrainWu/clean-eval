@@ -1,6 +1,5 @@
 """Failures the user can act on. The message is shown as it is."""
 
-from enum import StrEnum
 from typing import (
     Optional,
     Self,
@@ -34,10 +33,6 @@ class NoSourceFiles(HeatmapError):
     pass
 
 
-class InvalidRequest(HeatmapError):
-    pass
-
-
 class InvalidPolicy(HeatmapError):
     pass
 
@@ -46,28 +41,5 @@ class MissingCoverageReport(HeatmapError):
     """The coverage report a run was told to read is not a file of the working tree."""
 
 
-class InvalidOutput(HeatmapError):
-    """What the CI agent proposed (its result, its report, or an edit it made) does not pass validation."""
-
-
-class RemoteFailure(StrEnum):
-    """How a call to the code host failed."""
-
-    NOT_FOUND = "not_found"  # what it asked for doesn't exist (a PR)
-    ERROR = "error"  # anything else
-
-
-class RemoteError(HeatmapError):
-    """A call to the code host failed, as `kind` says."""
-
-    def __init__(
-        self,
-        message: str,
-        kind: RemoteFailure = RemoteFailure.ERROR,
-    ) -> None:
-        super().__init__(message)
-        self.kind = kind
-
-
 class RunFailed(HeatmapError):
-    """A CI run that must fail: a bad input, a checkout it can't run on, or a review that can't be run."""
+    """A CI run that must fail: a bad input, or a checkout it can't run on."""

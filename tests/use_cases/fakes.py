@@ -1,13 +1,11 @@
-"""In-memory implementations of three of the use cases' interfaces (fathom/use_cases/interfaces.py), a file
-system, a git repository and a source language, and how the fake code host numbers the PRs of the tests' histories. The
-three behave as the interfaces document: the contract tests in tests/external/test_filesystem.py, test_git.py and
-test_languages.py run them and the real gateways through the same checks. The use cases' tests get them behind
-MagicMocks (the `fs`, `git`, `language` and `host` fixtures of tests/use_cases/conftest.py), which record every
-call."""
+"""In-memory implementations of three of the use cases' interfaces (fathom/use_cases/interfaces.py): a file
+system, a git repository and a source language. They behave as the interfaces document: the contract tests in
+tests/external/test_filesystem.py, test_git.py and test_languages.py run them and the real gateways through the same
+checks. The use cases' tests get them behind MagicMocks (the `fs`, `git` and `language` fixtures of
+tests/use_cases/conftest.py), which record every call."""
 
 import ast
 import datetime as dt
-import difflib
 import fnmatch
 import hashlib
 import posixpath
@@ -19,7 +17,6 @@ from fathom.domain.rating import (
     Language,
     SourceStats,
 )
-from fathom.domain.review import FileDiff
 from fathom.use_cases.interfaces import (
     FileSystem,
     Git,
@@ -331,51 +328,6 @@ class MemoryGit(Git):
         data = text.encode("utf-8", "surrogateescape")
         return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
-    @staticmethod
-    def day_of(
-        ts,
-    ):
-        return dt.datetime.fromtimestamp(ts, dt.timezone.utc).date().isoformat()
-
-    @staticmethod
-    def file_patch(
-        path,
-        old,
-        new,
-    ):
-        """The `git diff` section of one file."""
-        header = "diff --git a/%s b/%s\n" % (path, path)
-        header += "new file mode 100644\n" if old is None else "deleted file mode 100644\n" if new is None else ""
-        return header + "".join(
-            difflib.unified_diff(
-                (old or "").splitlines(True),
-                (new or "").splitlines(True),
-                "/dev/null" if old is None else "a/" + path,
-                "/dev/null" if new is None else "b/" + path,
-            )
-        )
-
-    @staticmethod
-    def file_diff(
-        path,
-        patch,
-    ):
-        """The FileDiff of `path`, read from its patch as git's is: its added and removed lines, and the lines of the
-        new file each hunk shows (from the hunk headers)."""
-        lines = patch.splitlines()
-        hunks = []
-        for header in re.findall(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", patch, re.M):
-            first, shown = int(header[0]), int(header[1] or "1")
-            if shown:
-                hunks.append((first, first + shown - 1))
-        return FileDiff(
-            path=path,
-            patch=patch,
-            added=sum(1 for line in lines if line.startswith("+") and not line.startswith("+++")),
-            removed=sum(1 for line in lines if line.startswith("-") and not line.startswith("---")),
-            hunks=hunks,
-        )
-
     def commit(
         self,
         subject,
@@ -445,22 +397,6 @@ class MemoryGit(Git):
         sha = self.find_commit(rev)["sha"]
         return sha[:7] if short else sha
 
-    def has_commit(
-        self,
-        rev,
-    ):
-        try:
-            return bool(self.find_commit(rev))
-        except HeatmapError:
-            return False
-
-    def merge_base(
-        self,
-        first_rev,
-        second_rev,
-    ):
-        return min(self.find_commit(first_rev), self.find_commit(second_rev), key=self.commits.index)["sha"]
-
     def branch(
         self,
     ):
@@ -491,85 +427,6 @@ class MemoryGit(Git):
     ):
         known = {self.blob_id(text): text for c in self.commits for text in c["tree"].values()}
         return {b: known[b] for b in blob_ids if b in known}
-
-    def diff_files(
-        self,
-        base,
-        head,
-    ):
-        old, new = self.find_commit(base)["tree"], self.find_commit(head)["tree"]
-        return sorted(p for p in set(old) | set(new) if old.get(p) != new.get(p))
-
-    def show(
-        self,
-        rev,
-        path,
-    ):
-        return self.find_commit(rev)["tree"].get(path)
-
-    def ensure_commit(
-        self,
-        sha,
-        refspec,
-    ):
-        if not self.has_commit(sha):
-            raise HeatmapError(
-                "commit %s is not available locally (checkout with fetch-depth: 0)" % sha,
-            )
-
-    def file_diffs(
-        self,
-        base,
-        head,
-        paths,
-    ):
-        old, new = self.find_commit(base)["tree"], self.find_commit(head)["tree"]
-        patches = [self.file_patch(p, old.get(p), new.get(p)) if old.get(p) != new.get(p) else "" for p in paths]
-        return [self.file_diff(path, patch) for path, patch in zip(paths, patches)]
-
-    def file_log(
-        self,
-        rev,
-        path,
-        limit=10,
-    ):
-        history = self.commits[: self.commits.index(self.find_commit(rev)) + 1]
-        touched = [
-            c for i, c in enumerate(history) if c["tree"].get(path) != (history[i - 1]["tree"].get(path) if i else None)
-        ]
-        return "\n".join(
-            "%s %s %s: %s" % (c["sha"][:7], self.day_of(c["ts"]), c["author"], c["subject"])
-            for c in reversed(touched[-limit:])
-        )
-
-    def commit_patch(
-        self,
-        sha,
-        paths,
-    ):
-        c = self.find_commit(sha)
-        old = self.find_commit(c["parent"])["tree"] if c["parent"] else {}
-        return "%s\n%s %s\n%s\n\n" % (c["sha"], c["author"], self.day_of(c["ts"]), c["subject"]) + "".join(
-            self.file_patch(p, old.get(p), c["tree"].get(p)) for p in paths if old.get(p) != c["tree"].get(p)
-        )
-
-    def default_branch(
-        self,
-    ):
-        return self._branch
-
-    def first_parent_log(
-        self,
-        branch,
-        since,
-        until,
-    ):
-        self.find_commit(branch)
-        return [
-            (c["sha"], [c["parent"]] if c["parent"] else [], c["author"], c["ts"], c["subject"])
-            for c in reversed(self.commits)
-            if since <= self.day_of(c["ts"]) <= until
-        ]
 
 
 class MemoryLanguage(SourceLanguage):
@@ -714,15 +571,3 @@ class MemoryLanguage(SourceLanguage):
         path,
     ):
         return path.endswith("__init__.py")
-
-
-class SquashSubjects:
-    """How the fake code host reads which PR a commit merged: the number in the last "(#N)" of its subject, as the
-    tests' histories write their squash merges; none without one."""
-
-    def merged_pr(
-        self,
-        subject,
-    ):
-        found = re.findall(r"\(#(\d+)\)", subject)
-        return int(found[-1]) if found else None

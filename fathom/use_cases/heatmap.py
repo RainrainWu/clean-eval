@@ -1,15 +1,12 @@
 """Use cases of the risk heat map: rate a working tree (with its coverage report) or a revision, apply a reviewer's
-levels, summarize the heat map, put it into the README, and run the skill in CI."""
+levels, summarize the heat map, put it into the README, and run the atlas in CI."""
 
 import json
 from collections import (
     Counter,
     defaultdict,
 )
-from collections.abc import (
-    Mapping,
-    Sequence,
-)
+from collections.abc import Sequence
 from typing import Optional
 
 from fathom.domain.errors import (
@@ -34,10 +31,9 @@ from fathom.domain.rating import (
     Sources,
     TopFile,
 )
-from fathom.domain.review import (
+from fathom.domain.run import (
     AgentTask,
     RunFolders,
-    Skill,
     StepOutputs,
 )
 from fathom.settings import Settings
@@ -77,13 +73,9 @@ from fathom.use_cases.rules.heatmap import (
     rate_module,
     refresh_overall,
 )
-from fathom.use_cases.rules.review import (
-    redact,
-    review_guide,
-)
+from fathom.use_cases.rules.run import redact
 from fathom.use_cases.store import (
     load_policy,
-    rules_in,
     save_heatmap,
     write_run_output,
 )
@@ -617,21 +609,17 @@ def finalize_heatmap_report(
     fs: FileSystem,
     env: Environment,
     out: str,
-) -> tuple[None, StepOutputs]:
-    """The heat map's run in CI: its report is the deterministic summary (`out`/heatmap.md, redacted: the agent only
-    levels), written to `out`/report.md. No result and no step outputs."""
-    write_run_output(fs, out, fs.join(out, "heatmap.md"), None, env.secrets())
-    return None, StepOutputs(
-        {},
-    )
+) -> None:
+    """The heat map's report in CI: the deterministic summary (`out`/heatmap.md, redacted: the agent only levels),
+    written to `out`/report.md."""
+    write_run_output(fs, out, fs.join(out, "heatmap.md"), env.secrets())
 
 
-# Use case: the risk heat map's CI run (the action's atlas skill): rate every module, let the agent level the
+# Use case: the atlas's CI run (the action): rate every module, let the agent level the
 # four aspects when asked to, publish the heat map into the README and its diagram, and report. Through the Git,
 # FileSystem, CoverageReport, Clock, Environment, Agent, Runner and RunLog interfaces and the two presenters.
 
 LEVEL_TASK = AgentTask(
-    skill=Skill.ATLAS,
     goal="Level the four risk aspects of every module in the heat map.",
     inputs=("heatmap/data.json",),
     outputs=("judgement.json",),
@@ -715,57 +703,6 @@ def publish_heatmap(
     )
 
 
-# Use case: the review guide, a file another reviewer's instructions include (a REVIEW.md, say) so that it reviews a
-# change as fathom's own review would: the heat map's bands and the rules in force in the checkout. Through the
-# FileSystem interface and a ReportPresenter. It is written only when its text changes.
-
-
-def update_review_guide(
-    fs: FileSystem,
-    presenter: ReportPresenter,
-    workspace: str,
-    guide_path: str,
-    heatmap: Heatmap,
-    judgement: Optional[Judgement],
-    policy: Policy,
-    default_packs: Mapping[str, str],
-) -> tuple[bool, list[str]]:
-    """Write to `guide_path` the review guide of the finalized heat map and the rules in force in the checkout
-    `workspace` (fathom's packs `default_packs` with its own over them); (whether it changed, notes on the
-    rules)."""
-    rules, notes = rules_in(fs, workspace, default_packs)
-    guide = review_guide(finalize_heatmap(heatmap.model_copy(deep=True), judgement, policy), rules, policy)
-    text = presenter.review_guide(guide)
-    if fs.is_file(guide_path) and fs.read_text(guide_path) == text:
-        return False, notes
-    fs.write_text(guide_path, text)
-    return True, notes
-
-
-def publish_review_guide(
-    fs: FileSystem,
-    presenter: ReportPresenter,
-    log: RunLog,
-    folders: RunFolders,
-    path: str,
-    heatmap: Heatmap,
-    judgement: Optional[Judgement],
-    policy: Policy,
-    default_packs: Mapping[str, str],
-) -> StepOutputs:
-    """Write the review guide to `path` in the workspace (update_review_guide), warning about any note on the rules;
-    its step output `review-guide-changed`."""
-    changed, notes = update_review_guide(
-        fs, presenter, folders.workspace, fs.join(folders.workspace, path), heatmap, judgement, policy, default_packs
-    )
-    for note in notes:
-        log.warning("review guide: %s" % note)
-    log.show("%s: %s" % (path, "updated" if changed else "unchanged"))
-    return StepOutputs(
-        {"review-guide-changed": "true" if changed else "false"},
-    )
-
-
 def run_heatmap_action(
     git: Git,
     fs: FileSystem,
@@ -780,11 +717,9 @@ def run_heatmap_action(
     log: RunLog,
     folders: RunFolders,
     settings: Settings,
-    default_packs: Mapping[str, str],
 ) -> None:
     """The risk heat map's CI run on `folders.workspace`: rate every module in the `languages`; when the settings say `use_claude`, let
-    the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap),
-    and the review guide when the settings name one, with fathom's rule packs `default_packs`."""
+    the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap)."""
     log.step("Rate every module")
     policy, source = load_policy(fs, folders.workspace)
     included = input_lines(settings.heatmap.include)
@@ -799,10 +734,4 @@ def run_heatmap_action(
     judgement = level_with_the_agent(agent, fs, env, log, folders, settings)
     log.step("Publish the heat map")
     outputs = publish_heatmap(fs, env, diagram, report, log, folders, settings, heatmap, judgement, policy)
-    guide = settings.heatmap.review_guide
-    if guide:
-        more = publish_review_guide(fs, report, log, folders, guide, heatmap, judgement, policy, default_packs)
-        outputs = StepOutputs(
-            {**outputs.root, **more.root},
-        )
     report_run(fs, runner, folders, "Risk Heat Map", outputs)

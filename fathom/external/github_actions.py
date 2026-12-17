@@ -4,7 +4,7 @@ interface, and it writes through the FileSystem gateway."""
 
 from typing import Optional
 
-from fathom.domain.review import StepOutputs
+from fathom.domain.run import StepOutputs
 from fathom.use_cases.interfaces import (
     FileSystem,
     Runner,

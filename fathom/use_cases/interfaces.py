@@ -2,7 +2,7 @@
 take them as parameters and call only their abstract methods, so they never know (or import) what is behind them; the
 outer layers inherit and implement them:
 
-  Git, CodeHost, FileSystem, CoverageReport,      the external layer's gateways (external/*.py)
+  Git, FileSystem, CoverageReport,                the external layer's gateways (external/*.py)
   SourceLanguage, Agent, Environment, Clock,
   Runner
   DiagramPresenter, ReportPresenter               the adaptor layer's presenters (rendering only)
@@ -22,19 +22,9 @@ from fathom.domain.rating import (
     LineCoverage,
     SourceStats,
 )
-from fathom.domain.retro import (
-    RetroResult,
-    ReviewThreads,
-)
-from fathom.domain.review import (
+from fathom.domain.run import (
     AgentRun,
     AgentTask,
-    FileDiff,
-    PullRequest,
-    ReviewComment,
-    ReviewGuide,
-    ReviewPost,
-    ReviewPosting,
     RunFolders,
     Secrets,
     StepOutputs,
@@ -42,8 +32,7 @@ from fathom.domain.review import (
 
 
 class Git(ABC):
-    """A git repository: the sources of its working tree and revisions, its history, diffs and patches, and the ids it
-    gives files' contents."""
+    """A git repository: the sources of its working tree and revisions, and the ids it gives files' contents."""
 
     @abstractmethod
     def toplevel(
@@ -64,21 +53,6 @@ class Git(ABC):
         short: bool = False,
     ) -> str:
         """The commit `rev` names (short: abbreviated)."""
-
-    @abstractmethod
-    def has_commit(
-        self,
-        rev: str,
-    ) -> bool:
-        """Whether the commit is here."""
-
-    @abstractmethod
-    def merge_base(
-        self,
-        first_rev: str,
-        second_rev: str,
-    ) -> str:
-        """The best common ancestor of two revisions."""
 
     @abstractmethod
     def branch(
@@ -113,120 +87,11 @@ class Git(ABC):
         """{blob id: text} of the given blobs."""
 
     @abstractmethod
-    def diff_files(
-        self,
-        base: str,
-        head: str,
-    ) -> list[str]:
-        """The paths changed between two revisions."""
-
-    @abstractmethod
-    def show(
-        self,
-        rev: str,
-        path: str,
-    ) -> Optional[str]:
-        """The file `path` at `rev`, or None when there is none."""
-
-    @abstractmethod
-    def ensure_commit(
-        self,
-        sha: str,
-        refspec: str,
-    ) -> None:
-        """Fetch `refspec` when `sha` is missing; HeatmapError when it still is."""
-
-    @abstractmethod
-    def file_diffs(
-        self,
-        base: str,
-        head: str,
-        paths: list[str],
-    ) -> list[FileDiff]:
-        """The diff base..head of each of `paths`, in their order (renames detected): its patch, the lines it adds and
-        removes, and the lines of the new file its hunks show."""
-
-    @abstractmethod
     def blob_id(
         self,
         text: str,
     ) -> str:
         """The id git gives `text` as a file's content (what `git hash-object` prints for a file holding it)."""
-
-    @abstractmethod
-    def file_log(
-        self,
-        rev: str,
-        path: str,
-        limit: int = 10,
-    ) -> str:
-        """One line per commit that touched `path`, up to `rev`, newest first."""
-
-    @abstractmethod
-    def commit_patch(
-        self,
-        sha: str,
-        paths: list[str],
-    ) -> str:
-        """A commit's message, stat and patch, limited to `paths`."""
-
-    @abstractmethod
-    def default_branch(
-        self,
-    ) -> str:
-        """The branch PRs are merged into."""
-
-    @abstractmethod
-    def first_parent_log(
-        self,
-        branch: str,
-        since: str,
-        until: str,
-    ) -> list[tuple[str, list[str], str, int, str]]:
-        """[(sha, [parent shas], author, unix time, subject)] of the first-parent commits of `branch` in the period."""
-
-
-class CodeHost(ABC):
-    """The pull requests of the repository on its code host, and how the host names the commits that merge them.
-    Failures raise RemoteError."""
-
-    @abstractmethod
-    def pull_request(
-        self,
-        number: int,
-    ) -> PullRequest:
-        """A PR: its title, body, author, URL, base and head refs and commits, and where its head is fetched from."""
-
-    @abstractmethod
-    def require_auth(
-        self,
-    ) -> None:
-        """HeatmapError unless the host can be called."""
-
-    @abstractmethod
-    def review_threads(
-        self,
-        number: int,
-    ) -> ReviewThreads:
-        """What was said on a PR: its reviews, comments and inline review comments, with its URL, labels and size."""
-
-    @abstractmethod
-    def post_review(
-        self,
-        number: int,
-        post: ReviewPost,
-    ) -> ReviewPosting:
-        """Post `post` as one review of PR `number`, a comment, as much of it as the host takes: when the host refuses
-        its inline comments, again without them. Each attempt, and the review as posted (None when the host refused
-        them all)."""
-
-    @abstractmethod
-    def merged_pr(
-        self,
-        subject: str,
-    ) -> Optional[int]:
-        """The PR a commit of the main branch merged, from its subject, as the host writes a merge's or a squash's; None
-        for a direct push."""
 
 
 class FileSystem(ABC):
@@ -615,31 +480,6 @@ class ReportPresenter(ABC):
         heatmap: Heatmap,
     ) -> str:
         """A short Markdown summary: the riskiest modules and what drives them."""
-
-    @abstractmethod
-    def comment(
-        self,
-        comment: ReviewComment,
-    ) -> str:
-        """A review's comment on the change, in Markdown, in the one layout every review comment has (the pr-review
-        skill's references/comment.md): the verdict, the risk, the rules violated, what no rule covers, the notes."""
-
-    @abstractmethod
-    def retro_report(
-        self,
-        result: RetroResult,
-    ) -> str:
-        """A retro's report, in Markdown, in its one layout (the retro skill's references/report.md): the rules to add,
-        then the rules to change, each with the review comments that call for it; the cases no proposal takes; what was
-        dropped, and the notes."""
-
-    @abstractmethod
-    def review_guide(
-        self,
-        guide: ReviewGuide,
-    ) -> str:
-        """A review guide, in Markdown, in its one layout (the atlas skill's references/review-guide.md): how to
-        review a change, every rated module with its band, and the review rules in force."""
 
 
 class RunLog(ABC):

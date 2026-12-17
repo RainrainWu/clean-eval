@@ -1,19 +1,15 @@
 name: fathom-atlas
-description: A repository atlas (a risk heat map of every module), a PR review scaled by the risk of what it touches, and a retro that turns review comments into rule proposals.
+description: A repository atlas for people and agents, starting with a risk heat map of every module in the README (Python, Go, Rust).
 author: RainrainWu
 branding:
   icon: shield
   color: orange
 
 inputs:
-  skill:
-    description: "Which skill to run: atlas | pr-review | retro"
-    required: true
-
-  # --- Claude credentials (not needed for atlas unless use-claude: true): one of an API key, an OAuth token,
-  # or keyless workload identity federation (the anthropic-federation-* inputs; the job needs `id-token: write`).
-  # For Bedrock/Vertex, leave them all empty and set CLAUDE_CODE_USE_BEDROCK / CLAUDE_CODE_USE_VERTEX
-  # (plus cloud credentials) in the step's env.
+  # --- Claude credentials, needed only with use-claude: true: one of an API key, an OAuth token, or keyless
+  # workload identity federation (the anthropic-federation-* inputs; the job needs `id-token: write`). For
+  # Bedrock/Vertex, leave them all empty and set CLAUDE_CODE_USE_BEDROCK / CLAUDE_CODE_USE_VERTEX (plus cloud
+  # credentials) in the step's env.
   anthropic-api-key:
     description: Anthropic API key
     required: false
@@ -34,67 +30,30 @@ inputs:
   anthropic-workspace-id:
     description: With anthropic-federation-rule-id, the workspace, when the rule covers more than one
     required: false
-  github-token:
-    description: Token for gh (read PRs, post reviews). Needs pull-requests:write to post.
-    required: false
-    default: ${{ github.token }}
 
-  # --- pr-review
-  pr:
-    description: PR number to review (defaults to the triggering pull_request)
-    required: false
-    default: ${{ github.event.pull_request.number }}
-  post:
-    description: "pr-review: post the review on the PR (true|false). The action posts one review from the validated result; the agent never gets write access."
-    required: false
-    default: "true"
-
-  # --- retro
-  since:
-    description: "retro: period start YYYY-MM-DD (default: 90 days ago)"
-    required: false
-  until:
-    description: "retro: period end YYYY-MM-DD (default: today)"
-    required: false
-  ai-reviewers:
-    description: >-
-      retro: the logins of other AI reviewers whose comments it also reads, one per line (e.g. Claude Code Review's).
-      Their comments are context for what people answered, never evidence on their own. Empty: people's comments and
-      fathom's own review only.
-    required: false
-    default: ""
-
-  # --- atlas
+  # --- the atlas
   readme:
-    description: "atlas: README path, relative to the repo root. pr-review: the README whose published heat map, at the PR's base, it requires"
+    description: "README path, relative to the repo root"
     required: false
     default: README.md
   diagram:
-    description: "atlas: where the SVG treemap the README shows is written, relative to the repo root"
+    description: "Where the SVG treemap the README shows is written, relative to the repo root"
     required: false
     default: docs/risk-heatmap.svg
   coverage-report:
     description: >-
-      atlas: the coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
+      The coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
       Empty: coverage.xml, coverage.out or cover.out at the root or one level below, if any. A report that isn't there fails the run.
     required: false
     default: ""
   include:
     description: >-
-      atlas: globs of the only source paths to rate, one per line (e.g. services/billing/*), instead of the
-      `include` of .fathom/risk-model.json. Empty: the risk model's. A PR review rates the PR's base with the base's
-      risk-model.json, not this input, so put the scope there to keep reviews in step with the heat map.
-    required: false
-    default: ""
-  review-guide:
-    description: >-
-      atlas: Where to also write a review guide, relative to the repo root (e.g. docs/fathom-review.md): the heat
-      map's bands and the review rules in force, for another reviewer's instructions to include (Claude Code Review's
-      REVIEW.md, with `@docs/fathom-review.md`). Empty: none is written.
+      Globs of the only source paths to rate, one per line (e.g. services/billing/*), instead of the
+      `include` of .fathom/risk-model.json. Empty: the risk model's.
     required: false
     default: ""
   use-claude:
-    description: "atlas: let Claude level the four aspects of every module from a read-through (true), or keep the static scores, no API key (false)"
+    description: "Let Claude level the four aspects of every module from a read-through (true), or keep the static scores, no API key (false)"
     required: false
     default: "false"
 
@@ -115,7 +74,7 @@ inputs:
     required: false
     default: "2.1.328"
   extra-prompt:
-    description: Extra instructions appended to the skill prompt
+    description: Extra instructions appended to the agent's prompt
     required: false
 
 outputs:
@@ -126,35 +85,15 @@ outputs:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
   readme-changed:
-    description: "atlas: whether the README section and diagram changed (true|false)"
+    description: "Whether the README section and diagram changed (true|false)"
     value: ${{ steps.run.outputs.readme-changed }}
-  review-guide-changed:
-    description: "atlas: whether the review guide changed (true|false); empty when no review-guide is set"
-    value: ${{ steps.run.outputs.review-guide-changed }}
-  verdict:
-    description: "pr-review: approve | comment | request_changes — derived from validated findings (any blocker → request_changes); advice only, the review is always posted as a comment"
-    value: ${{ steps.run.outputs.verdict }}
-  max-tier:
-    description: "pr-review: most severe risk band touched, from the heat map of the PR's base (Low | Moderate | High | Critical)"
-    value: ${{ steps.run.outputs.max-tier }}
-  effort:
-    description: "pr-review: the effort the review ran at (low | medium | high | xhigh | max), mapped from the worst band by the risk model's review_effort"
-    value: ${{ steps.run.outputs.effort }}
-  blockers:
-    description: "pr-review: number of blocker findings"
-    value: ${{ steps.run.outputs.blockers }}
-  rules-to-add:
-    description: "retro: number of rules the review conversations call for adding, each backed by a comment"
-    value: ${{ steps.run.outputs.rules-to-add }}
-  rules-to-change:
-    description: "retro: number of existing rules the review conversations call for changing, each backed by a comment"
-    value: ${{ steps.run.outputs.rules-to-change }}
 
 runs:
   using: composite
   steps:
-    # fathom's own environment, from its lockfile (hash-checked), outside every checkout. uv runs in the action's
-    # folder with --no-config, so nothing in the repository under review can change what is installed.
+    # fathom's own environment, from its lockfile (hash-checked), outside every checkout. uv runs in fathom's
+    # folder (the action's own) with --no-config, so nothing in the repository being rated can change what is
+    # installed.
     - name: Set up uv for fathom
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       with:
@@ -171,27 +110,19 @@ runs:
         "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q fathom
         echo "python=$UV_PROJECT_ENVIRONMENT/bin/python" >> "$GITHUB_OUTPUT"
     - id: run
-      name: Run fathom ${{ inputs.skill }}
+      name: Run fathom atlas
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       # The inputs reach the command as FATHOM_* variables, never interpolated into this script, so no input can inject
-      # shell code. The skill is the command's argument; the command reads the rest into its settings
-      # (fathom/settings.py; `fathom action --help` lists them).
+      # shell code. The command reads them into its settings (fathom/settings.py; `fathom action --help` lists them).
       env:
         FATHOM_PYTHON: ${{ steps.env.outputs.python }}
-        FATHOM_SKILL: ${{ inputs.skill }}
         FATHOM_WORKSPACE: ${{ inputs.working-directory }}
         FATHOM_OUTPUT_DIR: ${{ runner.temp }}/fathom
-        FATHOM_PR: ${{ inputs.pr }}
-        FATHOM_POST: ${{ inputs.post }}
-        FATHOM_SINCE: ${{ inputs.since }}
-        FATHOM_UNTIL: ${{ inputs.until }}
-        FATHOM_AI_REVIEWERS: ${{ inputs.ai-reviewers }}
         FATHOM_README: ${{ inputs.readme }}
         FATHOM_DIAGRAM: ${{ inputs.diagram }}
         FATHOM_USE_CLAUDE: ${{ inputs.use-claude }}
         FATHOM_INCLUDE: ${{ inputs.include }}
-        FATHOM_REVIEW_GUIDE: ${{ inputs.review-guide }}
         FATHOM_COVERAGE_REPORT: ${{ inputs.coverage-report }}
         FATHOM_MODEL: ${{ inputs.model }}
         FATHOM_MAX_TURNS: ${{ inputs.max-turns }}
@@ -203,5 +134,4 @@ runs:
         ANTHROPIC_ORGANIZATION_ID: ${{ inputs.anthropic-organization-id || env.ANTHROPIC_ORGANIZATION_ID }}
         ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ inputs.anthropic-service-account-id || env.ANTHROPIC_SERVICE_ACCOUNT_ID }}
         ANTHROPIC_WORKSPACE_ID: ${{ inputs.anthropic-workspace-id || env.ANTHROPIC_WORKSPACE_ID }}
-        GH_TOKEN: ${{ inputs.github-token }}
-      run: '"$FATHOM_PYTHON" -I "$GITHUB_ACTION_PATH/fathom" action "$FATHOM_SKILL"'
+      run: '"$FATHOM_PYTHON" -I "$GITHUB_ACTION_PATH/fathom" action'

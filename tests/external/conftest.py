@@ -1,20 +1,16 @@
 """Fixtures for the external layer's tests (fathom/external/): the real things the gateways wrap, made in temporary
-folders (throwaway repositories, files and links, the CI agent's folders), MagicMocks of what the gateways
-call out to, and the CI commands' arguments over real folders.
+folders (throwaway repositories, files and links, the CI agent's folders), and MagicMocks of what the gateways call
+out to.
 
 - `git` and `fs` are the real gateways, holding `history` and `files` / `links`. The contract tests parametrize them
   with the in-memory fakes of tests/use_cases/fakes.py too, so each check runs on each.
-- `gh` replaces subprocess.run where the GitHub gateway calls it. For the Claude Code gateway, `claude_runs` replaces
-  subprocess.Popen (claude), `npm_installs` subprocess.run (npm) and `oidc_tokens` urllib's urlopen (the job's OIDC
-  token). `host` is the CodeHost the command line's cli.github() hands out, and `guard_env` the Environment the
-  guard's hook reads.
-- `run_cli` runs `python -I <checkout>/fathom ...` in a subprocess, for the end-to-end tests, and `cli_runner`
-  runs a command in-process through click, with the CI commands' arguments (argv lists) over real folders.
+- For the Claude Code gateway, `claude_runs` replaces subprocess.Popen (claude), `npm_installs` subprocess.run (npm)
+  and `oidc_tokens` urllib's urlopen (the job's OIDC token). `guard_env` is the Environment the guard's hook reads.
+- `run_cli` runs `python -I <checkout>/fathom ...` in a subprocess, for the end-to-end tests.
 
 A fixture reads its customisation from `request.param` and has a default without one. A test sets the param with
 `@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)`, on the test or on its whole class. The fixtures built
-from it follow: `repo`, `git` and `shas` from `history`; `fs` from `files` and `links`; the CI commands' arguments from
-the data of their run (`retro_history`, `agent_files`, `context_files`, `agent_review`, `risk_report`, ...)."""
+from it follow: `repo`, `git` and `shas` from `history`; `fs` from `files` and `links`."""
 
 import base64
 import datetime as dt
@@ -32,31 +28,16 @@ from unittest.mock import (
 )
 
 import pytest
-from click.testing import CliRunner
 
-from fathom.domain.review import (
-    HostReview,
-    InlineComment,
-    PostAttempt,
-    ReviewPost,
-    ReviewPosting,
+from fathom.domain.run import (
     RunFolders,
-    Secrets,
 )
-from fathom.external import cli
 from fathom.external.claude_code import ClaudeCodeGateway
 from fathom.external.filesystem import FileSystemGateway
 from fathom.external.git import GitGateway
 from fathom.external.language_profiles import PYTHON
 from fathom.external.languages import LanguageGateway
-from fathom.use_cases.interfaces import (
-    CodeHost,
-    Environment,
-)
-from fathom.use_cases.rules.review import (
-    finalize_review,
-    parse_rules,
-)
+from fathom.use_cases.interfaces import Environment
 from tests.external.fakes import (
     ClaudeProcess,
     TokenEndpoint,
@@ -372,15 +353,6 @@ def odd_names_history():
 
 
 @pytest.fixture
-def merged_pr_history():
-    """A commit of a.py three days ago, then the merge of PR #2 two days ago, which adds b.py."""
-    return [
-        {"subject": "init", "files": {"a.py": "1\n"}, "when": Dates.days_ago(3)},
-        {"subject": "feat: b (#2)", "files": {"b.py": "2\n"}, "when": Dates.days_ago(2)},
-    ]
-
-
-@pytest.fixture
 def contract_history():
     """The history of the contract checks, both commits by Test at noon UTC: src/a.py and docs/n.md on 2026-03-01; then,
     on 2026-03-02, the merge of PR #2, which changes src/a.py, adds src/b.py and removes docs/n.md."""
@@ -399,39 +371,6 @@ def contract_history():
             "remove": ["docs/n.md"],
         },
     ]
-
-
-@pytest.fixture
-def rename_history():
-    """A commit of old.py, then one that renames it to new.py, unchanged (git sees a rename)."""
-    return [
-        {"subject": "init", "files": {"old.py": "x\n"}, "when": Dates.days_ago(2)},
-        {"subject": "rename", "files": {"new.py": "x\n"}, "remove": ["old.py"], "when": Dates.days_ago(1)},
-    ]
-
-
-# A diff as `git diff` prints it, which the gateway splits per file.
-
-
-@pytest.fixture
-def patch_of_x():
-    """The patch of file x, as `git diff` writes it: a line added."""
-    return "diff --git a/x b/x\n+1\n"
-
-
-@pytest.fixture
-def patch_of_y():
-    """The patch of file y, as `git diff` writes it: a line removed."""
-    return "diff --git a/y b/y\n-2\n"
-
-
-@pytest.fixture
-def diff_of_x_and_y(
-    patch_of_x,
-    patch_of_y,
-):
-    """A `git diff` of files x and y: `patch_of_x` followed by `patch_of_y`."""
-    return patch_of_x + patch_of_y
 
 
 # Coverage reports, as the Cobertura gateway reads them (test_cobertura.py).
@@ -530,170 +469,6 @@ def fs(
     return FileSystemGateway()
 
 
-# The CLI the GitHub gateway runs, mocked.
-
-
-@pytest.fixture
-def gh(
-    request,
-    monkeypatch,
-):
-    """The `gh` CLI as GitHubGateway runs it: an autospecced MagicMock of subprocess.run, patched into
-    fathom.external.github only (the module's `subprocess` becomes the real one with `run` mocked, so git and the
-    rest of the process still run for real). `request.param` lists its replies to successive calls, each {"out": stdout
-    (a str, or anything else as JSON), "err": stderr, "exit": status}, any of them left out ("", "", 0); unparametrized,
-    every call succeeds with {}. Each call holds the argv and the stdin (`input`) the gateway passed."""
-    run = create_autospec(subprocess.run)
-    replies = []
-    for reply in getattr(request, "param", []):
-        out = reply.get("out", "")
-        replies.append(
-            subprocess.CompletedProcess(
-                ["gh"],
-                reply.get("exit", 0),
-                out if isinstance(out, str) else json.dumps(out),
-                reply.get("err", ""),
-            )
-        )
-    if replies:
-        run.side_effect = replies
-    else:
-        run.return_value = subprocess.CompletedProcess(
-            ["gh"],
-            0,
-            "{}",
-            "",
-        )
-    monkeypatch.setattr(
-        "fathom.external.github.subprocess",
-        SimpleNamespace(
-            **{**vars(subprocess), "run": run},
-        ),
-    )
-    return run
-
-
-# What gh prints to the GitHub gateway, and the reviews the gateway posts (test_github.py).
-
-
-@pytest.fixture
-def review_threads_view():
-    """A PR as `gh pr view --json labels,additions,deletions,url` prints it (a dict): a label "bug" (and one gh printed
-    without a name), a line added and one removed, at url "u"."""
-    return {
-        "url": "u",
-        "labels": [{"name": "bug"}, {}],
-        "additions": 1,
-        "deletions": 1,
-    }
-
-
-@pytest.fixture
-def thread_reviews():
-    """A PR's reviews as `gh api --paginate` prints them: review 5 by the app fathom[bot], at "r5"."""
-    return [{"id": 5, "user": {"login": "fathom[bot]", "type": "Bot"}, "body": "r", "html_url": "r5"}]
-
-
-@pytest.fixture
-def conversation_comments():
-    """A PR's conversation comments as `gh api --paginate` prints them: comment 6 by dev, with no body, and comment 7
-    by an account of type Bot whose login has no [bot] suffix."""
-    return [
-        {"id": 6, "user": {"login": "dev", "type": "User"}, "body": None, "html_url": "c6"},
-        {"id": 7, "user": {"login": "renovate", "type": "Bot"}, "body": "bump"},
-    ]
-
-
-@pytest.fixture
-def structured_review_threads():
-    """The ReviewThreads' fields the GitHub gateway reads from `review_threads_view`, `thread_reviews`,
-    `conversation_comments` and `inline_comment_pages`: each comment with its id, kind and link, and the inline ones with
-    the comment they reply to, their file, line and review."""
-    return {
-        "url": "u",
-        "labels": ["bug"],
-        "size": 2,
-        "comments": [
-            {
-                "author": "fathom[bot]",
-                "by_app": True,
-                "body": "r",
-                "id": "review-5",
-                "kind": "review",
-                "url": "r5",
-            },
-            {"author": "dev", "body": "", "id": "conversation-6", "kind": "conversation", "url": "c6"},
-            {
-                "author": "renovate",
-                "by_app": True,
-                "body": "bump",
-                "id": "conversation-7",
-                "kind": "conversation",
-            },
-            {
-                "author": "a",
-                "body": "x",
-                "id": "inline-8",
-                "kind": "inline",
-                "path": "a.py",
-                "line": 3,
-                "url": "i8",
-                "review": "review-5",
-            },
-            {
-                "author": "b",
-                "body": "y",
-                "id": "inline-9",
-                "kind": "inline",
-                "in_reply_to": "inline-8",
-                "path": "a.py",
-                "line": 3,
-                "review": "review-6",
-            },
-        ],
-    }
-
-
-@pytest.fixture
-def inline_comment_pages():
-    """A PR's inline comments as `gh api --paginate` prints them: two pages, one JSON document each. Comment 8, "x" by
-    a, on line 3 of a.py in review 5; then comment 9, "y" by b, replying to it on the same line, which the diff has
-    since moved past (outdated: no line, only its original one)."""
-    return (
-        '[{"id":8,"user":{"login":"a"},"body":"x","path":"a.py","line":3,"pull_request_review_id":5,"html_url":"i8"}]'
-        '[{"id":9,"user":{"login":"b"},"body":"y","path":"a.py","line":null,"original_line":3,"in_reply_to_id":8,'
-        '"pull_request_review_id":6}]'
-    )
-
-
-@pytest.fixture
-def review_with_comments():
-    """A review the GitHub gateway posts (a ReviewPost): on commit "c" * 40, with one inline comment, a CA-01 blocker
-    on line 2 of a.py."""
-    return ReviewPost(
-        commit="c" * 40,
-        body="b",
-        comments=[
-            InlineComment(
-                path="a.py",
-                line=2,
-                body="[CA-01][blocker] s",
-            )
-        ],
-    )
-
-
-@pytest.fixture
-def review_without_comments(
-    review_with_comments,
-):
-    """`review_with_comments` as a plain comment, without inline comments (`comments` left at its default)."""
-    return ReviewPost(
-        commit=review_with_comments.commit,
-        body=review_with_comments.body,
-    )
-
-
 # The CI agent's guard: its folders (real, since resolving real paths is what it guards with), the tool call it
 # decides, the hook's stdin and stderr, and the environment it reads its roots from.
 
@@ -703,7 +478,7 @@ def sandbox(
     tmp_path,
 ):
     """The CI agent's folders on the real file system, as a CI run lays them out in one folder `base` (resolved): the
-    workspace `ws` (the checkout under review, with a .git folder, and link.txt, a symlink out of it to secret.txt in
+    workspace `ws` (the checkout being rated, with a .git folder, and link.txt, a symlink out of it to secret.txt in
     `base`), the context `ctx` and the agent's output `agent`. A SimpleNamespace of their paths, and of the roots the
     guard is given: `read_roots` [ws, ctx] and `write_roots` [agent]."""
     base = tmp_path.resolve()
@@ -790,17 +565,7 @@ def guard_env(
     return mock
 
 
-# The command line: run in a subprocess, or driven in-process with its code host mocked.
-
-
-@pytest.fixture
-def cli_runner():
-    """Runs the command line in-process, through click: `cli_runner.invoke(cli.fathom, args)` returns the result,
-    with its `exit_code` and what the command printed (`stdout`, `stderr`). An exception the command line doesn't turn
-    into an exit status propagates, so a test fails on it with its traceback."""
-    return CliRunner(
-        catch_exceptions=False,
-    )
+# The command line, run in a subprocess.
 
 
 @pytest.fixture
@@ -813,68 +578,6 @@ def run_cli():
     ).run
 
 
-@pytest.fixture
-def host(
-    request,
-    monkeypatch,
-):
-    """The code host behind the command line: an autospecced CodeHost, which cli.github() hands out for the test.
-    `request.param` configures it (configure_mock's keywords), e.g. `{"post_review.side_effect": RemoteError("...")}`;
-    unconfigured, its methods return MagicMocks."""
-    mock = create_autospec(CodeHost, instance=True)
-    mock.configure_mock(**getattr(request, "param", {}))
-    monkeypatch.setattr(cli, "github", lambda: mock)
-    return mock
-
-
-@pytest.fixture
-def write_files():
-    """Writes files into a folder: call it with the folder and {path in it: content}. A str is written as is, None
-    removes the file, and anything else is written as JSON; folders are made as needed (tests.helpers.Contents)."""
-    return Contents.write
-
-
-@pytest.fixture
-def ci_folders(
-    tmp_path,
-):
-    """The folders of a CI run, as the action lays them out (under tmp_path): `ctx`, the context `prepare` precomputes;
-    `agent`, the agent's output; `out`, the results CI trusts; `ws`, the workspace (the checkout); and `gh_output`, the
-    step-outputs file ($GITHUB_OUTPUT). A SimpleNamespace of their paths: ctx, agent and ws exist, out and gh_output
-    are the commands' to write."""
-    folders = SimpleNamespace(
-        ctx=str(tmp_path / "ctx"),
-        agent=str(tmp_path / "agent"),
-        out=str(tmp_path / "out"),
-        ws=str(tmp_path / "ws"),
-        gh_output=str(tmp_path / "gh_output"),
-    )
-    for folder in (folders.ctx, folders.agent, folders.ws):
-        Path(
-            folder,
-        ).mkdir()
-    return folders
-
-
-@pytest.fixture
-def agent_files(
-    request,
-):
-    """What the CI agent wrote to its output folder: {name: content} from `request.param` (a str is written as is,
-    anything else as JSON); a result.json that proposes nothing ({}) when not parametrized."""
-    return dict(getattr(request, "param", {"result.json": {}}))
-
-
-@pytest.fixture
-def context_files(
-    request,
-):
-    """More files in the CI run's context folder: {path in it: content} from `request.param` (a str is written as is,
-    anything else as JSON), written after the ones `prepare` writes, so one can replace them
-    (`{"retro-history.json": "{broken"}`); none when not parametrized."""
-    return dict(getattr(request, "param", {}))
-
-
 # The command line end to end (test_cli.py): the commands it has, and the repositories it runs on, as histories for
 # `history`.
 
@@ -884,34 +587,10 @@ def cli_commands():
     """The commands of the command line, in the order its usage (`fathom --help`) lists them."""
     return [
         "action",
-        "assess",
-        "finalize",
         "guard",
-        "history",
-        "post",
-        "prepare",
         "rate",
         "readme",
-        "redact",
         "report",
-        "rules",
-    ]
-
-
-@pytest.fixture
-def house_rules_history():
-    """A repository that keeps a rule pack of its own (house.md, holding H-01) and skips the Q rules (review.json); then
-    a commit that empties the pack."""
-    return [
-        {
-            "subject": "init",
-            "files": {
-                "a.py": "x = 1\n",
-                ".fathom/rules/house.md": "| H-01 | blocker | Low | house rule |\n",
-                ".fathom/review.json": '{"exclude": ["Q-*"]}',
-            },
-        },
-        {"subject": "empty the house rules", "files": {".fathom/rules/house.md": "nothing\n"}},
     ]
 
 
@@ -967,254 +646,6 @@ def v1_policy_history():
             "when": Dates.days_ago(1),
         }
     ]
-
-
-@pytest.fixture
-def fixed_feature_history():
-    """A module made on 2026-01-01; then a feature PR (#1) changes it on 2026-02-01, and a fix of it (#2) the next day,
-    each at noon UTC."""
-    return [
-        {
-            "subject": "init",
-            "files": {"src/a/x.py": "1\n"},
-            "when": dt.datetime(2026, 1, 1, 12, tzinfo=dt.timezone.utc),
-        },
-        {
-            "subject": "feat: a (#1)",
-            "files": {"src/a/x.py": "2\n"},
-            "when": dt.datetime(2026, 2, 1, 12, tzinfo=dt.timezone.utc),
-        },
-        {
-            "subject": "fix: a (#2)",
-            "files": {"src/a/x.py": "3\n"},
-            "when": dt.datetime(2026, 2, 2, 12, tzinfo=dt.timezone.utc),
-        },
-    ]
-
-
-# The data of a PR review: the rules, what the agent proposed, the change's risk, and the review CI trusts.
-
-
-@pytest.fixture
-def review(
-    agent_review,
-    risk_report,
-    review_rules,
-):
-    """The Review CI trusts, as `finalize` writes it to result.json: `agent_review` finalized against `risk_report` and
-    `review_rules`."""
-    return finalize_review(
-        agent_review,
-        risk_report,
-        parse_rules(review_rules),
-        Secrets(),
-    )
-
-
-# What `finalize --skill pr-review` and `post` are given (test_cli.py): the agent's findings and report, the diff in the
-# context, and the reviews already on the PR.
-
-
-@pytest.fixture
-def blocker_finding(
-    finding,
-):
-    """`finding` as a blocker of rule CA-01 (on line 3 of a.py)."""
-    return {**finding, "rule": "CA-01", "severity": "blocker"}
-
-
-@pytest.fixture
-def unplaced_finding(
-    finding,
-):
-    """`finding` (a major one of rule Q-02) on no file and no line, so never attached inline."""
-    return {**finding, "file": None, "line": None}
-
-
-@pytest.fixture
-def unsanitized_report():
-    """A report.md as the review agent may write it, before CI sanitizes it: with a fathom marker of its own and a
-    GitHub token."""
-    return "## Review\n<!-- fathom:pr-review tier=Low -->\nghp_" + "x" * 36
-
-
-@pytest.fixture
-def prepared_diff():
-    """The diff of a.py as `prepare pr-review` writes it to the context ({path in it: content}, for `context_files`):
-    its index and its patch, which changes line 2 in a hunk that shows lines 1-3, so they take inline comments."""
-    return {
-        "diff/index.json": [
-            {
-                "file": "a.py",
-                "module": None,
-                "patch": "diff/001.patch",
-                "patch_lines": 8,
-                "added": 1,
-                "removed": 1,
-                "truncated": False,
-                "hunks": [[1, 3]],
-            }
-        ],
-        "diff/001.patch": "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1,3 +1,3 @@\n x\n-y\n+Y\n z\n",
-    }
-
-
-@pytest.fixture
-def posted_after_a_refusal():
-    """What posting a review did (a ReviewPosting) when the code host refused its inline comments and then took it
-    without them, as github-actions[bot]'s review 50."""
-    return ReviewPosting(
-        attempts=[
-            PostAttempt(
-                tried="event=COMMENT, inline comments=1",
-                error="gh api -X failed: HTTP 422: line must be part of the diff",
-            ),
-            PostAttempt(
-                tried="event=COMMENT, inline comments=0",
-            ),
-        ],
-        review=HostReview(
-            id=50,
-            author="github-actions[bot]",
-        ),
-    )
-
-
-@pytest.fixture
-def refused_every_time():
-    """What posting a review did (a ReviewPosting) when the code host refused every attempt: the token may not write."""
-    return ReviewPosting(
-        attempts=[
-            PostAttempt(
-                tried="event=COMMENT, inline comments=0",
-                error="gh api -X failed: HTTP 403 (the token needs pull-requests: write)",
-            )
-        ],
-    )
-
-
-# The data of a retro: the history `prepare retro` collects, and what the agent proposes from it.
-
-
-@pytest.fixture
-def retro_history():
-    """A retro-history.json as `prepare retro` writes it (a dict): one PR, #1, on whose review dev commented
-    "please log retries" (conversation-4)."""
-    comment = {"author": "dev", "body": "please log retries", "id": "conversation-4", "kind": "conversation"}
-    return {
-        "since": "2026-01-01",
-        "until": "2026-02-01",
-        "branch": "main",
-        "prs": [
-            {
-                "sha": "1" * 40,
-                "author": "a",
-                "ts": 1,
-                "subject": "s (#1)",
-                "pr": 1,
-                "conversation": {"comments": [comment]},
-            }
-        ],
-    }
-
-
-@pytest.fixture
-def retro_proposal():
-    """What the retro agent writes in result.json (a dict): to add Q-20, backed by dev's comment on #1."""
-    return {
-        "proposals": [
-            {
-                "action": "add",
-                "rule": "Q-20",
-                "severity": "minor",
-                "min_tier": "Low",
-                "text": "log retries",
-                "cases": [{"pr": 1, "comment": "conversation-4", "kind": "gap"}],
-            }
-        ]
-    }
-
-
-# The CI commands' arguments (argv lists for `cli_runner`), over the folders their steps leave.
-
-
-@pytest.fixture
-def finalize_retro_args(
-    ci_folders,
-    retro_history,
-    review_rules,
-    context_files,
-    agent_files,
-    write_files,
-):
-    """The arguments of `finalize --skill retro` over `ci_folders`, as `prepare retro` and the agent leave them: the
-    context holds `retro_history`, the rules in force (`review_rules`, as rules.md) and `context_files`; the agent
-    wrote `agent_files`."""
-    write_files(ci_folders.ctx, {"retro-history.json": retro_history, "rules.md": review_rules, **context_files})
-    write_files(ci_folders.agent, agent_files)
-    return [
-        "finalize",
-        "--skill",
-        "retro",
-        "--ctx",
-        ci_folders.ctx,
-        "--agent",
-        ci_folders.agent,
-        "--out",
-        ci_folders.out,
-        "--gh-output",
-        ci_folders.gh_output,
-    ]
-
-
-@pytest.fixture
-def finalize_review_args(
-    ci_folders,
-    risk_report,
-    review_rules,
-    context_files,
-    agent_files,
-    write_files,
-):
-    """The arguments of `finalize --skill pr-review` over `ci_folders`, as `prepare pr-review` and the agent leave
-    them: the context holds `risk_report` (risk.json), `review_rules` (review-rules.md) and `context_files`, and the
-    agent wrote `agent_files`."""
-    write_files(
-        ci_folders.ctx,
-        {"risk.json": risk_report.model_dump(mode="json"), "review-rules.md": review_rules, **context_files},
-    )
-    write_files(ci_folders.agent, agent_files)
-    return [
-        "finalize",
-        "--skill",
-        "pr-review",
-        "--ctx",
-        ci_folders.ctx,
-        "--agent",
-        ci_folders.agent,
-        "--out",
-        ci_folders.out,
-        "--gh-output",
-        ci_folders.gh_output,
-    ]
-
-
-@pytest.fixture
-def post_args(
-    ci_folders,
-    risk_report,
-    review,
-    context_files,
-    write_files,
-):
-    """The arguments of `post` for the PR and head commit of `risk_report`, over `ci_folders` as `finalize` leaves them:
-    the results folder holds `review` (result.json) and its report.md. With `context_files` (the diff `prepare
-    pr-review` writes: diff/index.json and a patch per file) the context holds them and the command gets --ctx, as the
-    action passes it; without them it runs without --ctx."""
-    write_files(ci_folders.out, {"result.json": review.model_dump(mode="json"), "report.md": "## Review\n"})
-    write_files(ci_folders.ctx, context_files)
-    context = ["--ctx", ci_folders.ctx] if context_files else []
-    return ["post", "--pr", str(risk_report.pr), "--out", ci_folders.out, "--head", risk_report.head, *context]
 
 
 # Claude Code, the CI agent: its gateway over real folders, with its CLI and npm mocked.
@@ -1407,9 +838,9 @@ def skills_folder(
     tmp_path,
 ):
     """The skills the Claude Code gateway's agent follows: a folder beside the run's (under tmp_path) holding the
-    pr-review skill's SKILL.md, "# PR review"."""
+    atlas skill's SKILL.md, "# Atlas"."""
     folder = str(tmp_path.resolve() / "skills")
-    Contents.write(folder, {"pr-review/SKILL.md": "# PR review\n"})
+    Contents.write(folder, {"atlas/SKILL.md": "# Atlas\n"})
     return folder
 
 

@@ -50,31 +50,6 @@ BANDS: tuple[tuple[int, Band], ...] = (
 )
 
 
-class Effort(StrEnum):
-    """How hard the CI agent looks at a change, from the least: the review's effort follows the change's worst band."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    XHIGH = "xhigh"
-    MAX = "max"
-
-
-class Severity(StrEnum):
-    """A review finding's severity, from the mildest."""
-
-    MINOR = "minor"
-    MAJOR = "major"
-    BLOCKER = "blocker"
-
-    @property
-    def rank(
-        self,
-    ) -> int:
-        """Its place among the severities, from 0 for the mildest."""
-        return list(Severity).index(self)
-
-
 Score = Annotated[
     int,
     Field(
@@ -158,8 +133,6 @@ AtLeastOne = Annotated[
 # Where a repository keeps its own tuning (git paths, so always "/"-separated).
 REPO_DIR = ".fathom"
 REPO_POLICY = REPO_DIR + "/risk-model.json"
-REPO_RULE_PACKS = REPO_DIR + "/rules"  # the repository's own rule packs, <name>.md each
-REPO_REVIEW = REPO_DIR + "/review.json"  # which rules its reviews apply
 
 # Level texts, most severe first (the wording of references/rate.md).
 BUSINESS_LEVELS = frozendict(
@@ -283,22 +256,6 @@ class Policy(BaseModel):
     split_max_files: AtLeastOne = 25
     include: tuple[str, ...] = ()
     exclude: tuple[str, ...] = ()
-    # Paths a change may touch without carrying risk of its own: documentation and images. Not every Markdown file:
-    # agent instructions (SKILL.md, CLAUDE.md, AGENTS.md) and review rules steer behaviour, so they stay risky.
-    ignore_paths: tuple[str, ...] = (
-        "README*",
-        "*/README*",
-        "CHANGELOG*",
-        "*/CHANGELOG*",
-        "LICENSE*",
-        "*/LICENSE*",
-        "docs/*",
-        "*.png",
-        "*.jpg",
-        "*.jpeg",
-        "*.gif",
-        "*.svg",
-    )
     # Path conventions (regular expressions over repo-relative paths).
     test_dirs: tuple[str, ...] = ("tests", "test", "spec", "specs", "e2e")
     test_file: str = r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$|.*_test\.go$)"
@@ -325,18 +282,6 @@ class Policy(BaseModel):
         0.5,
         strict=True,
         allow_inf_nan=False,
-    )
-    # Band of a changed path no rated module covers (a new module, or non-Python code): unknown, not low, risk.
-    unrated_band: Band = Band.MODERATE
-    # The effort a PR review runs at, by the worst band the change touches: every change is reviewed, a riskier one
-    # harder.
-    review_effort: dict[Band, Effort] = Field(
-        default_factory=lambda: {
-            Band.LOW: Effort.LOW,
-            Band.MODERATE: Effort.MEDIUM,
-            Band.HIGH: Effort.HIGH,
-            Band.CRITICAL: Effort.HIGH,
-        },
     )
     # Business Impact.
     business_weights: dict[str, Number] = Field(

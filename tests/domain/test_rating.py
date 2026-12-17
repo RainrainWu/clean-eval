@@ -1,5 +1,5 @@
-"""The rating models (domain/rating.py): score ranges, assignments that are validated, facts that survive JSON, the
-records of a change's risk, and a reviewer's judgement, whose levels that don't validate are dropped, not raised."""
+"""The rating models (domain/rating.py): score ranges, assignments that are validated, facts that survive JSON, and
+a reviewer's judgement, whose levels that don't validate are dropped, not raised."""
 
 import pytest
 from pydantic import ValidationError
@@ -7,7 +7,6 @@ from pytest_lazy_fixtures import lf
 
 from fathom.domain.rating import (
     Facts,
-    ModuleRecord,
     Scores,
 )
 
@@ -71,35 +70,6 @@ class TestFacts:
     ):
         with pytest.raises(ValidationError):
             Facts.model_validate({**facts.model_dump(), "share": 1.5})
-
-
-class TestModuleRecord:
-    """A module a change touched is scored exactly when it is rated."""
-
-    @pytest.mark.parametrize(
-        "module_record",
-        [{}, {"module": "infra", "band": "Moderate", "score": None, "rated": False}],
-        indirect=True,
-        ids=["rated with a score", "unrated without one"],
-    )
-    def test_rated_means_scored(
-        self,
-        module_record,
-    ):
-        ModuleRecord.model_validate(module_record)
-
-    @pytest.mark.parametrize(
-        "module_record",
-        [{"score": None}, {"rated": False, "score": 30}],
-        indirect=True,
-        ids=["rated without a score", "unrated with a score"],
-    )
-    def test_a_record_is_scored_exactly_when_rated(
-        self,
-        module_record,
-    ):
-        with pytest.raises(ValidationError):
-            ModuleRecord.model_validate(module_record)
 
 
 class TestJudgement:

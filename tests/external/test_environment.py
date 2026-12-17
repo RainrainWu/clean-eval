@@ -11,7 +11,7 @@ from fathom.external.environment import (
     ClockGateway,
     EnvironmentGateway,
 )
-from fathom.use_cases.rules.review import redact
+from fathom.use_cases.rules.run import redact
 
 
 @pytest.mark.parametrize("environ", [lf("variables_of_each_kind")], indirect=True)

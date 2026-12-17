@@ -2,7 +2,6 @@
 `settings_environment` and Settings() for one that must be refused): each setting from its variable, typed; an empty
 variable as unset; nothing from files; secrets kept hidden; and the inputs of every action.yml, all of them settings."""
 
-import datetime as dt
 import re
 from pathlib import Path
 
@@ -22,18 +21,13 @@ from fathom.settings import (
 class TestFromTheEnvironment:
     """Each setting reads its variable, typed as the run uses it, or takes its default."""
 
-    @pytest.mark.parametrize(
-        "environ",
-        [lfc(lambda review, retro: {**review, **retro}, lf("review_run"), lf("retro_run"))],
-        indirect=True,
-    )
+    @pytest.mark.parametrize("environ", [lf("atlas_run")], indirect=True)
     def test_each_setting_reads_its_variable(
         self,
         settings,
     ):
         assert (settings.run.workspace, settings.run.out) == ("/runner/work/repo", "/runner/temp/fathom")
-        assert (settings.review.pr, settings.review.post) == (7, False)
-        assert (settings.retro.since, settings.retro.until) == (dt.date(2026, 1, 1), dt.date(2026, 2, 1))
+        assert (settings.heatmap.use_claude, settings.heatmap.include) == (True, "src/**")
         assert (settings.agent.model, settings.agent.max_turns) == ("claude-opus-5-5", 9)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/runner/outputs", "/runner/summary.md")
         assert settings.github.in_actions
@@ -42,28 +36,27 @@ class TestFromTheEnvironment:
         self,
         settings,
     ):
-        assert (settings.run.workspace, settings.run.out, settings.review.pr, settings.review.post) == (
-            ".",
-            "/tmp/fathom",
+        assert (settings.run.workspace, settings.run.out) == (".", "/tmp/fathom")
+        assert (settings.heatmap.readme, settings.heatmap.use_claude, settings.heatmap.coverage_report) == (
+            "README.md",
+            False,
             None,
-            True,
         )
-        assert (settings.retro.since, settings.heatmap.use_claude) == (None, False)
         assert (settings.agent.claude_code_version, settings.agent.max_turns) == (CLAUDE_CODE_VERSION, 60)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/dev/null", "/dev/null")
         assert not settings.github.in_actions
 
     @pytest.mark.parametrize(  # what action.yml passes for inputs nobody gave: empty variables
         "environ",
-        [{name: "" for name in ("FATHOM_PR", "FATHOM_POST", "FATHOM_SINCE", "FATHOM_MODEL", "FATHOM_MAX_TURNS")}],
+        [{name: "" for name in ("FATHOM_USE_CLAUDE", "FATHOM_COVERAGE_REPORT", "FATHOM_MODEL", "FATHOM_MAX_TURNS")}],
         indirect=True,
     )
     def test_an_empty_variable_counts_as_unset(
         self,
         settings,
     ):
-        assert (settings.review.pr, settings.review.post) == (None, True)
-        assert (settings.retro.since, settings.agent.model, settings.agent.max_turns) == (None, None, 60)
+        assert (settings.heatmap.use_claude, settings.heatmap.coverage_report) == (False, None)
+        assert (settings.agent.model, settings.agent.max_turns) == (None, 60)
 
     @pytest.mark.parametrize(
         ("environ", "workspace"),
@@ -97,18 +90,18 @@ class TestFromTheEnvironment:
     ):
         assert settings.run.out == out
 
-    @pytest.mark.parametrize("environ", [{"ce_pr": "7", "Ce_Post": "false"}], indirect=True)
+    @pytest.mark.parametrize("environ", [{"fathom_use_claude": "true", "Fathom_Max_Turns": "9"}], indirect=True)
     def test_a_variable_is_read_by_its_exact_name(
         self,
         settings,
     ):
-        assert (settings.review.pr, settings.review.post) == (None, True)
+        assert (settings.heatmap.use_claude, settings.agent.max_turns) == (False, 60)
 
     def test_a_setting_names_the_variables_it_reads_in_order(
         self,
     ):
         assert Settings.variables("run.workspace") == ["FATHOM_WORKSPACE", "GITHUB_WORKSPACE"]
-        assert Settings.variables("review.pr") == ["FATHOM_PR"]
+        assert Settings.variables("heatmap.use_claude") == ["FATHOM_USE_CLAUDE"]
 
     def test_the_settings_are_grouped_by_what_they_serve(
         self,
@@ -116,15 +109,13 @@ class TestFromTheEnvironment:
         groups = Settings.group_variables()
         assert list(groups) == [
             "run",
-            "review",
-            "retro",
             "heatmap",
             "agent",
             "github",
             "credentials",
             "federation",
         ]
-        assert groups["review"] == {"FATHOM_PR", "FATHOM_POST"}
+        assert groups["agent"] == {"FATHOM_MODEL", "FATHOM_MAX_TURNS", "FATHOM_CLAUDE_VERSION", "FATHOM_EXTRA_PROMPT"}
         assert groups["federation"] >= {"ANTHROPIC_FEDERATION_RULE_ID", "ACTIONS_ID_TOKEN_REQUEST_URL"}
 
 
@@ -135,19 +126,15 @@ class TestRefusals:
     @pytest.mark.parametrize(
         ("environ", "location"),
         [
-            ({"FATHOM_PR": "1; rm -rf /"}, "review.FATHOM_PR"),
-            ({"FATHOM_SINCE": "yesterday"}, "retro.FATHOM_SINCE"),
-            ({"FATHOM_POST": "maybe"}, "review.FATHOM_POST"),
+            ({"FATHOM_MAX_TURNS": "1; rm -rf /"}, "agent.FATHOM_MAX_TURNS"),
+            ({"FATHOM_USE_CLAUDE": "maybe"}, "heatmap.FATHOM_USE_CLAUDE"),
             ({"FATHOM_MAX_TURNS": "0"}, "agent.FATHOM_MAX_TURNS"),
-            ({"FATHOM_REVIEW_GUIDE": "./README.md"}, "heatmap"),
         ],
         indirect=["environ"],
         ids=[
-            "a PR that is no number",
-            "a date that is none",
+            "a count that is no number",
             "a yes or no that is neither",
             "no turns",
-            "a review guide that is the README",
         ],
     )
     def test_a_value_that_does_not_fit_is_refused(
@@ -159,9 +146,7 @@ class TestRefusals:
             Settings()
         assert [".".join(str(part) for part in error["loc"]) for error in refused.value.errors()] == [location]
 
-    @pytest.mark.parametrize(
-        "environ", [{"FATHOM_PR": "seven", "FATHOM_SINCE": "yesterday", "FATHOM_MAX_TURNS": "0"}], indirect=True
-    )
+    @pytest.mark.parametrize("environ", [{"FATHOM_USE_CLAUDE": "maybe", "FATHOM_MAX_TURNS": "0"}], indirect=True)
     def test_every_value_that_does_not_fit_is_refused_together(
         self,
         settings_environment,
@@ -169,14 +154,13 @@ class TestRefusals:
         with pytest.raises(ValidationError) as refused:
             Settings()
         assert [".".join(str(part) for part in error["loc"]) for error in refused.value.errors()] == [
-            "review.FATHOM_PR",
-            "retro.FATHOM_SINCE",
+            "heatmap.FATHOM_USE_CLAUDE",
             "agent.FATHOM_MAX_TURNS",
         ]
 
 
 class TestNothingFromFiles:
-    """The settings come from the environment only: in CI the working folder is the checkout under review."""
+    """The settings come from the environment only: in CI the working folder is the checkout being rated."""
 
     def test_a_dotenv_file_in_the_working_folder_is_not_read(
         self,
@@ -187,10 +171,10 @@ class TestNothingFromFiles:
         Path(
             tmp_path,
             ".env",
-        ).write_text("FATHOM_POST=false\nANTHROPIC_API_KEY=sk-ant-planted\n")
+        ).write_text("FATHOM_USE_CLAUDE=true\nANTHROPIC_API_KEY=sk-ant-planted\n")
         monkeypatch.chdir(tmp_path)
         settings = Settings()
-        assert (settings.review.post, settings.credentials.api_key) == (True, None)
+        assert (settings.heatmap.use_claude, settings.credentials.api_key) == (False, None)
 
 
 class TestSecrets:
@@ -239,11 +223,9 @@ class TestSignIns:
 
 
 class TestTheActionsInputs:
-    """Each action passes its inputs to the command as variables the settings read, and declares no input it doesn't
-    pass: the root action every FATHOM_* setting, a skill's own action its skill's and the shared ones. The Claude Code
-    each installs by default is the settings' default."""
+    """The action passes its inputs to the command as variables the settings read, every FATHOM_* setting, and declares
+    no input it doesn't pass. The Claude Code it installs by default is the settings' default."""
 
-    @pytest.mark.parametrize("action_yml", ["", "atlas", "pr-review", "retro"], indirect=True)
     def test_every_input_reaches_a_setting(
         self,
         action_yml,
@@ -251,12 +233,12 @@ class TestTheActionsInputs:
         step = action_yml.split("    - id: run")[1]
         declared = set(re.findall(r"^  ([a-z][a-z-]*):$", action_yml.split("\noutputs:")[0], re.MULTILINE))
         used = set(re.findall(r"inputs\.([a-z][a-z-]*)", step))
-        passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE)) - {"FATHOM_PYTHON", "FATHOM_SKILL"}
+        passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE)) - {"FATHOM_PYTHON"}
         read = {name for names in Settings.group_variables().values() for name in names}
-        assert declared - used - {"skill"} == set()
+        assert declared - used == set()
         assert passed - read == set()
 
-    def test_the_root_action_passes_every_setting(
+    def test_the_action_passes_every_setting(
         self,
         action_yml,
     ):
@@ -265,63 +247,16 @@ class TestTheActionsInputs:
         read = {name for names in Settings.group_variables().values() for name in names}
         assert {name for name in read if name.startswith("FATHOM_")} - passed == set()
 
-    @pytest.mark.parametrize(
-        ("action_yml", "own"),
-        [
-            (
-                "atlas",
-                {
-                    "FATHOM_README",
-                    "FATHOM_DIAGRAM",
-                    "FATHOM_USE_CLAUDE",
-                    "FATHOM_INCLUDE",
-                    "FATHOM_COVERAGE_REPORT",
-                    "FATHOM_REVIEW_GUIDE",
-                },
-            ),
-            ("pr-review", {"FATHOM_PR", "FATHOM_POST", "FATHOM_README"}),
-            ("retro", {"FATHOM_SINCE", "FATHOM_UNTIL", "FATHOM_AI_REVIEWERS"}),
-        ],
-        indirect=["action_yml"],
-        ids=["atlas", "pr-review", "retro"],
-    )
-    def test_a_skills_action_passes_its_settings_and_the_shared_ones(
+    def test_the_action_sets_up_fathom_with_compiled_bytecode(
         self,
         action_yml,
-        own,
-    ):
-        step = action_yml.split("    - id: run")[1]
-        passed = {
-            name for name in re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE) if name.startswith("FATHOM_")
-        }
-        shared = {"FATHOM_PYTHON", "FATHOM_WORKSPACE", "FATHOM_OUTPUT_DIR"} | Settings.group_variables()["agent"]
-        assert passed == shared | own
-
-    def test_the_skills_actions_together_pass_every_setting(
-        self,
-        skill_actions,
-    ):
-        passed = set().union(
-            *(re.findall(r"^        (FATHOM_[A-Z_]+): ", text, re.MULTILINE) for text in skill_actions.values())
-        )
-        read = {name for names in Settings.group_variables().values() for name in names}
-        assert {name for name in read if name.startswith("FATHOM_")} - passed == set()
-
-    def test_every_action_sets_up_fathom_the_same_way(
-        self,
-        action_yml,
-        skill_actions,
     ):
         setup = re.compile(r"uses: astral-sh/setup-uv@\S+.*|version: \"[^\"]+\"|uv sync .*|.* -m compileall .*")
-        expected = setup.findall(action_yml)
-        assert expected
-        assert any("--compile-bytecode" in line for line in expected)
-        assert any(line.endswith("-I -m compileall -q fathom") for line in expected)
-        for skill, text in skill_actions.items():
-            assert setup.findall(text) == expected, skill
-            assert text.endswith('"$GITHUB_ACTION_PATH/../fathom" action %s\'\n' % skill)
+        found = setup.findall(action_yml)
+        assert any("--compile-bytecode" in line for line in found)
+        assert any(line.endswith("-I -m compileall -q fathom") for line in found)
+        assert action_yml.endswith('"$GITHUB_ACTION_PATH/fathom" action\'\n')
 
-    @pytest.mark.parametrize("action_yml", ["", "atlas", "pr-review", "retro"], indirect=True)
     def test_the_action_installs_the_claude_code_the_settings_default_to(
         self,
         action_yml,

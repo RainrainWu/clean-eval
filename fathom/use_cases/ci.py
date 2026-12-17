@@ -1,6 +1,6 @@
-"""The steps every skill's CI run shares (heatmap.py, review.py and retro.py hold the runs): its folders, made
-afresh; the agent's run on its task, with its transcript redacted; and the run's report to its runner. Through the Git,
-FileSystem, Environment, Agent, Runner and RunLog interfaces, with the run's Settings."""
+"""The steps of the atlas's CI run (heatmap.py holds the run): its folders, made afresh; the agent's run on its task,
+with its transcript redacted; and the run's report to its runner. Through the Git, FileSystem, Environment, Agent,
+Runner and RunLog interfaces, with the run's Settings."""
 
 from collections.abc import Sequence
 
@@ -8,7 +8,7 @@ from fathom.domain.errors import (
     HeatmapError,
     RunFailed,
 )
-from fathom.domain.review import (
+from fathom.domain.run import (
     AgentTask,
     RunFolders,
     StepOutputs,
@@ -22,13 +22,10 @@ from fathom.use_cases.interfaces import (
     RunLog,
     Runner,
 )
-from fathom.use_cases.rules.review import (
-    redact,
-)
+from fathom.use_cases.rules.run import redact
 from fathom.use_cases.store import clear_path
 
 TRANSCRIPT = "claude.log"  # the agent's transcript, redacted, in the output folder (the name the action documents)
-MAX_PATCH_CHARS = 200_000  # the longest patch a run puts in the agent's context: a longer one is cut
 # What an earlier run leaves in the output folder, besides the context and the agent's folder.
 LEFT_BEHIND = ("result.json", "report.md", TRANSCRIPT, "heatmap.md")
 

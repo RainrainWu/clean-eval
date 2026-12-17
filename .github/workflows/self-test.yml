@@ -1,13 +1,11 @@
-# Dogfood: run this repo's actions on a checkout of it (`uses: ./pr-review` runs the checkout's own action code, so
-# this is a smoke test, not an independent review). Manual only for now (Actions tab, "Run workflow"): the pr-review job
-# needs an ANTHROPIC_API_KEY secret. The test suite runs in tests.yml on every PR.
+# Dogfood: run this repo's action on a checkout of it (`uses: ./` runs the checkout's own action code, so this is a
+# smoke test). Manual only (Actions tab, "Run workflow"). The test suite runs in tests.yml on every PR.
 name: self-test
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   atlas:
@@ -19,7 +17,7 @@ jobs:
           persist-credentials: false
       - id: heatmap
         name: fathom atlas
-        uses: ./atlas
+        uses: ./
       - name: Check outputs
         env:
           RESULT: ${{ steps.heatmap.outputs.result }}
@@ -28,29 +26,3 @@ jobs:
           test -s "$RESULT"
           echo "readme-changed=$README_CHANGED"
           python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d['modules']), 'modules')" "$RESULT"
-
-  pr-review:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
-    steps:
-      - if: env.HAS_KEY != 'true'
-        run: echo "::notice::ANTHROPIC_API_KEY secret not set — skipping pr-review self-test"
-      - if: env.HAS_KEY == 'true'
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - if: env.HAS_KEY == 'true'
-        id: review
-        name: fathom PR review
-        uses: ./pr-review
-        with:
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-      - if: always() && env.HAS_KEY == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: fathom-review
-          path: ${{ steps.review.outputs.output-dir }}
