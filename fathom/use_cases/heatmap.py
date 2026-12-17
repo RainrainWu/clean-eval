@@ -73,6 +73,7 @@ from fathom.use_cases.rules.heatmap import (
     rate_module,
     refresh_overall,
 )
+from fathom.use_cases.rules.labels import with_labels
 from fathom.use_cases.rules.run import redact
 from fathom.use_cases.store import (
     load_policy,
@@ -429,11 +430,25 @@ def rate_modules(
     funcs_of, test_mods = functions_by_module(graph, file_mod), test_files_to_modules(graph, file_mod)
     test_loc = {f.path: f.loc + f.test_loc if f.is_test else f.test_loc for f in files if f.is_test or f.test_loc}
     ratings = [
-        rate_module(
-            module_facts(
-                name, fl, signals, graph, funcs_of, fan_in, fan_out, test_loc, test_mods, line_rates, total_loc, policy
+        with_labels(
+            rate_module(
+                module_facts(
+                    name,
+                    fl,
+                    signals,
+                    graph,
+                    funcs_of,
+                    fan_in,
+                    fan_out,
+                    test_loc,
+                    test_mods,
+                    line_rates,
+                    total_loc,
+                    policy,
+                ),
+                module_top_files(fl, signals),
+                policy,
             ),
-            module_top_files(fl, signals),
             policy,
         )
         for name, fl in mods.items()

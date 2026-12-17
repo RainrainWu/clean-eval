@@ -10,7 +10,10 @@ from fathom.domain.policy import (
     Aspect,
     Band,
 )
-from fathom.domain.rating import Heatmap
+from fathom.domain.rating import (
+    Heatmap,
+    ModuleRating,
+)
 from fathom.use_cases.interfaces import (
     DiagramPresenter,
     ReportPresenter,
@@ -107,6 +110,52 @@ def format_loc(
     return "%dk" % round(lines / 1000) if lines >= 10000 else "%.1fk" % (lines / 1000) if lines >= 1000 else str(lines)
 
 
+TOP_LABELS = 3  # the labels shown for a module: what most drives its risk
+
+
+def top_labels(
+    module: ModuleRating,
+) -> list[str]:
+    return [module_label.label.value for module_label in module.labels[:TOP_LABELS]]
+
+
+def riskiest_lines(
+    heatmap: Heatmap,
+) -> list[str]:
+    """One Markdown line per module at High or above, riskiest first, with what most drives its risk."""
+    risky = [m for m in heatmap.modules if band(m.scores.overall) in (Band.HIGH, Band.CRITICAL)]
+    return [
+        "- %s %s %d: %s"
+        % (
+            BAND_STYLE[band(m.scores.overall)][1],
+            markdown_name(m.name),
+            m.scores.overall,
+            ", ".join("`%s`" % label for label in top_labels(m)) or "no single driver",
+        )
+        for m in sorted(risky, key=lambda module: (-module.scores.overall, module.name))
+    ]
+
+
+def tile_title(
+    module: ModuleRating,
+    band_name: str,
+) -> str:
+    """A tile's opening group and its tooltip: the module's scores, and what most drives its risk."""
+    detail = " · ".join(
+        "%s %s" % (label, "N/A" if getattr(module.scores, key) is None else getattr(module.scores, key))
+        for key, label in COLUMNS
+    )
+    why = ", ".join(top_labels(module))
+    return "<g><title>%s: overall %s (%s), %s lines. %s%s</title>" % (
+        escape(module.name),
+        module.scores.overall,
+        band_name,
+        module.loc,
+        escape(detail),
+        escape(". Why: " + why) if why else "",
+    )
+
+
 def legend() -> str:
     return " · ".join(
         "%s %s %d-%d" % (BAND_STYLE[n][1], n, (BANDS[i - 1][0] + 1) if i else 0, hi) for i, (hi, n) in enumerate(BANDS)
@@ -134,14 +183,7 @@ class SvgDiagramPresenter(DiagramPresenter):
         for m, x, y, w, h in rects:
             name = band_label(m.scores.overall)
             colour, _, glyph = BAND_STYLE[name]
-            detail = " · ".join(
-                "%s %s" % (label, "N/A" if getattr(m.scores, k) is None else getattr(m.scores, k))
-                for k, label in COLUMNS
-            )
-            out.append(
-                "<g><title>%s: overall %s (%s), %s lines. %s</title>"
-                % (escape(m.name), m.scores.overall, name, m.loc, escape(detail))
-            )
+            out.append(tile_title(m, name))
             out.append(
                 '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="%s" fill-opacity="%s" stroke="%s" stroke-width="2"/>'
                 % (x + 2, y + 2, max(w - 4, 1), max(h - 4, 1), colour, TILE_OPACITY, colour)
@@ -169,6 +211,8 @@ class SvgDiagramPresenter(DiagramPresenter):
         fingerprint: str,
     ) -> str:
         start, end = MARKERS
+        riskiest = riskiest_lines(heatmap)
+        why = ["", "What drives the riskiest modules:", "", *riskiest] if riskiest else []
         return "\n".join(
             [
                 start,
@@ -179,6 +223,7 @@ class SvgDiagramPresenter(DiagramPresenter):
                 "Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from "
                 "static analysis of `%s` at `%s` (%s), not a verdict. Regenerate with the `fathom` skill."
                 % (heatmap.ref, heatmap.sha, heatmap.generated_at),
+                *why,
                 "",
                 legend(),
                 end,
@@ -227,16 +272,17 @@ class MarkdownReportPresenter(ReportPresenter):
         ]
         if not mods:
             return "\n".join(head + ["_No Python source modules to rate._", ""])
-        cols = ["Module", "Overall"] + [aspect.label for aspect in Aspect] + ["Lines"]
+        cols = ["Module", "Overall"] + [aspect.label for aspect in Aspect] + ["Lines", "Why"]
         rows = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
         for m in mods[:TOP]:
             rows.append(
-                "| %s | %s | %s | %d |"
+                "| %s | %s | %s | %d | %s |"
                 % (
                     markdown_name(m.name),
                     score_cell(m.scores.overall),
                     " | ".join(score_cell(getattr(m.scores, aspect.score_key)) for aspect in Aspect),
                     m.loc,
+                    ", ".join("`%s`" % label for label in top_labels(m)),
                 )
             )
         tail = ["", "_%d more modules in the full heat map._" % (len(mods) - TOP)] if len(mods) > TOP else []

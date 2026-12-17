@@ -7,6 +7,9 @@ from pytest_lazy_fixtures import lf
 
 from fathom.domain.rating import (
     Facts,
+    Label,
+    ModuleLabel,
+    ModuleRating,
     Scores,
 )
 
@@ -51,6 +54,32 @@ class TestModuleRating:
             rating.scores.biz = 140
         with pytest.raises(ValidationError):
             rating.loc = -5
+
+    def test_labels_survive_json(
+        self,
+        rating,
+    ):
+        rating.labels = [
+            ModuleLabel.model_validate(
+                {"label": "untested", "weight": 12.5, "points": {"unverified": 40.0}, "count": 3}
+            ),
+        ]
+        again = ModuleRating.model_validate_json(rating.model_dump_json())
+        assert again.labels == rating.labels
+        assert again.labels[0].label is Label.UNTESTED
+
+    def test_a_rating_stored_before_labels_has_none(
+        self,
+        rating,
+    ):
+        stored = rating.model_dump(mode="json", exclude={"labels"})
+        assert ModuleRating.model_validate(stored).labels == []
+
+    def test_a_label_outside_the_vocabulary_is_refused(
+        self,
+    ):
+        with pytest.raises(ValidationError):
+            ModuleLabel.model_validate({"label": "haunted", "weight": 1.0, "points": {}})
 
 
 class TestFacts:

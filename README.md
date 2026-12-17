@@ -11,7 +11,8 @@ rated.
 ## The skill
 
 `/fathom`, the Claude Code skill in `.claude/skills/fathom/`, rates every module on four aspects (Business Impact, Side
-Effects & Reversibility, Entropy, Unverified) and draws the treemap below. It needs [uv](https://docs.astral.sh/uv/)
+Effects & Reversibility, Entropy, Unverified), labels what drives each module's risk (`writes-database`, `untested`,
+`core-dependency`, ...), and draws the treemap below. It needs [uv](https://docs.astral.sh/uv/)
 and git. A repository tunes the rating in `.fathom/risk-model.json`
 ([contract](.claude/skills/fathom/references/rate.md)).
 

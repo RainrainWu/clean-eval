@@ -38,7 +38,7 @@ The package is in four layers. Imports point inward only: domain ‚Üê use_cases ‚
 | Layer | Holds |
 |---|---|
 | `domain/` | pydantic data models, and the enumerations (`StrEnum`) of their closed value sets; every invariant is a validator |
-| `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules: `heatmap.py`, `run.py` (what a CI run's report is cleaned of) and `analysis.py`. Business logic only: no external tool's formats or conventions |
+| `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules: `heatmap.py`, `labels.py` (what drives a module's risk), `run.py` (what a CI run's report is cleaned of) and `analysis.py`. Business logic only: no external tool's formats or conventions |
 | `adaptor/` | the presenters (SVG treemap, Markdown summary) |
 | `external/` | one gateway per external dependency (git, GitHub Actions, Claude Code, the coverage report, a language's source, files, the environment and clock), holding all there is to know about it; the click command line `cli.py` (the entry point of every utility, and the composition root) and the CI agent's guard `agent_guard.py` |
 

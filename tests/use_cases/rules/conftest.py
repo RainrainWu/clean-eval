@@ -172,3 +172,47 @@ def framed_secrets():
     return Secrets(
         patterns=(re.compile(r"tok_[a-z]+"), re.compile(r"key=([a-z]+)")),
     )
+
+
+# Modules whose facts give labels.
+
+
+@pytest.fixture
+def every_label_facts():
+    """`facts` overrides that give a module every label: it is depended on, named for a core flow and large; it makes
+    every kind of write and has migrations; its functions are long, complex, loosely typed and swallow errors; it
+    depends on many modules and has big files and TODOs; and half its functions have only unit tests."""
+    return {
+        "share": 0.3,
+        "keyword": True,
+        "fan_in": 8,
+        "fan_out": 12,
+        "effect_counts": {
+            "db_write": 3,
+            "aws_write": 2,
+            "es_write": 2,
+            "http_write": 2,
+            "fs_destructive": 1,
+            "fs_write": 2,
+            "subprocess": 2,
+            "unsafe": 2,
+        },
+        "effect_examples": {"db_write": "src/x/repo.py:88"},
+        "migrations": 2,
+        "funcs": [(120, 25)] * 5 + [(10, 2)] * 15,
+        "typed_share": 0.5,
+        "broad": 3,
+        "swallow": 2,
+        "big_files": 2,
+        "todo": 12,
+        "linked_functions": 10,
+        "linked_test_loc": 200.0,
+        "test_scales": {"unit": 2},
+    }
+
+
+@pytest.fixture
+def untested_facts():
+    """`facts` overrides of a small module no test reaches, with one TODO: Unverified drives it, and its TODO is too
+    small to be a label."""
+    return {"linked_functions": 0, "linked_test_files": 0, "linked_test_loc": 0.0, "test_scales": {}, "todo": 1}

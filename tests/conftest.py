@@ -23,6 +23,7 @@ from fathom.domain.rating import (
     Facts,
     Heatmap,
     Judgement,
+    ModuleLabel,
     ModuleRating,
     ModuleTests,
     Scores,
@@ -85,7 +86,8 @@ FACTS: frozendict[str, Any] = frozendict(
 )
 # A source file's defaults: a spec of `source_files` adds at least `path` and `loc`.
 SOURCE_FILE: frozendict[str, Any] = frozendict({"text": "", "is_test": False, "language": "python", "blob": ""})
-# A rated module: its aspect scores, overall score (None: the worst aspect) and facts (None, or Facts overrides).
+# A rated module: its aspect scores, overall score (None: the worst aspect), facts (None, or Facts overrides) and
+# labels (ModuleLabel fields, most weight first).
 RATING: frozendict[str, Any] = frozendict(
     {
         "name": "m",
@@ -96,6 +98,7 @@ RATING: frozendict[str, Any] = frozendict(
         "unverified": 30,
         "overall": None,
         "facts": None,
+        "labels": (),
     }
 )
 # A README that publishes the heat map: its `## Risk Heat Map` section, the block between the markers as `readme`
@@ -377,6 +380,7 @@ def ratings(
                     ratio=0,
                 ),
                 facts=None if s["facts"] is None else Facts.model_validate({**FACTS, **s["facts"]}),
+                labels=[ModuleLabel.model_validate(label) for label in s["labels"]],
             )
         )
     return built
