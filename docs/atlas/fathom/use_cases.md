@@ -10,13 +10,13 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 34.8 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 12 | 12 modules depend on it |
-| `large-module` | 17.4 | Business Impact 27.3 | 2584 | 41% of the repository's code |
-| `untested` | 6.0 | Unverified 26.5 | 100 | 89 of 189 functions linked to tests |
+| `large-module` | 17.4 | Business Impact 27.3 | 2775 | 43% of the repository's code |
+| `untested` | 6.0 | Unverified 26.5 | 107 | 95 of 202 functions linked to tests |
 | `no-integration-tests` | 2.3 | Unverified 10.0 |  | it writes or is widely depended on, with no integration or e2e test |
 | `single-scale-tests` | 1.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.9 | Entropy 4.2 | 6 | depends on 6 modules |
-| `big-files` | 0.4 | Entropy 1.8 | 1 | 1 files over 800 lines |
-| `complex-functions` | 0.3 | Entropy 1.3 | 2 | 2 of 189 functions over complexity 15, mean 3.1 |
+| `big-files` | 0.4 | Entropy 1.7 | 1 | 1 files over 800 lines |
+| `complex-functions` | 0.3 | Entropy 1.3 | 2 | 2 of 202 functions over complexity 15, mean 3.1 |
 | `writes-files` | 0.0 | Side Effects & Reversibility 14.1 | 9 | fathom/use_cases/ci.py:86 |
 
 ## Files
@@ -27,6 +27,7 @@
 | `fathom/use_cases/interfaces.py` | 451 |
 | `fathom/use_cases/rules/heatmap.py` | 409 |
 | `fathom/use_cases/rules/analysis.py` | 276 |
+| `fathom/use_cases/rules/agents.py` | 191 |
 | `fathom/use_cases/rules/labels.py` | 190 |
 | `fathom/use_cases/rules/atlas.py` | 179 |
 | `fathom/use_cases/ci.py` | 97 |
@@ -61,9 +62,9 @@
 
 ## Tests
 
-- 89 of 189 functions are reached by a test (47%).
-- 13 linked test files, 2984 lines (1.15 per source line).
-- By scale: unit 13.
+- 95 of 202 functions are reached by a test (47%).
+- 14 linked test files, 3195 lines (1.15 per source line).
+- By scale: unit 14.
 
 Functions no test reaches, largest first:
 
@@ -78,6 +79,7 @@ Functions no test reaches, largest first:
 | `unverified_terms` | `fathom/use_cases/rules/heatmap.py:256` | 24 | 5 |
 | `publish_maps` | `fathom/use_cases/heatmap.py:871` | 23 | 4 |
 | `entropy_terms` | `fathom/use_cases/rules/heatmap.py:174` | 23 | 6 |
+| `subfolder_agents_row` | `fathom/use_cases/rules/agents.py:131` | 22 | 5 |
 | `scale_penalties` | `fathom/use_cases/rules/heatmap.py:224` | 21 | 8 |
 | `unverified_evidence` | `fathom/use_cases/rules/heatmap.py:282` | 20 | 6 |
 | `tested_functions` | `fathom/use_cases/rules/analysis.py:302` | 18 | 7 |
@@ -87,10 +89,9 @@ Functions no test reaches, largest first:
 | `test_detail` | `fathom/use_cases/rules/labels.py:145` | 16 | 3 |
 | `level_with_the_agent` | `fathom/use_cases/heatmap.py:854` | 15 | 2 |
 | `folder_row` | `fathom/use_cases/rules/atlas.py:118` | 15 | 4 |
-| `descend_single_chains` | `fathom/use_cases/rules/analysis.py:127` | 14 | 8 |
-| `business_terms` | `fathom/use_cases/rules/heatmap.py:114` | 14 | 4 |
+| `module_agents_row` | `fathom/use_cases/rules/agents.py:115` | 14 | 4 |
 
-_80 more._
+_87 more._
 
 ## Hot spots
 

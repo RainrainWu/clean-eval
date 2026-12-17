@@ -82,11 +82,11 @@ Notes:
 ## Risk Heat Map
 
 <!-- fathom:start -->
-<!-- fathom:fingerprint=b88497667b92 -->
+<!-- fathom:fingerprint=578ad8f635b8 -->
 
-![Risk heat map of fathom at a7c3b78](docs/risk-heatmap.svg)
+![Risk heat map of fathom at 8f9360d](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/agents-md` at `a7c3b78` (2026-12-17), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/agents-md` at `8f9360d` (2026-12-17), not a verdict. Regenerate with the `fathom` skill.
 
 What drives the riskiest modules:
 

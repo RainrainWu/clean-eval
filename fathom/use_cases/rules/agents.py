@@ -27,6 +27,7 @@ from fathom.use_cases.rules.labels import (
 
 AGENTS_FILE = "AGENTS.md"
 AGENTS_MARKERS = ("<!-- fathom:agents:start -->", "<!-- fathom:agents:end -->")
+MARKER_LINES = tuple(re.compile("^%s$" % re.escape(marker), re.MULTILINE) for marker in AGENTS_MARKERS)
 SAFE_PATH = re.compile(r"[A-Za-z0-9_()-][A-Za-z0-9._()-]*(/[A-Za-z0-9_()-][A-Za-z0-9._()-]*)*")
 SAFE_DOTFILE = re.compile(r"\.[A-Za-z0-9_()-][A-Za-z0-9._()-]*")  # a segment like `.github`
 MAX_PATH_LENGTH = 200
@@ -179,14 +180,13 @@ def agents_section(
 def section_span(
     text: str,
 ) -> Optional[tuple[int, int]]:
-    """Where fathom's section is in `text`: from its start marker to the end of its end marker's line; None without
-    one."""
-    start = text.find(AGENTS_MARKERS[0])
-    end = text.find(AGENTS_MARKERS[1], start + 1) if start >= 0 else -1
-    if start < 0 or end < 0:
+    """Where fathom's section is in `text`: from its start marker to the end of its end marker's line, each marker on a
+    line of its own (prose that quotes one is not a section); None without one."""
+    start = MARKER_LINES[0].search(text)
+    end = MARKER_LINES[1].search(text, start.end()) if start else None
+    if start is None or end is None:
         return None
-    end += len(AGENTS_MARKERS[1])
-    return start, end + 1 if text[end : end + 1] == "\n" else end
+    return start.start(), end.end() + 1 if text[end.end() : end.end() + 1] == "\n" else end.end()
 
 
 def merge_section(

@@ -168,9 +168,17 @@ class TestMergeSection:
             ("# Rules", "# Rules\n\n{s}"),
             ("# Rules\n\n{n}", "# Rules\n\n{s}"),
             ("# A\n{n}\n# B\n  keep  \n", "# A\n{s}\n# B\n  keep  \n"),
-            ("{bare}# tail", "{s}# tail"),
+            ("# A\n{bare}", "# A\n{s}"),
         ],
-        ids=["new file", "empty file", "appended", "appended after a newline", "replaced", "in place", "no newline"],
+        ids=[
+            "new file",
+            "empty file",
+            "appended",
+            "appended after a newline",
+            "replaced",
+            "in place",
+            "no newline at the end",
+        ],
     )
     def test_the_text(
         self,
@@ -210,6 +218,14 @@ class TestWithoutSection:
         left,
     ):
         assert without_section(text.format(**agents_sections)) == left
+
+    def test_a_marker_quoted_in_prose_is_not_a_section(
+        self,
+        agents_sections,
+    ):
+        prose = "Between `%s` and `%s`.\n" % AGENTS_MARKERS
+        assert without_section(prose) == prose
+        assert merge_section(prose, agents_sections["s"]) == prose + "\n" + agents_sections["s"]
 
     def test_without_an_end_marker_nothing_goes(
         self,

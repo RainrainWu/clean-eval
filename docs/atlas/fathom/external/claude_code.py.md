@@ -12,7 +12,7 @@
 | `untested` | 21.3 | Unverified 36.4 | 8 | 3 of 11 functions linked to tests |
 | `core-dependency` | 3.3 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
 | `single-scale-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `large-module` | 2.0 | Business Impact 5.6 | 327 | 5% of the repository's code |
+| `large-module` | 2.0 | Business Impact 5.5 | 327 | 5% of the repository's code |
 | `swallowed-errors` | 1.7 | Entropy 20.0 | 1 | 0 broad and 1 swallowed exception handlers |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
 | `complex-functions` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
