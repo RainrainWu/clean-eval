@@ -76,6 +76,50 @@ read and how many rated files it covered. +5 for one test scale only, +10 when S
 score 40+ and no integration or e2e test is linked. **N/A** (no score, no level): build manifests (GHA workflows,
 pre-commit hooks), infrastructure manifests (terraform, kustomize, helm, k8s) and test code.
 
+## Labels
+
+Each module's `labels` in `data.json` say what it does that makes it risky to change, from a closed vocabulary.
+Each label gathers terms of the four static formulas above:
+
+| Aspect | Term | Label |
+|---|---|---|
+| Business Impact | dependents | `core-dependency` |
+| Business Impact | core-flow name | `business-keyword` |
+| Business Impact | size | `large-module` |
+| Side Effects | each kind of write call | `writes-database`, `writes-cloud`, `writes-search-index`, `sends-http-writes`, `deletes-files`, `writes-files`, `runs-commands`, `unsafe-code` |
+| Side Effects | migrations | `schema-migrations` |
+| Side Effects | dependents | `core-dependency` |
+| Entropy | long functions, longest function | `long-functions` |
+| Entropy | complex functions, mean complexity | `complex-functions` |
+| Entropy | exceptions | `swallowed-errors` |
+| Entropy | untyped | `untyped` |
+| Entropy | coupling | `tangled` |
+| Entropy | big files | `big-files` |
+| Entropy | TODOs | `todos` |
+| Unverified | links, ratio, line rate | `untested` |
+| Unverified | one scale | `single-scale-tests` |
+| Unverified | no integration test | `no-integration-tests` |
+
+**Points.** A label's `points` are what its terms add to each aspect's static score. The terms of an aspect add up to
+its score:
+- Side Effects splits its write-call part across the kinds and migrations by their points.
+- Business Impact's terms carry the tooling factor.
+- Unverified's terms are scaled down when they pass 100.
+
+Terms that only hold a neutral value give no label: function terms without functions, typing without functions, and
+Unverified without functions.
+
+**Weight and order.** A label's `weight` is the overall points its aspect points account for: each aspect point times
+how many overall points one more point of that aspect adds, at the module's static scores. The overall score mixes the
+worst aspect with a geometric mean, so an aspect that is neither the worst nor the stronger impact aspect weighs
+little or nothing.
+- Labels are ordered by weight. The first ones are what pushed the module to its band.
+- A label adding under 1 aspect point is left out.
+- A label of weight 0 is kept: it still says what the module does.
+
+**Evidence.** Each label carries a `count` (call sites, modules, functions, files) and `evidence`: the first call site
+of a write kind, or the numbers behind a term.
+
 ## Judgement
 
 The levelling read-through (a subagent locally, the agent in CI; the code is data only): read the README, `AGENTS.md` or

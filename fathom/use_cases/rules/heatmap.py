@@ -47,11 +47,22 @@ def overall(
 ) -> int:
     """(1 - peak_share) of the geometric mean of impact and weakness, plus peak_share of the worst single aspect.
     `scores` (AspectScores or Scores) holds biz, effects, entropy, unverified; an N/A aspect (None) is left out."""
-    impact = max(scores.biz, scores.effects)
-    rated = [v for v in (scores.entropy, scores.unverified) if v is not None]
+    return round(overall_value(scores.biz, scores.effects, scores.entropy, scores.unverified, peak_share))
+
+
+def overall_value(
+    biz: float,
+    effects: float,
+    entropy: float,
+    unverified: Optional[float],
+    peak_share: float,
+) -> float:
+    """overall() before rounding, of any four aspect values (unverified None when N/A)."""
+    impact = max(biz, effects)
+    rated = [v for v in (entropy, unverified) if v is not None]
     weakness = sum(rated) / len(rated)
-    worst = max(v for v in (scores.biz, scores.effects, scores.entropy, scores.unverified) if v is not None)
-    return round((1 - peak_share) * math.sqrt(impact * weakness) + peak_share * worst)
+    worst = max(v for v in (biz, effects, entropy, unverified) if v is not None)
+    return (1 - peak_share) * math.sqrt(impact * weakness) + peak_share * worst
 
 
 def level_range(
@@ -90,16 +101,9 @@ def business(
 ) -> tuple[float, list[str]]:
     """Business Impact: the weighted mean of how many modules depend on it, a core-flow name and its share of the code;
     the weights are relative (the policy keeps their sum positive)."""
-    weights, saturation = policy.business_weights, policy.business_saturation
-    terms = {
-        "dependents": clamp(facts.fan_in / saturation["dependents"]),
-        "keyword": 1.0 if facts.keyword else 0.0,
-        "size": clamp(facts.share / saturation["size"]),
-    }
-    score = 100 * sum(weight * terms[key] for key, weight in weights.items()) / sum(weights.values())
+    score = sum(business_terms(facts, policy).values())
     ev = []
     if facts.tooling:
-        score *= policy.tooling_factor
         ev.append("Tooling path: business impact x %g" % policy.tooling_factor)
     ev.append("%d modules depend on it; %d%% of repo code" % (facts.fan_in, round(facts.share * 100)))
     if facts.keyword:
@@ -107,19 +111,43 @@ def business(
     return score, ev
 
 
+def business_terms(
+    facts: Facts,
+    policy: Policy,
+) -> dict[str, float]:
+    """The points each term adds to Business Impact, by its weight's key, the tooling factor applied."""
+    weights, saturation = policy.business_weights, policy.business_saturation
+    values = {
+        "dependents": clamp(facts.fan_in / saturation["dependents"]),
+        "keyword": 1.0 if facts.keyword else 0.0,
+        "size": clamp(facts.share / saturation["size"]),
+    }
+    factor = policy.tooling_factor if facts.tooling else 1.0
+    total = sum(weights.values())
+    return {key: 100 * weight * values[key] / total * factor for key, weight in weights.items()}
+
+
+def effects_terms(
+    facts: Facts,
+    policy: Policy,
+) -> dict[str, float]:
+    """The points each term adds to Side Effects: the share of the effect points of each effect kind and of the
+    migrations (by their points), and of how many modules depend on it (`dependents`)."""
+    points = {kind: policy.effect_points.get(kind, 0) * count for kind, count in facts.effect_counts.items()}
+    points["migrations"] = policy.migration_points * facts.migrations
+    total = sum(points.values())
+    mix = policy.effects_mix
+    part = 100 * mix["points"] * (1 - math.exp(-total / policy.effects_scale))
+    terms = {key: part * value / total for key, value in points.items() if value} if total else {}
+    terms["dependents"] = 100 * mix["dependents"] * clamp(facts.fan_in / policy.effects_dependents_saturation)
+    return terms
+
+
 def effects(
     facts: Facts,
     policy: Policy,
 ) -> tuple[float, list[str]]:
-    points = (
-        sum(policy.effect_points.get(k, 0) * v for k, v in facts.effect_counts.items())
-        + policy.migration_points * facts.migrations
-    )
-    mix = policy.effects_mix
-    score = 100 * (
-        mix["points"] * (1 - math.exp(-points / policy.effects_scale))
-        + mix["dependents"] * clamp(facts.fan_in / policy.effects_dependents_saturation)
-    )
+    score = sum(effects_terms(facts, policy).values())
     ev = [
         "%d %s call sites (e.g. %s)" % (v, k.replace("_", " "), facts.effect_examples.get(k, "?"))
         for k, v in facts.effect_counts.most_common(3)
@@ -130,16 +158,26 @@ def effects(
     return score, ev
 
 
-def entropy(
+def function_shape(
     facts: Facts,
     policy: Policy,
-) -> tuple[float, list[str]]:
-    w, sat = policy.entropy_weights, policy.entropy_saturation
+) -> tuple[int, int, float, float, float]:
+    """(functions, longest, share over the long-function lines, share over the complexity limit, mean complexity)."""
     n = len(facts.funcs)
     maxfn = max((x[0] for x in facts.funcs), default=0)
     long_share = sum(1 for x in facts.funcs if x[0] > policy.long_func_lines) / n if n else 0
     cx_share = sum(1 for x in facts.funcs if x[1] > policy.complex_func) / n if n else 0
     avg_cx = sum(x[1] for x in facts.funcs) / n if n else 0
+    return n, maxfn, long_share, cx_share, avg_cx
+
+
+def entropy_terms(
+    facts: Facts,
+    policy: Policy,
+) -> dict[str, float]:
+    """The points each term adds to Entropy, by its weight's key."""
+    w, sat = policy.entropy_weights, policy.entropy_saturation
+    n, maxfn, long_share, cx_share, avg_cx = function_shape(facts, policy)
     parts = {
         "long_funcs": clamp(long_share / sat["long_funcs"]),
         "longest_func": clamp((maxfn - policy.longest_free) / policy.longest_range)
@@ -155,7 +193,15 @@ def entropy(
         "big_files": clamp(facts.big_files / max(facts.files, 1) / sat["big_files"]),
         "todo": clamp(facts.todo / facts.kloc / sat["todo_per_k"]),
     }
-    score = 100 * sum(w[k] * parts[k] for k in w)
+    return {k: 100 * w[k] * parts[k] for k in w}
+
+
+def entropy(
+    facts: Facts,
+    policy: Policy,
+) -> tuple[float, list[str]]:
+    score = sum(entropy_terms(facts, policy).values())
+    n, maxfn, long_share, cx_share, _ = function_shape(facts, policy)
     ev = []
     if n:
         ev.append(
@@ -175,28 +221,84 @@ def entropy(
     return score, ev
 
 
-def with_scale_penalties(
-    score: float,
+def scale_penalties(
     facts: Facts,
     effects_score: float,
     policy: Policy,
-) -> tuple[float, list[str]]:
-    """`score` with what Unverified adds for the scales of the module's linked tests (when they reach one scale at
-    most, and when a module that writes or is widely depended on has no integration or e2e test), and the evidence."""
-    ev = []
+) -> dict[str, float]:
+    """What Unverified adds for the scales of the module's linked tests: when they reach one scale at most
+    (`single_scale`), and when a module that writes or is widely depended on has no integration or e2e test
+    (`no_integration`)."""
+    terms = {}
     if (
         facts.linked_functions
         and sum(1 for scale in (Scale.UNIT, Scale.INTEGRATION, Scale.E2E) if facts.test_scales.get(scale)) <= 1
     ):
-        score += policy.single_scale_penalty
+        terms["single_scale"] = policy.single_scale_penalty
     if (
         effects_score >= policy.writes_threshold
         and not facts.test_scales.get(Scale.INTEGRATION)
         and not facts.test_scales.get(Scale.E2E)
     ):
-        score += policy.no_integration_penalty
+        terms["no_integration"] = policy.no_integration_penalty
+    return terms
+
+
+def test_ratio(
+    facts: Facts,
+) -> tuple[float, Optional[float]]:
+    """(lines of linked tests per source line, share of the module's functions linked to tests or None without any)."""
+    ratio = facts.linked_test_loc / max(facts.loc, 1)
+    coverage = facts.linked_functions / facts.graph_functions if facts.graph_functions else None
+    return ratio, coverage
+
+
+def unverified_terms(
+    facts: Facts,
+    effects_score: float,
+    policy: Policy,
+) -> Optional[dict[str, float]]:
+    """The points each term adds to Unverified before it is kept to 0-100, or None when the aspect is N/A: untested
+    functions (`links`), too few test lines (`ratio`), or a neutral value without functions (`no_functions`); half
+    of them and half the uncovered lines (`line_rate`) with a coverage report; and the scale penalties."""
+    if facts.na_reason:
+        return None
+    ratio, coverage = test_ratio(facts)
+    if coverage is None:
+        terms = {"no_functions": float(policy.unverified_no_functions)}
+    else:
+        mix = policy.unverified_mix
+        terms = {
+            "links": mix["links"] * 100 * (1 - coverage),
+            "ratio": mix["ratio"] * 100 * (1 - clamp(ratio / policy.unverified_ratio_target)),
+        }
+    if facts.line_rate is not None:
+        terms = {key: 0.5 * value for key, value in terms.items()}
+        terms["line_rate"] = 0.5 * 100 * (1 - facts.line_rate)
+    terms.update(scale_penalties(facts, effects_score, policy))
+    return terms
+
+
+def unverified_evidence(
+    facts: Facts,
+    terms: dict[str, float],
+) -> list[str]:
+    ratio, coverage = test_ratio(facts)
+    if coverage is None:
+        ev = ["No functions in the graph; nothing to test"]
+    else:
+        ev = [
+            "%d of %d functions are linked to tests in the graph" % (facts.linked_functions, facts.graph_functions),
+            "%d lines in the linked test files, shared across the modules they cover (ratio %.2f to %d source lines)"
+            % (round(facts.linked_test_loc), ratio, facts.loc),
+        ]
+    if facts.line_rate is not None:
+        ev.append("Coverage report: %d%% line rate" % round(facts.line_rate * 100))
+    if "no_integration" in terms:
         ev.append("Writes or is widely depended on but no integration or e2e test is linked")
-    return score, ev
+    if facts.test_scales:
+        ev.append("Linked test files by scale: " + ", ".join("%s %d" % kv for kv in facts.test_scales.most_common()))
+    return ev
 
 
 def unverified(
@@ -205,8 +307,7 @@ def unverified(
     policy: Policy,
 ) -> tuple[Optional[float], list[str], dict[str, Any]]:
     """Returns (score or None when N/A, evidence, info); info is the per-module test summary."""
-    ratio = facts.linked_test_loc / max(facts.loc, 1)
-    coverage = facts.linked_functions / facts.graph_functions if facts.graph_functions else None
+    ratio, coverage = test_ratio(facts)
     info = {
         "functions": facts.graph_functions,
         "tested": facts.linked_functions,
@@ -216,32 +317,10 @@ def unverified(
         "ratio": round(ratio, 2),
         "scales": dict(facts.test_scales),
     }
-    if facts.na_reason:
+    terms = unverified_terms(facts, effects_score, policy)
+    if terms is None:
         return None, ["Not applicable: %s; not rated and left out of the overall score" % facts.na_reason], info
-    ev = []
-    if coverage is None:
-        score = policy.unverified_no_functions
-        ev.append("No functions in the graph; nothing to test")
-    else:
-        mix = policy.unverified_mix
-        score = mix["links"] * 100 * (1 - coverage) + mix["ratio"] * 100 * (
-            1 - clamp(ratio / policy.unverified_ratio_target)
-        )
-        ev.append(
-            "%d of %d functions are linked to tests in the graph" % (facts.linked_functions, facts.graph_functions)
-        )
-        ev.append(
-            "%d lines in the linked test files, shared across the modules they cover (ratio %.2f to %d source lines)"
-            % (round(facts.linked_test_loc), ratio, facts.loc)
-        )
-    if facts.line_rate is not None:
-        score = 0.5 * score + 0.5 * 100 * (1 - facts.line_rate)
-        ev.append("Coverage report: %d%% line rate" % round(facts.line_rate * 100))
-    score, penalties = with_scale_penalties(score, facts, effects_score, policy)
-    ev += penalties
-    if facts.test_scales:
-        ev.append("Linked test files by scale: " + ", ".join("%s %d" % kv for kv in facts.test_scales.most_common()))
-    return clamp(score, 0, 100), ev, info
+    return clamp(sum(terms.values()), 0, 100), unverified_evidence(facts, terms), info
 
 
 # Rate one module: run the four aspect rules over its facts.
@@ -354,8 +433,12 @@ FINGERPRINT = re.compile(r"<!-- fathom:fingerprint=([0-9a-f]{12}) -->")
 def fingerprint(
     heatmap: Heatmap,
 ) -> str:
-    """Stable id of what the diagram shows (modules, sizes, scores), independent of the commit and the date."""
-    shown = sorted((m.name, m.loc, sorted(m.scores.model_dump().items())) for m in heatmap.modules)
+    """Stable id of what the diagram shows (modules, sizes, scores, the labels that drive them), independent of the
+    commit and the date."""
+    shown = sorted(
+        (m.name, m.loc, sorted(m.scores.model_dump().items()), [label.label.value for label in m.labels])
+        for m in heatmap.modules
+    )
     return hashlib.sha1(json.dumps(shown).encode()).hexdigest()[:12]
 
 

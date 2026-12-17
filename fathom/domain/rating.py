@@ -211,6 +211,79 @@ class Evidence(BaseModel):
     unverified: list[str] = []
 
 
+class Label(StrEnum):
+    """What a module does that makes it risky to change: a closed vocabulary, so labels compare across modules and
+    repositories. Each comes from one or more terms of an aspect's formula (TERM_LABELS)."""
+
+    WRITES_DATABASE = "writes-database"
+    WRITES_CLOUD = "writes-cloud"
+    WRITES_SEARCH_INDEX = "writes-search-index"
+    SENDS_HTTP_WRITES = "sends-http-writes"
+    DELETES_FILES = "deletes-files"
+    WRITES_FILES = "writes-files"
+    RUNS_COMMANDS = "runs-commands"
+    UNSAFE_CODE = "unsafe-code"
+    SCHEMA_MIGRATIONS = "schema-migrations"
+    CORE_DEPENDENCY = "core-dependency"
+    BUSINESS_KEYWORD = "business-keyword"
+    LARGE_MODULE = "large-module"
+    LONG_FUNCTIONS = "long-functions"
+    COMPLEX_FUNCTIONS = "complex-functions"
+    SWALLOWED_ERRORS = "swallowed-errors"
+    UNTYPED = "untyped"
+    TANGLED = "tangled"
+    BIG_FILES = "big-files"
+    TODOS = "todos"
+    UNTESTED = "untested"
+    SINGLE_SCALE_TESTS = "single-scale-tests"
+    NO_INTEGRATION_TESTS = "no-integration-tests"
+
+
+# The label of each term of the aspect rules (use_cases/rules/heatmap.py): an effect kind, or a policy weight's key.
+TERM_LABELS = frozendict(
+    {
+        (Aspect.BUSINESS, "dependents"): Label.CORE_DEPENDENCY,
+        (Aspect.BUSINESS, "keyword"): Label.BUSINESS_KEYWORD,
+        (Aspect.BUSINESS, "size"): Label.LARGE_MODULE,
+        (Aspect.EFFECTS, "db_write"): Label.WRITES_DATABASE,
+        (Aspect.EFFECTS, "aws_write"): Label.WRITES_CLOUD,
+        (Aspect.EFFECTS, "es_write"): Label.WRITES_SEARCH_INDEX,
+        (Aspect.EFFECTS, "http_write"): Label.SENDS_HTTP_WRITES,
+        (Aspect.EFFECTS, "fs_destructive"): Label.DELETES_FILES,
+        (Aspect.EFFECTS, "fs_write"): Label.WRITES_FILES,
+        (Aspect.EFFECTS, "subprocess"): Label.RUNS_COMMANDS,
+        (Aspect.EFFECTS, "unsafe"): Label.UNSAFE_CODE,
+        (Aspect.EFFECTS, "migrations"): Label.SCHEMA_MIGRATIONS,
+        (Aspect.EFFECTS, "dependents"): Label.CORE_DEPENDENCY,
+        (Aspect.ENTROPY, "long_funcs"): Label.LONG_FUNCTIONS,
+        (Aspect.ENTROPY, "longest_func"): Label.LONG_FUNCTIONS,
+        (Aspect.ENTROPY, "complex_funcs"): Label.COMPLEX_FUNCTIONS,
+        (Aspect.ENTROPY, "avg_complexity"): Label.COMPLEX_FUNCTIONS,
+        (Aspect.ENTROPY, "exceptions"): Label.SWALLOWED_ERRORS,
+        (Aspect.ENTROPY, "untyped"): Label.UNTYPED,
+        (Aspect.ENTROPY, "coupling"): Label.TANGLED,
+        (Aspect.ENTROPY, "big_files"): Label.BIG_FILES,
+        (Aspect.ENTROPY, "todo"): Label.TODOS,
+        (Aspect.UNVERIFIED, "links"): Label.UNTESTED,
+        (Aspect.UNVERIFIED, "ratio"): Label.UNTESTED,
+        (Aspect.UNVERIFIED, "line_rate"): Label.UNTESTED,
+        (Aspect.UNVERIFIED, "single_scale"): Label.SINGLE_SCALE_TESTS,
+        (Aspect.UNVERIFIED, "no_integration"): Label.NO_INTEGRATION_TESTS,
+    }
+)
+
+
+class ModuleLabel(BaseModel):
+    """One label of a module: the points it adds to each aspect, the points of the overall score it accounts for
+    (`weight`, what a module's labels are ranked by), how many times it occurs, and where."""
+
+    label: Label
+    weight: float
+    points: dict[Aspect, float]
+    count: Optional[Count] = None
+    evidence: list[str] = []
+
+
 class ModuleTests(BaseModel):
     """The tests linked to one module."""
 
@@ -242,6 +315,7 @@ class ModuleRating(BaseModel):
     tests: ModuleTests
     evidence: Evidence
     top_files: list[TopFile] = []
+    labels: list[ModuleLabel] = []  # most weight first
     facts: Optional[Facts] = None  # the facts behind the scores, so a calibration can re-score under another policy
 
 

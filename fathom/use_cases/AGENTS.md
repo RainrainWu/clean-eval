@@ -22,8 +22,8 @@ reaches this layer as domain models.
 - **Shared:** `store.py` holds the files of a run, and `ci.py` the steps every CI run shares (its folders, the agent's
   run on its `AgentTask` and its redacted transcript, what the run reports to its `Runner`).
 - **`rules/`** holds the business rules: pure functions over domain models that take no interfaces. They follow the
-  same feature (`heatmap.py`), plus `run.py` (what a CI run's report is cleaned of) and `analysis.py` for reading
-  code.
+  same feature (`heatmap.py`, and `labels.py`: what drives each module's risk), plus `run.py` (what a CI run's report
+  is cleaned of) and `analysis.py` for reading code.
 
 **Constraints**
 - Import only the domain, this layer, the stdlib modules in `PURE_IMPORTS`, pydantic, and `fathom.settings`. A use

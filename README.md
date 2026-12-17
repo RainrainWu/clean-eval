@@ -11,7 +11,8 @@ rated.
 ## The skill
 
 `/fathom`, the Claude Code skill in `.claude/skills/fathom/`, rates every module on four aspects (Business Impact, Side
-Effects & Reversibility, Entropy, Unverified) and draws the treemap below. It needs [uv](https://docs.astral.sh/uv/)
+Effects & Reversibility, Entropy, Unverified), labels what drives each module's risk (`writes-database`, `untested`,
+`core-dependency`, ...), and draws the treemap below. It needs [uv](https://docs.astral.sh/uv/)
 and git. A repository tunes the rating in `.fathom/risk-model.json`
 ([contract](.claude/skills/fathom/references/rate.md)).
 
@@ -76,11 +77,18 @@ Notes:
 ## Risk Heat Map
 
 <!-- fathom:start -->
-<!-- fathom:fingerprint=29e7505a2c64 -->
+<!-- fathom:fingerprint=d195b6348702 -->
 
-![Risk heat map of fathom at 9683f2d](docs/risk-heatmap.svg)
+![Risk heat map of fathom at e843f09](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `refactor/atlas-only` at `9683f2d` (2026-12-17), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/module-labels` at `e843f09` (2026-12-17), not a verdict. Regenerate with the `fathom` skill.
+
+What drives the riskiest modules:
+
+- 🔴 `fathom/domain/rating.py` 80: `untested`, `core-dependency`, `swallowed-errors`
+- 🟠 `fathom/use_cases` 63: `core-dependency`, `large-module`, `untested`
+- 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`
+- 🟠 `fathom/external/cli.py` 54: `untested`, `core-dependency`, `large-module`
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
 <!-- fathom:end -->
