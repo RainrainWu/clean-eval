@@ -242,7 +242,7 @@ class TestReadme:
             repo.path,
             "README.md",
         ).read_text()
-        assert text.startswith("# App\n\n## Risk Heat Map\n\n<!-- atlas:start -->")
+        assert text.startswith("# App\n\n## Risk Heat Map\n\n<!-- fathom:start -->")
         assert "](docs/risk-heatmap.svg)" in text
         assert Path(
             repo.path,

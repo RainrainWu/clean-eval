@@ -132,7 +132,7 @@ def aws_writes():
 def readme_block():
     """The heat map's block as `readme` writes it: between its markers, the fingerprint 0123456789ab and a table,
     `new`."""
-    return MARKERS[0] + "\n<!-- atlas:fingerprint=0123456789ab -->\nnew\n" + MARKERS[1] + "\n"
+    return MARKERS[0] + "\n<!-- fathom:fingerprint=0123456789ab -->\nnew\n" + MARKERS[1] + "\n"
 
 
 @pytest.fixture

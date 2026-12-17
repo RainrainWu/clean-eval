@@ -387,7 +387,7 @@ class TestUpdateReadme:
         first = update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
         assert (first.changed, first.action) == (True, "ADD")
         assert (
-            "![map](docs/risk-heatmap.svg)\n<!-- atlas:fingerprint=%s -->" % first.fingerprint
+            "![map](docs/risk-heatmap.svg)\n<!-- fathom:fingerprint=%s -->" % first.fingerprint
             in memory_fs.read_text(readme_path)
         )
         assert memory_fs.read_text(svg_path) == "<svg/>"

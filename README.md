@@ -10,17 +10,17 @@ rated.
 
 ## The skill
 
-`/atlas`, the Claude Code skill in `.claude/skills/atlas/`, rates every module on four aspects (Business Impact, Side
+`/fathom`, the Claude Code skill in `.claude/skills/fathom/`, rates every module on four aspects (Business Impact, Side
 Effects & Reversibility, Entropy, Unverified) and draws the treemap below. It needs [uv](https://docs.astral.sh/uv/)
 and git. A repository tunes the rating in `.fathom/risk-model.json`
-([contract](.claude/skills/atlas/references/rate.md)).
+([contract](.claude/skills/fathom/references/rate.md)).
 
 ## GitHub Action
 
 `RainrainWu/fathom` is one action: it rates the repository, writes the heat map into the README's `## Risk Heat Map`
 section and the diagram, and reports. It never commits; the workflow opens a PR with the change.
 
-**Getting started:** add [`examples/workflows/fathom-atlas.yml`](examples/workflows/fathom-atlas.yml) and run it
+**Getting started:** add [`examples/workflows/fathom.yml`](examples/workflows/fathom.yml) and run it
 once by hand (Actions tab, "Run workflow"); it runs weekly after that. It opens a PR with the README's heat map, which
 needs **Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"**.
 
@@ -75,15 +75,15 @@ Notes:
 
 ## Risk Heat Map
 
-<!-- atlas:start -->
-<!-- atlas:fingerprint=29e7505a2c64 -->
+<!-- fathom:start -->
+<!-- fathom:fingerprint=29e7505a2c64 -->
 
 ![Risk heat map of fathom at 9683f2d](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `refactor/atlas-only` at `9683f2d` (2026-12-17), not a verdict. Regenerate with the `atlas` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `refactor/atlas-only` at `9683f2d` (2026-12-17), not a verdict. Regenerate with the `fathom` skill.
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
-<!-- atlas:end -->
+<!-- fathom:end -->
 
 ## Architecture
 

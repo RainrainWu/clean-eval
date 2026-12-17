@@ -1,5 +1,5 @@
 ---
-name: atlas
+name: fathom
 description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and put the heat map - a treemap whose tile area is module size and colour is severity - into the README's "Risk Heat Map" section. Static analysis of the Python, Go and Rust code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
 ---
 
@@ -21,7 +21,7 @@ Rate every sub-module of **this** repository and refresh the README's heat map: 
 
 ## Step 1 - Rate
 
-`OUT` = `<scratchpad>/atlas/<repo>-<YYYYMMDD>` (must not exist). `FATHOM rate --out <OUT>` rates the tracked
+`OUT` = `<scratchpad>/fathom/<repo>-<YYYYMMDD>` (must not exist). `FATHOM rate --out <OUT>` rates the tracked
 Python, Go and Rust files of the working tree and writes `<OUT>/data.json`. Options: `--depth N` (default 3); `--rev <rev>` rates a
 revision from git objects; `--coverage <path>` reads that coverage report (Cobertura XML, as pytest-cov or cargo-llvm-cov write it, or a Go coverprofile; default: `coverage.xml`,
 `coverage.out` or `cover.out` at the root or one level below).
@@ -36,7 +36,7 @@ fails or writes invalid JSON, continue without it and say the levels are static-
 ## Step 3 - Publish
 
 `FATHOM readme <OUT>/data.json [--judgement <OUT>/judgement.json]` puts the treemap into the `## Risk Heat Map` section of
-`README.md` (between `<!-- atlas:start -->` and `<!-- atlas:end -->`) and writes
+`README.md` (between `<!-- fathom:start -->` and `<!-- fathom:end -->`) and writes
 `docs/risk-heatmap.svg`. It writes nothing when the ratings are unchanged. That is the only output: don't publish the
 heat map anywhere else. Don't commit unless asked.
 

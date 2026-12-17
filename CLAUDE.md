@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Claude Code
 
-The skill in `.claude/skills/atlas/` is both the product and usable on this repository itself. There is no `.fathom/`
-here, so it uses the bundled defaults: `/atlas` rewrites this README's `## Risk Heat Map` section and
+The skill in `.claude/skills/fathom/` is both the product and usable on this repository itself. There is no `.fathom/`
+here, so it uses the bundled defaults: `/fathom` rewrites this README's `## Risk Heat Map` section and
 `docs/risk-heatmap.svg`.
 
 When editing `SKILL.md`, keep its commands' literal `FATHOM` prefix (`uv run --frozen --no-config --project ...`). The

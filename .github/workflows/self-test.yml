@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  atlas:
+  fathom:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -21,6 +21,6 @@ enumerations, constants and error types they use. A closed set of named values i
   `HeatmapError.from_validation` (or the subclass's).
 - **Policy changes:** `policy.py` holds the risk model's defaults. A repository overrides them in
   `.fathom/risk-model.json`, so a new knob needs a default here and validation of its override. The contract is in
-  `.claude/skills/atlas/references/rate.md`.
+  `.claude/skills/fathom/references/rate.md`.
 - **Tests** go in `tests/domain/test_<module>.py`. They build the models they need with the fixtures of
   `tests/conftest.py` (`facts`, `ratings`, `heatmap`, ...), customised through `request.param`.

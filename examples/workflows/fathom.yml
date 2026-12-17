@@ -33,4 +33,4 @@ jobs:
           add-paths: |
             README.md
             docs/risk-heatmap.svg
-          body: Automated refresh by fathom `atlas`.
+          body: Automated refresh by fathom.

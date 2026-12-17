@@ -226,7 +226,7 @@ class TestRun:
         claude_code.run(agent_task, run_folders, [])
         context, agent = run_folders.context, run_folders.agent
         assert claude_runs.call_args.args[0][2] == (
-            "Level it. Read %s/skills/atlas/SKILL.md and follow its 'CI mode' section. Precomputed context: "
+            "Level it. Read %s/skills/fathom/SKILL.md and follow its 'CI mode' section. Precomputed context: "
             "%s/context.json. Write %s/result.json." % (context, context, agent)
         )
         assert (
@@ -234,9 +234,9 @@ class TestRun:
                 context,
             )
             / "skills"
-            / "atlas"
+            / "fathom"
             / "SKILL.md"
-        ).read_text() == "# Atlas\n"
+        ).read_text() == "# Fathom\n"
 
     def test_a_token_a_crashed_run_left_is_removed_before_it_runs(
         self,

@@ -563,7 +563,7 @@ def diagram_replies():
     """What the DiagramPresenter answers, as `diagram_presenter` takes it (configure_mock's keywords): an SVG, and a
     README block between the markers that holds the image link and the fingerprint it is given (str.format fills them
     in from the call's arguments)."""
-    block = MARKERS[0] + "\n![map]({1})\n<!-- atlas:fingerprint={2} -->\n" + MARKERS[1] + "\n"
+    block = MARKERS[0] + "\n![map]({1})\n<!-- fathom:fingerprint={2} -->\n" + MARKERS[1] + "\n"
     return {"svg.return_value": "<svg/>", "readme_block.side_effect": block.format}
 
 
