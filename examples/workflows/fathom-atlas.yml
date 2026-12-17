@@ -3,7 +3,7 @@
 # `anthropic-federation-rule-id` and its organization and service-account IDs (the job then needs `id-token: write`).
 # Run it once by hand (Actions tab, "Run workflow") to publish the first heat map. Opening the PR needs
 # Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
-name: fathom atlas
+name: fathom
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false  # create-pull-request authenticates with its own token
       - id: heatmap
-        name: fathom atlas
+        name: fathom
         uses: RainrainWu/fathom@v3
       - if: steps.heatmap.outputs.readme-changed == 'true'
         uses: peter-evans/create-pull-request@v7

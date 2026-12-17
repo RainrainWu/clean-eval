@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: heatmap
-        name: fathom atlas
+        name: fathom
         uses: ./
       - name: Check outputs
         env:

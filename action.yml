@@ -1,4 +1,4 @@
-name: fathom-atlas
+name: fathom
 description: A repository atlas for people and agents, starting with a risk heat map of every module in the README (Python, Go, Rust).
 author: RainrainWu
 branding:
@@ -110,7 +110,7 @@ runs:
         "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q fathom
         echo "python=$UV_PROJECT_ENVIRONMENT/bin/python" >> "$GITHUB_OUTPUT"
     - id: run
-      name: Run fathom atlas
+      name: Run fathom
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       # The inputs reach the command as FATHOM_* variables, never interpolated into this script, so no input can inject
