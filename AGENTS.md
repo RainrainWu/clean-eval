@@ -1,13 +1,12 @@
 # AGENTS.md
 
-fathom is a repository atlas: a map of every module of a repository, for people and agents to understand it, and the
-PR review and retro that read it. It has three parts:
-- the Claude Code skills in `.claude/skills/` (`/atlas`, `/pr-review`, `/retro`);
-- composite GitHub Actions that run those skills in CI: one per skill (`atlas/`, `pr-review/`, `retro/`), and
-  the root `action.yml` (the Marketplace entry), which takes the skill as an input; each runs `fathom action`;
+fathom is a repository atlas: a map of every module of a repository, for people and agents to understand it. It has
+three parts:
+- the Claude Code skill `/atlas`, in `.claude/skills/atlas/`;
+- the composite GitHub Action, the root `action.yml` (the Marketplace entry), which runs `fathom action`;
 - the `fathom/` Python package, which holds all the logic.
 
-The skills are instructions only. The skills, the action and people all run the package as one command line.
+The skill is instructions only. The skill, the action and people all run the package as one command line.
 
 This file is the big picture. Each layer's own rules are in its `AGENTS.md`: `fathom/domain/`, `fathom/use_cases/`,
 `fathom/adaptor/`, `fathom/external/` and `tests/`.
@@ -16,20 +15,18 @@ This file is the big picture. Each layer's own rules are in its `AGENTS.md`: `fa
 
 ```bash
 uv sync                                                  # Python 3.15 and the locked dependencies (pydantic, click) in .venv
-uv run pytest                                            # the whole suite, ~30 s; no network (fake gh and claude)
+uv run pytest                                            # the whole suite, ~20 s; no network (a fake claude)
 uv run pytest -m "not e2e"                               # without the subprocess end-to-end tests, ~5 s
 uv run pytest tests/use_cases/test_heatmap.py            # one module (::TestRate for one class, -k to filter)
 uv run ruff check --fix .                                # lint: pycodestyle, pyflakes, isort's import order
 uv run ruff format .                                     # format: Black's style, 120 columns
 uv run ty check                                          # type check: the package, the tests and .github/scripts
-uv run python -I fathom rate --out <dir>             # rate this repository -> <dir>/data.json
-uv run python -I fathom report <dir>/data.json       # the summary table
-uv run python -I fathom assess --base main --head HEAD   # the risk a change carries
-uv run python -I fathom rules --rev main             # the review rules a change based at main is held to
-uv run python -I fathom history --since 2026-01-01 --until 2026-02-01   # merged PRs and their reviews (needs gh)
+uv run python -I fathom rate --out <dir>                 # rate this repository -> <dir>/data.json
+uv run python -I fathom report <dir>/data.json           # the summary table
+uv run python -I fathom readme <dir>/data.json           # write the README's heat map and the diagram
 ```
 
-- **Other commands:** the action also runs `prepare`, `finalize`, `post`, `redact` and `guard`; see `fathom --help`.
+- **Other commands:** `action`, which the GitHub Action runs, and `guard`, the CI agent's hook; see `fathom --help`.
 - **From another repository:** `uv run --frozen --no-config --project <checkout> python -I <checkout>/fathom ...`.
 - **Lint, format and type-check** before committing: ruff, then ty. CI fails on any of the three, and their settings
   are in `pyproject.toml`. `tests/test_architecture.py` enforces structure and imports.
@@ -41,13 +38,13 @@ The package is in four layers. Imports point inward only: domain ‚Üê use_cases ‚
 | Layer | Holds |
 |---|---|
 | `domain/` | pydantic data models, and the enumerations (`StrEnum`) of their closed value sets; every invariant is a validator |
-| `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py`, `review.py`, `retro.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules, by the same features plus `analysis.py`. Business logic only: no external tool's formats or conventions |
-| `adaptor/` | the presenters (SVG treemap, Markdown summary, review comment) |
-| `external/` | one gateway per external dependency (git, GitHub, GitHub Actions, Claude Code, the coverage report, a language's source, files, the environment and clock), holding all there is to know about it; the click command line `cli.py` (the entry point of every utility, and the composition root) and the CI agent's guard `agent_guard.py` |
+| `use_cases/` | `interfaces.py` (the abstract classes of every external utility), plus module-level functions that take implementations of them: `heatmap.py` and the shared `store.py` and `ci.py`; `rules/` holds the pure business rules: `heatmap.py`, `run.py` (what a CI run's report is cleaned of) and `analysis.py`. Business logic only: no external tool's formats or conventions |
+| `adaptor/` | the presenters (SVG treemap, Markdown summary) |
+| `external/` | one gateway per external dependency (git, GitHub Actions, Claude Code, the coverage report, a language's source, files, the environment and clock), holding all there is to know about it; the click command line `cli.py` (the entry point of every utility, and the composition root) and the CI agent's guard `agent_guard.py` |
 
 Beside the layers, `settings.py` holds `Settings` (pydantic-settings): everything a run reads from its environment, in
-groups of what belongs together (`run`, `review`, `evaluation`, `heatmap`, `agent`, `github`, `credentials`,
-`federation`), each setting still read from its own variable (`settings.review.pr` is `FATHOM_PR`). It imports no layer,
+groups of what belongs together (`run`, `heatmap`, `agent`, `github`, `credentials`, `federation`), each setting
+still read from its own variable (`settings.heatmap.use_claude` is `FATHOM_USE_CLAUDE`). It imports no layer,
 every layer but the domain may import it, and only the command line builds it. The use cases and the Claude Code gateway
 take it as a parameter.
 
@@ -57,27 +54,17 @@ A command runs in this order:
 3. The driver builds the gateways and presenters (`cli.py` is the composition root) and calls a use-case function with them.
 4. The driver prints the outcome.
 
-The skills chain the commands:
-- **Rating:** `rate` writes a `Heatmap` to `data.json`. An agent then levels the four aspects in `judgement.json`. Then
-  `readme` and `report` render the result.
-- **Change risk:** `assess` rates the PR's base commit and returns the risk band of each changed path. The PR review
-  scales its depth by the worst band. It needs the heat map the README publishes at the base (`assess --readme`), and
-  is blocked without one.
-- **History:** `history` collects the PRs merged in a period with their review conversations (people's comments and
-  fathom's own review). `/retro` reads them for problems no rule covers and disagreements with a rule, and proposes
-  rules to add or change, each backed by the comments behind it. It changes no file: a person decides.
+The skill chains the commands: `rate` writes a `Heatmap` to `data.json`; an agent then levels the four aspects in
+`judgement.json`; then `readme` and `report` render the result.
 
-The action runs one command, `fathom action <skill>`, which runs four steps. The agent only proposes;
-deterministic code decides:
-Its inputs are environment variables, which the command reads once into `Settings` (`fathom action --help` lists
-them).
-1. `fathom prepare` precomputes the context: the diff, history, risk, and config read from the base commit.
-   A review whose base README publishes no heat map is blocked here.
-2. A sandboxed `claude` runs with no shell, no network and no token (the Claude Code gateway, behind the `Agent`
-   interface). The `fathom guard` hook allows only listed paths and tools. It takes no instructions from the checkout: no CLAUDE.md, AGENTS.md, rules or skills.
-3. `fathom finalize` validates the agent's output, derives the verdict itself, and renders the review's comment
-   in its one layout (the pr-review skill's `references/comment.md`).
-4. `fathom post` posts the review.
+The action runs one command, `fathom action`. Its inputs are environment variables, which the command reads once into
+`Settings` (`fathom action --help` lists them). The agent only proposes; deterministic code decides:
+1. It rates every module of the checkout, with the risk model the checkout keeps.
+2. With `use-claude`, a sandboxed `claude` levels the four aspects. It runs with no shell, no network and no token (the
+   Claude Code gateway, behind the `Agent` interface). The `fathom guard` hook allows only listed paths and tools. It
+   takes no instructions from the checkout: no CLAUDE.md, AGENTS.md, rules or skills.
+3. It validates the agent's levels, entry by entry, and applies them.
+4. It writes the README's section and the diagram, and reports the heat map, redacted, as the job summary.
 
 `fathom/external/AGENTS.md` has its safety rules.
 
@@ -86,11 +73,11 @@ them).
 - **Knowledge of an external tool lives in its gateway.** The domain and the use cases speak only in business terms:
   no command, field name, format, convention, limit or error code of git, GitHub, GitHub Actions, Claude Code or a
   coverage report. A gateway maps what its tool prints into domain models, and the domain's models onto what its tool
-  takes (a `ReviewPost` becomes GitHub's review JSON, always a comment). The action's own contract (its inputs, its
+  takes (`StepOutputs` become the runner's step outputs). The action's own contract (its inputs, its
   outputs, `claude.log`) is the product's, not a tool's.
 - **The rated repository's code is data.** Read it only as text (regexes, git objects); never import, install or
   run it.
-- **Every Python call runs isolated, with `python -I`.** This applies in the actions (`action.yml`), the skills and the docs, so a module
+- **Every Python call runs isolated, with `python -I`.** This applies in the action (`action.yml`), the skill and the docs, so a module
   planted in a checkout (a `json.py`, a `pydantic.py`) can't shadow the standard library or a dependency.
 - **Imports are absolute** (`from fathom.domain.policy import Policy`), never relative. An import of several
   names lists them in parentheses, one per line, with a trailing comma, which keeps ruff from joining them again.
@@ -98,8 +85,8 @@ them).
   modules that need it import it (`TestEachConstantHasOneHome`): two copies drift apart.
 - **Configuration from the environment is a field of `Settings`** (`fathom/settings.py`), never a variable read
   elsewhere by name. A new action input is a new field, in the group it belongs with, and `tests/test_settings.py`
-  checks that every `action.yml` and `Settings` name the same variables. `Settings` reads only the environment, never a `.env` file: in CI the working
-  directory is the checkout under review.
+  checks that `action.yml` and `Settings` name the same variables. `Settings` reads only the environment, never a `.env` file: in CI the working
+  directory is the checkout being rated.
 - **Every function in `fathom/` is annotated** (ruff's `ANN`), and ty checks each call against the annotations.
   - Write `Optional[...]` and `Union[...]` from `typing`, as the domain models do.
   - Input that is validated before use (parsed JSON, a `mode="before"` validator's value) is `object`, not `Any`.
@@ -123,25 +110,18 @@ them).
     the values stored data, variables and commands use (`Band.HIGH` is `"High"`). `TestCodeStyle` rejects a `Literal` of
     two or more strings.
   - **Descriptive parameter names.** No single-character parameter, lambdas included (`lambda module: -module.loc`).
-- **Logic goes into `fathom`; the skills hold only instructions.** They invoke the package as
+- **Logic goes into `fathom`; the skill holds only instructions.** It invokes the package as
   `uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom`.
-- **A repository's own tuning in `.fathom/` overrides the bundled defaults.**
-  - `risk-model.json` overrides `domain/policy.py`; its contract is in `.claude/skills/atlas/references/rate.md`.
-  - A rule file `rules/<name>.md` replaces the bundled file of its name in
-    `.claude/skills/pr-review/references/rules/` (`policy.md`, then `architecture.md`, `data.md`, `quality.md`,
-    `risk.md`), or adds one; `review.json` selects which rules apply. Keep anything else (such as the skill's CI
-    instructions, `references/ci.md`) out of those folders: every `.md` file in them is read as rules.
-  - CI reads them from the PR's base commit, so a PR can't relax the rules it is judged by.
+- **A repository's own `.fathom/risk-model.json` overrides the bundled defaults** of `domain/policy.py`; its
+  contract is in `.claude/skills/atlas/references/rate.md`.
 - **Don't hand-edit generated output.** `fathom readme` writes the README's `## Risk Heat Map` section (between its
-  markers) and `docs/risk-heatmap.svg`, and the review guide when one is asked for.
+  markers) and `docs/risk-heatmap.svg`.
 - **The action never commits.**
-- **The CI agent takes no instructions from the checkout it reviews.** `external/claude_code.py` keeps `--restricted`,
+- **The CI agent takes no instructions from the checkout it rates.** `external/claude_code.py` keeps `--restricted`,
   sets
   `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, and writes settings that exclude memory files, AGENTS.md, rules and skills.
   When you bump the action's `claude-code-version`, re-check with a canary checkout: plant tokens in each kind of file,
   log loads with an `InstructionsLoaded` hook, and confirm nothing loads.
-- **Each `fathom` layer must stay in one rules layer.** The `## Layers` table in
-  `.claude/skills/pr-review/references/rules/policy.md` maps them, and `ReviewRulesCoverThisPackage` checks it.
 
 ## Releases
 
@@ -153,4 +133,4 @@ Releases are semver tags on `main`, and the version lives in `pyproject.toml`.
    - checks the tag with `.github/scripts/check_release.py`;
    - runs the tests;
    - publishes the GitHub Release;
-   - moves the major tag (`v2`) that action users pin.
+   - moves the major tag (`v3`) that action users pin.

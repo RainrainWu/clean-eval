@@ -5,10 +5,7 @@ The only code that touches anything outside the process.
 **Gateways:** one public `*Gateway` class per external dependency, which holds everything about it, so the use cases
 know none of it.
 - **Modules:**
-  - `git.py`: the git CLI, unified diffs read into `FileDiff`s, and the ids git gives contents;
-  - `github.py`: the gh CLI and GitHub's ways: its JSON's field names, review events and states, the side of the diff
-    comments go on, what to retry with when it refuses a review, a PR's head ref, the subjects of its merge and squash
-    commits, and its app logins;
+  - `git.py`: the git CLI, and the ids git gives contents;
   - `github_actions.py`: the runner's step outputs and job summary;
   - `claude_code.py`: the CI agent: the claude CLI, run sandboxed, its npm install, its prompt and the skills it
     follows, and the job's OIDC token for keyless sign-in;
@@ -22,12 +19,12 @@ know none of it.
     well-known credential formats), and the clock.
 - **One interface each.** A gateway implements exactly one interface from `fathom/use_cases/interfaces.py` and
   exposes nothing beyond it. `SourceLanguage`'s gateway is built once per language profile.
-- **Failures** map to the domain's errors: `HeatmapError`, or `RemoteError` with `kind` `not_found` or `error`.
+- **Failures** map to the domain's errors, a `HeatmapError`.
 - **What a gateway reads** is validated into domain models.
 
 **Drivers:** only they use the console (`print`, `sys.stdin`/`stdout`/`exit`).
 - `cli.py` is the command line, built on click, and the entry point of every utility: the user commands, and the
-  CI commands (`action`, which action.yml runs, and `prepare`, `finalize`, `post`, `redact`, `guard`). It is also the
+  CI commands (`action`, which action.yml runs, and `guard`, the agent's hook). It is also the
   composition root: it builds the gateways and presenters it hands to the use cases, and `action` builds the run's
   `Settings` (`fathom/settings.py`) from the environment. A CI run's log (`RunLog`) is its console.
   - A new utility is a new click command of the `fathom` group, with its options declared on it.
@@ -52,12 +49,11 @@ know none of it.
 
 **Safety rules** (the CI agent's trust model, `AGENTS.md`)
 - Git takes paths literally (`--literal-pathspecs`, NUL-delimited output).
-- Code-host values are validated before use; a head commit must be an object id before it reaches git.
 - Pair any change to `agent_guard.py` with a test in `tests/external/test_agent_guard.py`.
 
 **Tests** go in `tests/external/test_<module>.py`; their fixtures are in `tests/external/conftest.py`.
 - The git and file-system gateways run against real throwaway repositories and folders, in contract tests that the
   in-memory fakes pass too.
-- The `gh` gateway gets a MagicMock of `subprocess.run` (the `gh` fixture). The Claude Code gateway gets them of
-  `subprocess.Popen`, `subprocess.run` and `urlopen` (`claude_runs`, `npm_installs`, `oidc_tokens`).
-- The guard resolves real paths; the command line gets its code host as a mock (the `host` fixture).
+- The Claude Code gateway gets MagicMocks of `subprocess.Popen`, `subprocess.run` and `urlopen` (`claude_runs`,
+  `npm_installs`, `oidc_tokens`).
+- The guard resolves real paths; the command line runs in a subprocess (`run_cli`).

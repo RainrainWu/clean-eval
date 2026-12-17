@@ -6,11 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Claude Code
 
-The skills in `.claude/skills/` are both the product and usable on this repository itself. There is no `.fathom/`
-here, so they use the bundled defaults:
-- `/atlas` rewrites this README's `## Risk Heat Map` section and `docs/risk-heatmap.svg`.
-- `/pr-review <PR#|branch>` reviews a change against the rules in `.claude/skills/pr-review/references/rules/`.
-- `/retro <period>` recommends tuning from the merged-PR history.
+The skill in `.claude/skills/atlas/` is both the product and usable on this repository itself. There is no `.fathom/`
+here, so it uses the bundled defaults: `/atlas` rewrites this README's `## Risk Heat Map` section and
+`docs/risk-heatmap.svg`.
 
-When editing a `SKILL.md`, keep its commands' literal `FATHOM` prefix (`uv run --frozen --no-config --project ...`). The
-skills tell the model to write commands with exactly that prefix.
+When editing `SKILL.md`, keep its commands' literal `FATHOM` prefix (`uv run --frozen --no-config --project ...`). The
+skill tells the model to write commands with exactly that prefix.

@@ -1069,7 +1069,7 @@ opened. The complete license is preserved in
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" x="609" y="76" class="t-primary" font-size="13.3" font-weight="600" text-anchor="middle">GitHub workflow</text>
-        <text x="609" y="92" class="t-muted" font-size="10.5" text-anchor="middle">PR, schedule</text>
+        <text x="609" y="92" class="t-muted" font-size="10.5" text-anchor="middle">schedule</text>
         </g>
 
         <g id="node-action" data-node-id="action" data-node-label="Composite action" tabindex="0" role="button" aria-label="Focus Composite action, action.yml, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="action.yml" data-node-context="Architecture component">
@@ -1102,7 +1102,7 @@ opened. The complete license is preserved in
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" x="609" y="460" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Use cases</text>
-        <text x="609" y="476" class="t-muted" font-size="10.5" text-anchor="middle">heat map, review, retro</text>
+        <text x="609" y="476" class="t-muted" font-size="10.5" text-anchor="middle">heat map</text>
         </g>
 
         <g id="node-domain" data-node-id="domain" data-node-label="Domain" tabindex="0" role="button" aria-label="Focus Domain, pydantic models, invariants, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="pydantic models, invariants" data-node-context="Architecture component">
@@ -1127,7 +1127,7 @@ opened. The complete license is preserved in
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
           <text data-node-label="" x="364.5" y="628" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Presenters</text>
-        <text x="364.5" y="644" class="t-muted" font-size="10.5" text-anchor="middle">SVG, Markdown, comment</text>
+        <text x="364.5" y="644" class="t-muted" font-size="10.5" text-anchor="middle">SVG, Markdown</text>
         </g>
 
         <g id="node-gateways" data-node-id="gateways" data-node-label="Git and GitHub gateways" tabindex="0" role="button" aria-label="Focus Git and GitHub gateways, one per tool, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="one per tool" data-node-context="Architecture component">
@@ -1137,7 +1137,7 @@ opened. The complete license is preserved in
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(508 606) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" x="609" y="628" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Git and GitHub gateways</text>
+          <text data-node-label="" x="609" y="628" class="t-primary" font-size="10.5" font-weight="600" text-anchor="middle">Git, coverage, language gateways</text>
         <text x="609" y="644" class="t-muted" font-size="10.5" text-anchor="middle">one per tool</text>
         </g>
 
@@ -1188,7 +1188,7 @@ opened. The complete license is preserved in
         </g>
         <g data-edge-from="usecases" data-edge-to="gateways" data-edge-label="git, post review" data-edge-key="5" data-edge-id="io">
           <rect x="527.2" y="539" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="570.6" y="549" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">git, post review</text>
+          <text x="570.6" y="549" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">git, files</text>
         </g>
         <g data-edge-from="usecases" data-edge-to="claude" data-edge-label="propose" data-edge-key="6" data-edge-id="propose">
           <rect x="978.45" y="447" width="43.6" height="14" rx="3" class="c-mask"/>
