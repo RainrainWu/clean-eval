@@ -1,5 +1,5 @@
-"""The command line (external/cli.py): `python -I fathom <command>` end to end, in a subprocess (`run_cli`), on
-throwaway repositories (`repo`, holding `history`)."""
+"""The command line (external/cli.py): its usage, in-process through click (`cli_runner`); and `python -I fathom
+<command>` end to end, in a subprocess (`run_cli`), on throwaway repositories (`repo`, holding `history`)."""
 
 import json
 import os
@@ -10,22 +10,33 @@ from pytest_lazy_fixtures import (
     lf,
 )
 
+from fathom.external import cli
+from fathom.settings import Settings
+
 pytestmark = pytest.mark.e2e  # the command line's tests: most run `python -I fathom ...` in a subprocess
 
 
 class TestCommands:
-    """The commands of the command line, as its usage lists them."""
+    """The commands of the command line, as its usage lists them; and the variables `action` reads, every setting's."""
 
     def test_the_usage_lists_the_commands(
         self,
-        run_cli,
-        tmp_path,
+        cli_runner,
         cli_commands,
     ):
-        usage = run_cli("--help", cwd=tmp_path).stdout
+        usage = cli_runner.invoke(cli.fathom, ["--help"]).output
         listed = [line.split()[0] for line in usage.split("Commands:\n", 1)[1].splitlines() if line.strip()]
         assert listed == cli_commands
-        assert run_cli("-h", cwd=tmp_path).stdout == usage
+        assert cli_runner.invoke(cli.fathom, ["-h"]).output == usage
+
+    def test_the_actions_help_lists_every_settings_variable(
+        self,
+        cli_runner,
+    ):
+        shown = cli_runner.invoke(cli.fathom, ["action", "--help"])
+        assert shown.exit_code == 0
+        listed = {line.split()[0] for line in shown.output.splitlines() if line.startswith("    ")}
+        assert {Settings.variables(setting)[0] for setting in Settings.fields()} <= listed
 
 
 class TestGuardCommand:

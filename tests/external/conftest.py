@@ -28,6 +28,7 @@ from unittest.mock import (
 )
 
 import pytest
+from click.testing import CliRunner
 
 from fathom.domain.run import (
     RunFolders,
@@ -565,7 +566,17 @@ def guard_env(
     return mock
 
 
-# The command line, run in a subprocess.
+# The command line: run in a subprocess, or driven in-process through click.
+
+
+@pytest.fixture
+def cli_runner():
+    """Runs the command line in-process, through click: `cli_runner.invoke(cli.fathom, args)` returns the result,
+    with its `exit_code` and what the command printed. An exception the command line doesn't turn into an exit status
+    propagates, so a test fails on it with its traceback."""
+    return CliRunner(
+        catch_exceptions=False,
+    )
 
 
 @pytest.fixture
