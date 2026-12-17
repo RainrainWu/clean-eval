@@ -9,7 +9,7 @@ reaches this layer as domain models.
 `@abstractmethod`, and its docstring is the contract implementations follow.
 - `Git`, `FileSystem`, `CoverageReport`, `SourceLanguage`, `Agent`, `Environment`, `Clock` and `Runner`
   are implemented by the gateways in `fathom/external/`.
-- `DiagramPresenter` and `ReportPresenter` are implemented by the presenters in `fathom/adaptor/`.
+- `DiagramPresenter`, `ReportPresenter` and `AtlasPresenter` are implemented by the presenters in `fathom/adaptor/`.
 - `RunLog`, a CI run's log, is implemented by the command line (`fathom/external/cli.py`): the console is the
   driver's.
 
@@ -17,12 +17,12 @@ reaches this layer as domain models.
 - **Use cases** take implementations of the interfaces as parameters, e.g. `rate_working_tree(git, fs, languages,
   coverage, clock, policy)`. They call only the interfaces' abstract methods, and never build a gateway or import an
   outer layer. They never name a language either: the command line hands them the languages a rating reads.
-- **The feature:** `heatmap.py` (rate, level, summarize and publish the heat map). It also holds the CI run
+- **The feature:** `heatmap.py` (rate, level, summarize and publish the heat map and the atlas). It also holds the CI run
   (`run_heatmap_action`), which the `action` command runs.
 - **Shared:** `store.py` holds the files of a run, and `ci.py` the steps every CI run shares (its folders, the agent's
   run on its `AgentTask` and its redacted transcript, what the run reports to its `Runner`).
 - **`rules/`** holds the business rules: pure functions over domain models that take no interfaces. They follow the
-  same feature (`heatmap.py`, and `labels.py`: what drives each module's risk), plus `run.py` (what a CI run's report
+  same feature (`heatmap.py`, and `labels.py`: what drives each module's risk, and `atlas.py`: each module's card and the index), plus `run.py` (what a CI run's report
   is cleaned of) and `analysis.py` for reading code.
 
 **Constraints**

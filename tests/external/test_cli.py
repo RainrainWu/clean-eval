@@ -238,6 +238,7 @@ class TestReadme:
         first = run_cli("readme", data, "--status-json", str(status), cwd=repo.path)
         assert first.returncode == 0, first.stderr
         assert json.loads(status.read_text())["readme_changed"]
+        assert json.loads(status.read_text())["atlas_changed"]
         text = Path(
             repo.path,
             "README.md",
@@ -252,6 +253,27 @@ class TestReadme:
         again = run_cli("readme", data, "--status-json", str(status), cwd=repo.path)
         assert "unchanged" in again.stdout
         assert not json.loads(status.read_text())["readme_changed"]
+        assert not json.loads(status.read_text())["atlas_changed"]
+        assert Path(
+            repo.path,
+            "docs",
+            "atlas",
+            "README.md",
+        ).exists()
+
+    def test_an_empty_atlas_option_writes_no_atlas(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        assert run_cli("readme", str(tmp_path / "data.json"), "--atlas", "", cwd=repo.path).returncode == 0
+        assert not Path(
+            repo.path,
+            "docs",
+            "atlas",
+        ).exists()
 
 
 @pytest.mark.parametrize("history", [lf("v1_policy_history")], indirect=True)

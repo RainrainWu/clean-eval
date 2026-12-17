@@ -21,6 +21,7 @@ from typing import Optional
 
 from fathom.domain.rating import (
     FileSyntax,
+    FunctionStat,
     Language,
     SourceStats,
 )
@@ -333,9 +334,16 @@ class LanguageGateway(SourceLanguage):
     ) -> Optional[SourceStats]:
         code = split_tests(code_of(text, self.profile), self.profile)[0]
         lines, stats = code.splitlines(), SourceStats()
-        for _, first, last in functions(code, self.profile):
+        for name, first, last in functions(code, self.profile):
             body = "\n".join(lines[first : last + 1])
-            stats.funcs.append((last - first + 1, 1 + len(self.profile.branches.findall(body))))
+            stats.functions.append(
+                FunctionStat(
+                    name=name,
+                    line=first + 1,
+                    lines=last - first + 1,
+                    complexity=1 + len(self.profile.branches.findall(body)),
+                ),
+            )
             stats.typed += 1 if is_typed(signature(lines, first), self.profile) else 0
         stats.broad = len(self.profile.broad.findall(code))
         stats.swallow = len(self.profile.swallow.findall(code))

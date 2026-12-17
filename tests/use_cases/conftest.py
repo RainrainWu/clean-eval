@@ -46,6 +46,7 @@ from fathom.domain.run import (
 from fathom.use_cases.heatmap import MAX_FILE_BYTES
 from fathom.use_cases.interfaces import (
     Agent,
+    AtlasPresenter,
     Clock,
     CoverageReport,
     DiagramPresenter,
@@ -57,6 +58,7 @@ from fathom.use_cases.interfaces import (
     Runner,
     SourceLanguage,
 )
+from fathom.use_cases.rules.atlas import CARD_MARKER
 from fathom.use_cases.rules.heatmap import MARKERS
 from tests.use_cases.fakes import (
     MemoryFileSystem,
@@ -236,6 +238,23 @@ def report_presenter(
     """A ReportPresenter; `request.param` configures it (configure_mock's keywords)."""
     mock = create_autospec(ReportPresenter, instance=True)
     mock.configure_mock(**getattr(request, "param", {}))
+    return mock
+
+
+@pytest.fixture
+def atlas_presenter(
+    request,
+):
+    """An AtlasPresenter: a card is the card marker and its module's name, the index its fingerprint's comment;
+    `request.param` configures it (configure_mock's keywords)."""
+    mock = create_autospec(AtlasPresenter, instance=True)
+    mock.configure_mock(
+        **{
+            "card.side_effect": lambda card: "%s\n# %s\n" % (CARD_MARKER, card.module),
+            "index.side_effect": lambda index: "<!-- fathom:atlas fingerprint=%s -->\n" % index.fingerprint,
+            **getattr(request, "param", {}),
+        }
+    )
     return mock
 
 
@@ -556,6 +575,23 @@ def readme_path():
 def svg_path():
     """The heat map's diagram, beside the README in its docs/ folder."""
     return "/repo/docs/risk-heatmap.svg"
+
+
+@pytest.fixture
+def atlas_folder():
+    """The atlas folder, beside the README in its docs/ folder."""
+    return "/repo/docs/atlas"
+
+
+@pytest.fixture
+def stale_atlas_files():
+    """The `files` of an atlas folder an earlier run left: the card of a module since removed, a page of the
+    repository's own beside it, and a card that is not Markdown."""
+    return {
+        "/repo/docs/atlas/src/gone.md": CARD_MARKER + "\n# src/gone\n",
+        "/repo/docs/atlas/notes.md": "# Our notes\n",
+        "/repo/docs/atlas/src/old.txt": CARD_MARKER + "\n",
+    }
 
 
 @pytest.fixture

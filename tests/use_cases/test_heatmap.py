@@ -19,6 +19,7 @@ from fathom.use_cases.heatmap import (
     agent_judgement,
     build_graph,
     coverage_note,
+    publish_atlas,
     rate,
     rate_revision,
     rate_working_tree,
@@ -28,6 +29,7 @@ from fathom.use_cases.heatmap import (
     summarize_heatmap,
     update_readme,
 )
+from fathom.use_cases.rules.atlas import CARD_MARKER
 from tests.use_cases.fakes import MemoryGit
 
 
@@ -121,6 +123,9 @@ class TestRate:
         assert core.facts.effect_counts == {"db_write": 2}
         assert core.facts.effect_examples == {"db_write": "src/core/c.py:2"}
         assert core.facts.fan_in == 1
+        assert (api.depends_on, api.dependents, core.depends_on, core.dependents) == (["src/core"], [], [], ["src/api"])
+        assert [(f.path, f.loc) for f in api.source_files] == [("src/api/a.py", 300), ("src/api/b.py", 300)]
+        assert [(f.name, f.file, f.line, f.tested) for f in api.functions] == [("f", "src/api/a.py", 1, True)]
         assert rated.notes[0].startswith("Knowledge graph (fake): 2 nodes")
         assert rated.loc_total == 700
 
@@ -450,6 +455,81 @@ class TestUpdateReadme:
         text = memory_fs.read_text("/repo/docs/README.md")
         assert "![map](risk-heatmap.svg)" in text
         assert text.endswith("\n")
+
+
+@pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
+class TestPublishAtlas:
+    """Refreshing the atlas folder: a card per module and the index, written when they change and not otherwise."""
+
+    def test_the_first_atlas_writes_every_card_and_the_index(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        update = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        assert update.written == ["src/api.md", "src/core.md", "tools.md", "README.md"]
+        assert (update.removed, update.changed) == ([], True)
+        assert memory_fs.read_text(atlas_folder + "/src/api.md").endswith("# src/api\n")
+        assert memory_fs.read_text(atlas_folder + "/README.md").startswith("<!-- fathom:atlas fingerprint=")
+
+    def test_the_same_ratings_write_nothing(
+        self,
+        fs,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        again = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        assert not again.changed
+        assert fs.write_text.call_count == 4  # by the first refresh only
+        fs.remove.assert_not_called()
+
+    def test_a_new_commit_rewrites_nothing(
+        self,
+        fs,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        moved = heatmap.model_copy(update={"sha": "fff0000", "generated_at": "2030-01-01"})
+        assert not publish_atlas(fs, atlas_presenter, atlas_folder, moved, policy).changed
+
+    def test_a_changed_module_rewrites_its_card_and_the_index(
+        self,
+        fs,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        atlas_presenter.card.side_effect = lambda card: "%s\n# %s, changed\n" % (CARD_MARKER, card.module)
+        heatmap.modules = heatmap.modules[2:]
+        assert publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy).written == ["tools.md", "README.md"]
+
+    @pytest.mark.parametrize("files", [lf("stale_atlas_files")], indirect=True)
+    def test_a_removed_module_loses_its_card_and_other_files_stay(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        update = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        assert update.removed == ["src/gone.md"]
+        assert not memory_fs.is_file(atlas_folder + "/src/gone.md")
+        assert memory_fs.is_file(atlas_folder + "/notes.md")
+        assert memory_fs.is_file(atlas_folder + "/src/old.txt")
 
 
 class TestAgentJudgement:

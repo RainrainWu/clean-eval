@@ -73,7 +73,7 @@ class TestRiskHeatMap:
         fake_bin,
     ):
         assert action_run.returncode == 0, action_run.stderr
-        assert action.outputs()["readme-changed"] == "true"  # README and diagram created
+        assert action.outputs()["changed"] == "true"  # README and diagram created
         readme = (
             Path(
                 workspace.path,
@@ -90,7 +90,15 @@ class TestRiskHeatMap:
             / "risk-heatmap.svg"
         ).exists()
         assert "`src" in action.summary.read_text()
-        assert set(action.outputs()) == {"output-dir", "result", "readme-changed"}
+        assert (
+            Path(
+                workspace.path,
+            )
+            / "docs"
+            / "atlas"
+            / "README.md"
+        ).exists()
+        assert set(action.outputs()) == {"output-dir", "result", "changed"}
         assert (
             json.loads(
                 Path(
@@ -103,7 +111,7 @@ class TestRiskHeatMap:
         )
         workspace.commit("docs: heat map")
         action.run()
-        assert action.outputs()["readme-changed"] == "false"
+        assert action.outputs()["changed"] == "false"
         assert fake_bin.claude_invocation() is None  # no agent unless use-claude
 
 
@@ -186,7 +194,7 @@ class TestRiskHeatMapWithClaude:
         assert src["scores"]["unverified"] == src["baseline"]["unverified"]  # invalid level ignored
         assert GH_TOKEN not in json.dumps(final)  # redacted before use
         assert "[REDACTED]" in src["evidence"]["biz"][0]
-        assert action.outputs()["readme-changed"] == "true"
+        assert action.outputs()["changed"] == "true"
 
     @pytest.mark.parametrize("workspace", [lf("billing_and_users_workspace")], indirect=True)
     @pytest.mark.parametrize("claude_plan", [lf("levels_plan")], indirect=True)

@@ -14,6 +14,7 @@ import re
 from fathom.domain.errors import HeatmapError
 from fathom.domain.rating import (
     FileSyntax,
+    FunctionStat,
     Language,
     SourceStats,
 )
@@ -490,12 +491,20 @@ class MemoryLanguage(SourceLanguage):
             if isinstance(node, self.FUNCTIONS):
                 branches = [sub for sub in ast.walk(node) if isinstance(sub, self.BRANCHES)]
                 operands = sum(len(sub.values) - 1 for sub in ast.walk(node) if isinstance(sub, ast.BoolOp))
-                stats.funcs.append(((node.end_lineno or node.lineno) - node.lineno + 1, 1 + len(branches) + operands))
+                stats.functions.append(
+                    FunctionStat(
+                        name=node.name,
+                        line=node.lineno,
+                        lines=(node.end_lineno or node.lineno) - node.lineno + 1,
+                        complexity=1 + len(branches) + operands,
+                    ),
+                )
                 arguments = [a for a in node.args.args + node.args.kwonlyargs if a.arg not in ("self", "cls")]
                 stats.typed += int(node.returns is not None and all(a.annotation for a in arguments))
             elif isinstance(node, ast.ExceptHandler):
                 stats.broad += int(node.type is None or getattr(node.type, "id", "") in ("Exception", "BaseException"))
                 stats.swallow += int(all(isinstance(body, (ast.Pass, ast.Continue)) for body in node.body))
+        stats.functions.sort(key=lambda function: function.line)
         return stats
 
     def definitions(

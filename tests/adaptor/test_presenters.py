@@ -1,12 +1,27 @@
 """The presenters (adaptor/presenters.py): the treemap layout, the README diagram and block, and the Markdown summary."""
 
+import posixpath
+import re
+from urllib.parse import unquote
+
 import pytest
-from pytest_lazy_fixtures import lf
+from pytest_lazy_fixtures import (
+    lf,
+    lfc,
+)
 
 from fathom.adaptor.presenters import (
+    MarkdownAtlasPresenter,
     MarkdownReportPresenter,
     SvgDiagramPresenter,
     squarify,
+)
+from fathom.use_cases.rules.atlas import (
+    CARD_MARKER,
+    INDEX,
+    atlas_index,
+    card_path,
+    module_card,
 )
 from fathom.use_cases.rules.heatmap import MARKERS
 
@@ -113,3 +128,58 @@ class TestReadmeBlockWithoutRiskyModules:
         heatmap,
     ):
         assert "What drives" not in SvgDiagramPresenter().readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
+
+
+@pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
+class TestMarkdownAtlasPresenter:
+    """The atlas as Markdown: a card per module with every section, and the index as a folder tree."""
+
+    def test_a_card_shows_every_section(
+        self,
+        rating,
+        policy,
+    ):
+        text = MarkdownAtlasPresenter().card(module_card(rating, {"src/api", "src/core"}, policy))
+        assert text.startswith(CARD_MARKER + "\n# `src/api`\n")
+        assert "[Atlas index](../README.md)" in text
+        for heading in ("Why", "Files", "Depends on", "Depended on by", "Tests", "Hot spots"):
+            assert "\n## %s\n" % heading in text
+        assert "| `writes-database` | 30.0 | Side Effects & Reversibility 60.0 |" in text
+        assert "- [`src/core`](core.md)" in text
+        assert "- `scripts/run.py`\n" in text  # outside every module: no card
+        assert "_2 more files._" in text
+        assert "_4 more._" in text
+        assert "| `f27` | `src/api/a.py:271` | 32 | 4 |" in text
+
+    def test_the_index_rolls_up_each_folder(
+        self,
+        heatmap,
+    ):
+        text = MarkdownAtlasPresenter().index(atlas_index(heatmap, {}))
+        assert text.startswith("<!-- fathom:atlas fingerprint=")
+        assert "`main` at `abc1234`" in text
+        assert "| **`src/`** | 🔴 Critical · 2 modules | `untested` ×2, `writes-database` ×1 |" in text
+        assert "| &nbsp;&nbsp;[`api`](src/api.md) | 🔴 90 | `writes-database`, `untested` |" in text
+
+
+@pytest.mark.parametrize(
+    "ratings",
+    [lfc(lambda specs: [*specs, {"name": "src/a (b)|<c>"}], lf("atlas_ratings"))],
+    indirect=True,
+)
+class TestAtlasLinks:
+    """Every link in the atlas, from the index or a card, names a page of the atlas, whatever the module's name."""
+
+    def test_every_link_resolves(
+        self,
+        heatmap,
+        policy,
+    ):
+        presenter = MarkdownAtlasPresenter()
+        carded = {module.name for module in heatmap.modules}
+        pages = {card_path(m.name): presenter.card(module_card(m, carded, policy)) for m in heatmap.modules}
+        pages[INDEX] = presenter.index(atlas_index(heatmap, pages))
+        links = [(path, target) for path, text in pages.items() for target in re.findall(r"\]\(([^)\s]+\.md)\)", text)]
+        assert len(links) == 2 * len(carded) + 2  # each card and the index link each other; api and core too
+        for path, target in links:
+            assert posixpath.normpath(posixpath.join(posixpath.dirname(path), unquote(target))) in pages, target

@@ -1,4 +1,4 @@
-# Refresh the README "Risk Heat Map" weekly and open a PR when it changes. No Claude credentials needed. With
+# Refresh the README "Risk Heat Map" and the atlas (docs/atlas/) weekly and open a PR when it changes. No Claude credentials needed. With
 # `use-claude: "true"`, also pass `anthropic-api-key` (or `claude-code-oauth-token`), or sign in keylessly with
 # `anthropic-federation-rule-id` and its organization and service-account IDs (the job then needs `id-token: write`).
 # Run it once by hand (Actions tab, "Run workflow") to publish the first heat map. Opening the PR needs
@@ -24,7 +24,7 @@ jobs:
       - id: heatmap
         name: fathom
         uses: RainrainWu/fathom@v3
-      - if: steps.heatmap.outputs.readme-changed == 'true'
+      - if: steps.heatmap.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: fathom/atlas
@@ -33,4 +33,5 @@ jobs:
           add-paths: |
             README.md
             docs/risk-heatmap.svg
+            docs/atlas/
           body: Automated refresh by fathom.
