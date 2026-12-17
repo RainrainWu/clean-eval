@@ -1,7 +1,6 @@
-"""The presenters: the README's SVG treemap and the block around it (a DiagramPresenter), and the Markdown summary and
-review comment (a ReportPresenter). Rendering only, never I/O."""
+"""The presenters: the README's SVG treemap and the block around it (a DiagramPresenter), and the Markdown summary (a
+ReportPresenter). Rendering only, never I/O."""
 
-import re
 from collections.abc import Sequence
 from typing import Optional
 from xml.sax.saxutils import escape
@@ -11,23 +10,7 @@ from fathom.domain.policy import (
     Aspect,
     Band,
 )
-from fathom.domain.rating import (
-    Heatmap,
-    ModuleRisk,
-)
-from fathom.domain.retro import (
-    CitedComment,
-    ProposalAction,
-    RetroResult,
-    RuleProposal,
-)
-from fathom.domain.review import (
-    Finding,
-    ReviewComment,
-    ReviewGuide,
-    RuleViolation,
-    Verdict,
-)
+from fathom.domain.rating import Heatmap
 from fathom.use_cases.interfaces import (
     DiagramPresenter,
     ReportPresenter,
@@ -223,142 +206,6 @@ def markdown_name(
     return "`%s`" % name.replace("`", "'").replace("|", "\\|")
 
 
-# A review's comment: the one layout every review comment has (the pr-review skill's references/comment.md shows it).
-
-VERDICT_LABELS = frozendict(
-    {
-        Verdict.APPROVE: "Approve",
-        Verdict.COMMENT: "Approve with comments",
-        Verdict.REQUEST_CHANGES: "Request changes",
-    }
-)
-MODULES_SHOWN = 5  # the riskiest modules a comment names; it counts the rest
-SUMMARY_COLUMNS = ("Risk", "Effort", "Modules", "Rules checked", "Findings")
-VIOLATION_COLUMNS = ("Rule", "Severity", "Where", "Finding", "Fix")
-UNCOVERED_COLUMNS = ("Severity", "Where", "Finding", "Fix")
-
-
-def table_cell(
-    text: str,
-) -> str:
-    """Text as a Markdown table's cell holds it: on one line, with its pipes escaped."""
-    return " ".join(text.split()).replace("|", "\\|")
-
-
-def table(
-    columns: Sequence[str],
-    rows: list[list[str]],
-) -> list[str]:
-    """A Markdown table's lines: its header, then a line per row."""
-    return [
-        "| %s |" % " | ".join(columns),
-        "|%s" % ("---|" * len(columns)),
-        *("| %s |" % " | ".join(row) for row in rows),
-    ]
-
-
-def finding_cells(
-    finding: Finding,
-) -> list[str]:
-    """A finding's cells in a comment's table: its severity, where it is, what is wrong (and what the checks changed),
-    and the fix."""
-    where = markdown_name(finding.file + (":%d" % finding.line if finding.line else "")) if finding.file else "—"
-    notes = " _(%s)_" % table_cell("; ".join(finding.notes)) if finding.notes else ""
-    return [str(finding.severity), where, table_cell(finding.summary) + notes, table_cell(finding.fix) or "—"]
-
-
-def violation_rows(
-    violation: RuleViolation,
-) -> list[list[str]]:
-    """A violated rule's rows in a comment's table: one per finding that cites it, each naming the rule."""
-    rule = "**%s** %s" % (violation.rule, table_cell(violation.title)) if violation.title else "**%s**" % violation.rule
-    return [[rule, *finding_cells(f)] for f in violation.findings]
-
-
-# A retro's report: the one layout of its rule proposals, each with the review comments that call for it.
-
-CASE_COLUMNS = ("PR", "By", "Kind", "Where", "Quote", "Why")
-PROPOSAL_HEADINGS = frozendict(
-    {
-        ProposalAction.ADD: "Rules to add",
-        ProposalAction.CHANGE: "Rules to change",
-    }
-)
-PROPOSAL_LEADS = frozendict(
-    {
-        ProposalAction.ADD: "Proposed rule",
-        ProposalAction.CHANGE: "Proposed change",
-    }
-)
-
-
-def case_row(
-    case: CitedComment,
-) -> list[str]:
-    """A cited comment's cells: its PR, a link to it with its author, what it shows, where it is, its quote and why."""
-    who = table_cell(case.author or "someone")
-    link = "[%s](%s)" % (who, case.url) if case.url else who
-    where = markdown_name(case.path + (":%d" % case.line if case.line else "")) if case.path else "—"
-    return ["#%d" % case.pr, link, str(case.kind), where, table_cell(case.quote), table_cell(case.note) or "—"]
-
-
-def proposal_lines(
-    proposal: RuleProposal,
-) -> list[str]:
-    """A proposal's section: its rule and what it is to be, why, and the comments that call for it."""
-    settings = [str(value) for value in (proposal.severity, proposal.min_tier) if value is not None]
-    lines = ["#### %s%s" % (proposal.rule, " (%s)" % ", ".join(settings) if settings else ""), ""]
-    lines += ["**%s:** %s" % (PROPOSAL_LEADS[proposal.action], table_cell(proposal.text)), ""] if proposal.text else []
-    lines += ["_Why:_ %s" % table_cell(proposal.rationale), ""] if proposal.rationale else []
-    return lines + table(CASE_COLUMNS, [case_row(case) for case in proposal.cases]) + [""]
-
-
-def modules_cell(
-    modules: list[ModuleRisk],
-) -> str:
-    """The modules a change touches, the riskiest first, each with its band and score (or as unrated)."""
-    named = [
-        "%s %s %s"
-        % (markdown_name(m.module), BAND_STYLE[m.band][1], m.score if m.rated and m.score is not None else "unrated")
-        for m in modules[:MODULES_SHOWN]
-    ]
-    more = [" and %d more" % (len(modules) - MODULES_SHOWN)] if len(modules) > MODULES_SHOWN else []
-    return " · ".join(named) + "".join(more) if named else "none"
-
-
-# A review guide: the one layout of the heat map's bands and the rules in force (the atlas skill's
-# references/review-guide.md shows it), for another reviewer to review a change as fathom's own review would.
-
-GUIDE_MARKER = "<!-- fathom:review-guide fingerprint=%s -->"
-GUIDE_MODULE_COLUMNS = ("Module", "Band", "Score")
-HEADING = re.compile(r"^(#{1,5}) ", re.MULTILINE)
-
-
-def guide_steps(
-    unrated: Band,
-) -> list[str]:
-    """How to review a change with the guide, given the band of a path no module covers."""
-    return [
-        "## How to review a change",
-        "",
-        "1. Find the module of each changed path in the table below: the deepest module that contains it"
-        " (`<folder>/(files)` is the files directly in that folder, `(root)` the files at the top). A path no module"
-        " covers, such as a new module or code that isn't Python, counts as %s %s." % (BAND_STYLE[unrated][1], unrated),
-        "2. Take the most severe band among those modules.",
-        "3. Check the rules whose min tier is at or below that band, at the depth the tier policy gives it, and cite"
-        " each finding's rule ID.",
-        "",
-    ]
-
-
-def guide_modules(
-    guide: ReviewGuide,
-) -> list[str]:
-    """The guide's table of modules, the riskiest first, each with its band and score."""
-    rows = [[markdown_name(m.module), "%s %s" % (BAND_STYLE[m.band][1], m.band), str(m.score)] for m in guide.modules]
-    return ["## Modules", "", *(table(GUIDE_MODULE_COLUMNS, rows) if rows else ["_No rated modules._"]), ""]
-
-
 class MarkdownReportPresenter(ReportPresenter):
     def report(
         self,
@@ -396,74 +243,3 @@ class MarkdownReportPresenter(ReportPresenter):
         tail += ["", legend()]
         notes = ["", "Notes: " + "; ".join(heatmap.notes) + "."] if heatmap.notes else []
         return "\n".join(head + rows + tail + notes) + "\n"
-
-    def comment(
-        self,
-        comment: ReviewComment,
-    ) -> str:
-        summary = [
-            "%s %s, score %d" % (BAND_STYLE[comment.max_tier][1], comment.max_tier, comment.max_score),
-            str(comment.effort or "—"),
-            modules_cell(comment.modules),
-            "%d of %d (min tier up to %s)" % (comment.rules_checked, comment.rules_total, comment.max_tier),
-            " · ".join("%d %s" % (count, severity) for severity, count in comment.severity_counts.items()),
-        ]
-        violated = [row for violation in comment.violations for row in violation_rows(violation)]
-        uncovered = [finding_cells(f) for f in comment.uncovered]
-        lines = [
-            "## fathom review: %s" % VERDICT_LABELS[comment.verdict],
-            "",
-            *table(SUMMARY_COLUMNS, [summary]),
-            "",
-            "### Rules violated",
-            "",
-            *(table(VIOLATION_COLUMNS, violated) if violated else ["None."]),
-            "",
-            "### Not covered by a rule",
-            "",
-            *(table(UNCOVERED_COLUMNS, uncovered) if uncovered else ["None."]),
-            "",
-            "### Notes",
-            "",
-            comment.notes.strip() or "_No notes._",
-        ]
-        return "\n".join(lines) + "\n"
-
-    def retro_report(
-        self,
-        result: RetroResult,
-    ) -> str:
-        lines = [
-            "## fathom retro: %s → %s" % (result.since, result.until),
-            "",
-            "PRs merged: %d · with comments by people: %d · rules to add: %d · rules to change: %d"
-            % (result.prs, result.prs_with_human_comments, result.rules_to_add, result.rules_to_change),
-            "",
-        ]
-        for action, heading in PROPOSAL_HEADINGS.items():
-            proposals = [proposal for proposal in result.proposals if proposal.action == action]
-            lines += ["### %s" % heading, ""]
-            lines += [line for proposal in proposals for line in proposal_lines(proposal)] or ["None.", ""]
-        others = [case_row(case) for case in result.other_cases]
-        lines += ["### Cases no proposal takes", "", *(table(CASE_COLUMNS, others) if others else ["None."]), ""]
-        dropped = ["- %s" % table_cell(reason) for reason in result.dropped]
-        lines += ["### Dropped", "", *(dropped or ["Nothing."]), ""]
-        lines += ["### Notes", "", *(["- %s" % note for note in result.notes] or ["_No notes._"])]
-        return "\n".join(lines) + "\n"
-
-    def review_guide(
-        self,
-        guide: ReviewGuide,
-    ) -> str:
-        lines = [
-            GUIDE_MARKER % guide.fingerprint,
-            "# fathom review guide",
-            "",
-            "Generated by fathom's risk heat map from the heat map and the review rules in force: don't edit it by"
-            " hand. Include it in a reviewer's instructions (a line `@<its path>` in `REVIEW.md`) to review changes as"
-            " fathom's own review would.",
-            "",
-            *guide_steps(guide.unrated_band),
-            *guide_modules(guide),
-        ]
-        return "\n".join(lines) + "\n" + HEADING.sub(r"#\1 ", guide.rules.strip("\n")) + "\n"

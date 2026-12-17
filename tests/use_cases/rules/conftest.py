@@ -1,11 +1,11 @@
 """Fixtures for the business rules' tests (fathom/use_cases/rules/): the domain models the rules read, beyond the
 cross-layer ones of tests/conftest.py (`environ`, `policy`, `facts`, `source_files`, `ratings`, `heatmap`,
-`judgement`, `review_rules`, `finding`, `agent_review`, `risk_report`), and the static assets the tests feed them.
+`judgement`), and the static assets the tests feed them.
 
 The rules are pure functions over domain models and take no interfaces, so these are all data fixtures.
 - A model fixture has a default, and reads its customisation from `request.param`; a test sets it with
   `@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)`, on the test or on its whole class.
-- A static asset (source files, a repository, a file's text, a README, secrets, a rules file) takes no param.
+- A static asset (source files, a repository, a file's text, a README, secrets) takes no param.
   A test takes it as an argument, or a decorator names it with pytest-lazy-fixtures' `lf`, mostly as the param of a
   model fixture: `@pytest.mark.parametrize("source_files", [lf("src_layout_files")], indirect=True)`."""
 
@@ -15,8 +15,7 @@ from typing import Any
 import pytest
 
 from fathom.domain.rating import AspectScores
-from fathom.domain.retro import ReviewThreads
-from fathom.domain.review import Secrets
+from fathom.domain.run import Secrets
 from fathom.use_cases.rules.heatmap import (
     MARKERS,
     SECTION_HEADING,
@@ -100,13 +99,6 @@ def ext_and_dom_files():
 
 
 @pytest.fixture
-def rated_module_names():
-    """The names of rated modules: folders (src/api, src/core/deep, tools), a folder split per file (src/ext, by its
-    a.py), a split folder with files of its own (src/core) and the root."""
-    return {"src/api", "src/ext/a.py", "src/core/(files)", "src/core/deep", "(root)", "tools"}
-
-
-@pytest.fixture
 def three_files_graph():
     """A knowledge graph's fields (a `graph` param) over three files of three modules (`three_files_modules`): a.py
     imports b.py, c.py is test code, and tests/test_a.py is linked to a.py's function f."""
@@ -162,17 +154,7 @@ def readme_without_markers():
     return "# T\n\n## Risk Heat Map\nstale table\n\n## Next\nkeep\n"
 
 
-# What a PR review reads: the secrets it redacts, the modules it touches, and a rules file.
-
-
-@pytest.fixture
-def token_secrets(
-    github_token,
-):
-    """The Secrets a review is cleaned of: the value of `github_token`."""
-    return Secrets(
-        values=(github_token,),
-    )
+# The secrets a run's report is cleaned of.
 
 
 @pytest.fixture
@@ -189,39 +171,4 @@ def framed_secrets():
     lowercase letters), and a key framed by `key=`, whose group is the key alone."""
     return Secrets(
         patterns=(re.compile(r"tok_[a-z]+"), re.compile(r"key=([a-z]+)")),
-    )
-
-
-@pytest.fixture
-def api_and_util_ratings():
-    """Two rated modules (`ratings` specs): src/api in the Critical band (overall 90) and src/util in the Low band
-    (overall 5)."""
-    return [
-        {"name": "src/api", "loc": 500, "biz": 90, "unverified": 90},
-        {"name": "src/util", "loc": 100, "biz": 5, "effects": 0, "entropy": 5, "unverified": 5},
-    ]
-
-
-@pytest.fixture
-def legacy_review_rules():
-    """The rules of the `review_rules` fixture as a pre-v2 review-rules.md wrote them: the Moderate band under its old
-    name, Medium."""
-    return """
-| ID | Severity | Min tier | Rule |
-|---|---|---|---|
-| CA-01 | blocker | Low | dependency rule |
-| Q-02 | major | Medium | failure paths |
-| Q-04 | minor | Medium | clarity |
-"""
-
-
-# The review conversations the retro reads.
-
-
-@pytest.fixture
-def long_review_threads():
-    """A PR's review threads (ReviewThreads) of 205 comments by dev, numbered conversation-0 to conversation-204: more
-    than a retro keeps of one PR."""
-    return ReviewThreads(
-        comments=[{"author": "dev", "body": "c", "id": "conversation-%d" % n} for n in range(205)],
     )

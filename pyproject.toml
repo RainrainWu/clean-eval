@@ -1,7 +1,7 @@
 [project]
 name = "fathom"
 version = "2.1.0"
-description = "A repository atlas for people and agents: a map of every nested module, what it does that makes it risky to change, and how deep a change to it should be read."
+description = "A repository atlas for people and agents: a map of every nested module, and what it does that makes it risky to change."
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [

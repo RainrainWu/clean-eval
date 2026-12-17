@@ -1,13 +1,9 @@
-# Weekly updates of the GitHub Actions the workflows and the actions use (pinned by tag or commit SHA), and of the
+# Weekly updates of the GitHub Actions the workflows and the action use (pinned by tag or commit SHA), and of the
 # locked Python dependencies in uv.lock. Grouped, so each ecosystem opens one PR a week.
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directories:
-      - "/"
-      - "/atlas"
-      - "/pr-review"
-      - "/retro"
+    directory: "/"
     schedule:
       interval: weekly
     groups:

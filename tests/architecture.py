@@ -9,28 +9,17 @@ as a Path or as source text, so an able-to-fail check can plant the code a rule 
 import ast
 import importlib
 import inspect
-import re
 from pathlib import Path
 
 CLOCK_CALLS = frozenset(
     {"now", "today", "utcnow"}
 )  # datetime's clock reads (the time module isn't importable here at all)
 MODEL_METHOD_DECORATORS = frozenset({"field_validator", "model_validator", "computed_field", "property", "classmethod"})
-REVIEW_RULES = (
-    Path(
-        ".claude",
-    )
-    / "skills"
-    / "pr-review"
-    / "references"
-    / "rules"
-    / "policy.md"
-)  # the default review rules' policy, which maps paths to layers
 
 
 class Codebase:
     """The checkout at `root`, read as code: the files of its package `top` and of its tests, what a module holds, the
-    package's classes (imported: only this checkout's package is importable) and its default review rules."""
+    package's classes (imported: only this checkout's package is importable)."""
 
     def __init__(
         self,
@@ -564,14 +553,3 @@ class Codebase:
     ):
         """The names of the public methods class `cls` defines itself."""
         return {name for name, value in vars(cls).items() if callable(value) and not name.startswith("_")}
-
-    # The review rules.
-
-    def review_rules_layers(
-        self,
-    ):
-        """{rules layer: [path globs]}, from the Layers table of the default review rules."""
-        text = (self.root / REVIEW_RULES).read_text()
-        section = text.split("## Layers\n", 1)[1].split("\n## ", 1)[0]
-        rows = [line for line in section.splitlines() if line.startswith("| ") and "`" in line]
-        return {row.split("|")[1].strip(): re.findall(r"`([^`]+)`", row.split("|")[2]) for row in rows}

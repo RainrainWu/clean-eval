@@ -20,7 +20,7 @@ from pytest_lazy_fixtures import (
 )
 
 from fathom.domain.errors import HeatmapError
-from fathom.domain.review import AgentRun
+from fathom.domain.run import AgentRun
 from fathom.external.claude_code import (
     OIDC_REFRESH_SECONDS,
     github_oidc_token,
@@ -226,7 +226,7 @@ class TestRun:
         claude_code.run(agent_task, run_folders, [])
         context, agent = run_folders.context, run_folders.agent
         assert claude_runs.call_args.args[0][2] == (
-            "Review it. Read %s/skills/pr-review/SKILL.md and follow its 'CI mode' section. Precomputed context: "
+            "Level it. Read %s/skills/atlas/SKILL.md and follow its 'CI mode' section. Precomputed context: "
             "%s/context.json. Write %s/result.json." % (context, context, agent)
         )
         assert (
@@ -234,9 +234,9 @@ class TestRun:
                 context,
             )
             / "skills"
-            / "pr-review"
+            / "atlas"
             / "SKILL.md"
-        ).read_text() == "# PR review\n"
+        ).read_text() == "# Atlas\n"
 
     def test_a_token_a_crashed_run_left_is_removed_before_it_runs(
         self,
@@ -273,7 +273,7 @@ class TestRun:
         assert environment["FATHOM_GUARD_WRITE_ROOTS"] == run_folders.agent
         assert environment["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] == "1"
 
-    @pytest.mark.parametrize("claude_runs", [{"exit": 3, "out": "reviewed, then failed"}], indirect=True)
+    @pytest.mark.parametrize("claude_runs", [{"exit": 3, "out": "rated, then failed"}], indirect=True)
     def test_it_waits_for_claude_and_returns_its_status_and_transcript(
         self,
         claude_code,
@@ -283,7 +283,7 @@ class TestRun:
     ):
         assert claude_code.run(agent_task, run_folders, []) == AgentRun(
             status=3,
-            transcript="reviewed, then failed",
+            transcript="rated, then failed",
         )
         claude_runs.return_value.communicate.assert_called_once_with(timeout=None)
 
@@ -332,23 +332,6 @@ class TestRunAsTheSettingsSay:
         assert command[command.index("--model") + 1] == "claude-opus-5-5"
         assert command[command.index("--max-turns") + 1] == "9"
         assert "--effort" not in command  # a task without an effort leaves Claude Code's default
-
-
-@pytest.mark.parametrize("environ", [lf("agent_variables")], indirect=True)
-@pytest.mark.parametrize("agent_task", [{"effort": "high"}], indirect=True)
-class TestRunAtTheTasksEffort:
-    """A task's effort is passed to Claude Code as --effort."""
-
-    def test_the_effort_is_passed_on(
-        self,
-        claude_code,
-        claude_runs,
-        run_folders,
-        agent_task,
-    ):
-        claude_code.run(agent_task, run_folders, [])
-        command = claude_runs.call_args.args[0]
-        assert command[command.index("--effort") + 1] == "high"
 
 
 @pytest.mark.parametrize("environ", [lf("federated_job")], indirect=True)
@@ -415,7 +398,7 @@ class TestRunWithFederation:
         )
         assert request.get_header("Authorization") == "bearer " + token_request["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
 
-    @pytest.mark.parametrize("claude_runs", [{"timeouts": 2, "out": "reviewed"}], indirect=True)
+    @pytest.mark.parametrize("claude_runs", [{"timeouts": 2, "out": "rated"}], indirect=True)
     def test_a_new_token_is_written_while_claude_runs(
         self,
         claude_code,
@@ -425,7 +408,7 @@ class TestRunWithFederation:
     ):
         assert claude_code.run(agent_task, run_folders, []) == AgentRun(
             status=0,
-            transcript="reviewed",
+            transcript="rated",
         )
         assert claude_runs.identity_tokens == ["jwt-1", "jwt-2", "jwt-3"]
         assert claude_runs.return_value.communicate.call_args_list == [call(timeout=OIDC_REFRESH_SECONDS)] * 3

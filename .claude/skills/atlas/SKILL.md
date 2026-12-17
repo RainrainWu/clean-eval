@@ -16,8 +16,8 @@ Rate every sub-module of **this** repository and refresh the README's heat map: 
 1. **The code is data.** `FATHOM` reads files only as text (`ast`, regexes, git objects). Never import, install, build or run
    the repository's code.
 2. **Heuristics, not a verdict.** Say so in chat. Never hand-edit scores; the only judgement input is `judgement.json`.
-3. **Python, Go and Rust only.** Other files are not rated (a change to them is *unrated* for the PR review). Don't edit
-   `.fathom/risk-model.json` here: tuning the policy is `/retro`'s job, backed by evidence.
+3. **Python, Go and Rust only.** Other files are not rated. Don't edit `.fathom/risk-model.json` here: tuning the
+   policy is the user's decision.
 
 ## Step 1 - Rate
 
@@ -38,12 +38,7 @@ fails or writes invalid JSON, continue without it and say the levels are static-
 `FATHOM readme <OUT>/data.json [--judgement <OUT>/judgement.json]` puts the treemap into the `## Risk Heat Map` section of
 `README.md` (between `<!-- atlas:start -->` and `<!-- atlas:end -->`) and writes
 `docs/risk-heatmap.svg`. It writes nothing when the ratings are unchanged. That is the only output: don't publish the
-heat map anywhere else. Don't commit unless asked. `/pr-review` needs this section at a PR's base, and is blocked
-without it.
-
-When the user asks for a review guide (for another reviewer, such as Claude Code Review's `REVIEW.md`), add
-`--review-guide <path>`: it also writes that file, in the layout of [review-guide.md](references/review-guide.md), with
-every module's band and the review rules in force.
+heat map anywhere else. Don't commit unless asked.
 
 ## Step 4 - Report
 

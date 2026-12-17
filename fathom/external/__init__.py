@@ -6,8 +6,7 @@
   the gateways   one class per external dependency, holding everything about it (its commands, formats and conventions)
                  and mapping its failures to the domain's errors. Each implements one of the use cases' interfaces
                  (use_cases/interfaces.py), and nothing more:
-                   git.py              GitGateway(Git)                     the git CLI, its diffs and content ids
-                   github.py           GitHubGateway(CodeHost)             GitHub, through the gh CLI
+                   git.py              GitGateway(Git)                     the git CLI and its content ids
                    github_actions.py   GitHubActionsGateway(Runner)        the runner's step outputs and summary
                    claude_code.py      ClaudeCodeGateway(Agent)            the CI agent: the claude CLI, sandboxed
                    cobertura.py        CoberturaGateway(CoverageReport)    the coverage report (coverage.xml)

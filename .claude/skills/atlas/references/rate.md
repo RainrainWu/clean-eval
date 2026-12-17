@@ -91,23 +91,12 @@ judgement: the static scores stand. Skip N/A aspects.
 A repository tunes the numbers above in `.fathom/risk-model.json`: a JSON object whose keys are the field names of
 `Policy` in `fathom/domain/policy.py`, each overriding its default (dictionaries merge key by key; keys starting with
 `_` are comments). Every value is checked; an unknown key or a v1-model file (`window_days`, `likelihood_weights`, ...)
-is refused with a message. It is tuned by hand: `/retro` proposes changes to the review rules, not to the risk model.
-Example: `{"business_weights": {"dependents": 0.4}, "unrated_band": "High"}`.
+is refused with a message. It is tuned by hand.
+Example: `{"business_weights": {"dependents": 0.4}, "depth": 4}`.
 
 ### Rating only some paths of a large code base
 
 `include` is a list of globs of source paths (`["services/billing/*", "libs/core/*"]`); when it is set, only matching
 files are rated, and `exclude` then drops files within them. Code outside the scope is not rated or drawn, but the
-modules it imports still count it as a dependent (Business Impact), and the heat map's notes state the scope. A changed
-path outside every rated module is unrated in a review: it takes `unrated_band`, which is the knob for how risky such a
-change is. A review reads `include` from the PR's base commit, so a PR can't narrow the scope it is judged by. The action's
-`include` input replaces it for a `atlas` run only; keep the two the same, or the heat map and the reviews rate
-different scopes.
-
-### How hard a review looks
-
-`review_effort` maps each band to the effort a PR review runs its agent at, by the worst band the change touches:
-`{"Low": "low", "Moderate": "medium", "High": "high", "Critical": "high"}` by default, each one of `low`, `medium`,
-`high`, `xhigh` or `max`. Every change is reviewed, a riskier one harder. Override only the bands you change
-(`{"review_effort": {"Critical": "max"}}`); a review reads it from the PR's base commit. A model that doesn't support
-a level runs at the highest one it does, at or below it.
+modules it imports still count it as a dependent (Business Impact), and the heat map's notes state the scope. The
+action's `include` input replaces it for that run.

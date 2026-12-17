@@ -1,27 +1,20 @@
 """fathom's settings: every value a run takes from its environment, in groups of what belongs together (the run's
-folders, a review's inputs, a retro's, the heat map's, the agent's, what GitHub sets, Claude's credentials, keyless
-federation). The GitHub Action passes its inputs as FATHOM_* variables beside what the runner sets, and the command line
+folders, the heat map's, the agent's, what GitHub sets, Claude's credentials, keyless federation). The GitHub Action passes its inputs as FATHOM_* variables beside what the runner sets, and the command line
 reads them once into `Settings`, then hands that on: the use cases and the Claude Code gateway take it as it is, and no
 other code reads a variable by name. Every layer but the domain may import this module; only the drivers
 (external/cli.py) build a `Settings`.
 
-Each setting keeps the variable it is read from (`settings.review.pr` is FATHOM_PR): the groups shape the settings, not the
+Each setting keeps the variable it is read from (`settings.heatmap.readme` is FATHOM_README): the groups shape the settings, not the
 variables. Settings come from environment variables only, never from a .env file or a secrets folder: in CI the
-working directory is the checkout under review, which a PR controls.
+working directory is the checkout being rated, which its authors control.
 
 Not settings, on purpose:
-- a repository's own tuning (.fathom/: its risk model, its rule packs and which rules its reviews apply), which CI
-  reads from the PR's base commit so that a PR can't relax the rules it is judged by;
+- a repository's own tuning (.fathom/risk-model.json), which the rating reads from the repository itself;
 - the variables that redaction scans (every one: a secret's name isn't known in advance) and the ones the agent gets
   (patterns, since Bedrock's and Vertex's are open-ended);
 - the guard's two roots, which the Claude Code gateway sets for its own hook."""
 
-import datetime as dt
-import posixpath
-from typing import (
-    Optional,
-    Self,
-)
+from typing import Optional
 
 from pydantic import (
     AliasChoices,
@@ -29,7 +22,6 @@ from pydantic import (
     ConfigDict,
     Field,
     SecretStr,
-    model_validator,
 )
 from pydantic.fields import FieldInfo
 from pydantic_settings import (
@@ -41,7 +33,6 @@ from pydantic_settings import (
 
 CLAUDE_CODE_VERSION = "2.1.328"  # the Claude Code the action installs (action.yml's claude-code-version default)
 MAX_TURNS = 60
-LOOKBACK_DAYS = 90  # how far back a retro reads when no first day is given
 DIAGRAM_PATH = "docs/risk-heatmap.svg"  # where the README's heat-map diagram goes, relative to the repository
 
 
@@ -62,7 +53,7 @@ class RunSettings(BaseModel):
             "FATHOM_WORKSPACE",
             "GITHUB_WORKSPACE",
         ),
-        description="the checkout the skill runs on (default: $GITHUB_WORKSPACE, else the current folder)",
+        description="the checkout the run rates (default: $GITHUB_WORKSPACE, else the current folder)",
     )
     output_dir: Optional[str] = Field(
         None,
@@ -83,94 +74,37 @@ class RunSettings(BaseModel):
         return self.output_dir or self.runner_temp.rstrip("/") + "/fathom"
 
 
-class ReviewSettings(BaseModel):
-    """A PR review's inputs: the PR, and whether to post the review."""
-
-    model_config = GROUP
-
-    pr: Optional[int] = Field(
-        None,
-        alias="FATHOM_PR",
-        description="pr-review: the PR number",
-    )
-    post: bool = Field(
-        True,
-        alias="FATHOM_POST",
-        description="pr-review: post the review",
-    )
-
-
-class RetroSettings(BaseModel):
-    """A retro's inputs: its period, and the other AI reviewers whose comments it reads."""
-
-    model_config = GROUP
-
-    since: Optional[dt.date] = Field(
-        None,
-        alias="FATHOM_SINCE",
-        description="retro: the first day (default: %d days ago)" % LOOKBACK_DAYS,
-    )
-    until: Optional[dt.date] = Field(
-        None,
-        alias="FATHOM_UNTIL",
-        description="retro: the last day (default: today)",
-    )
-    ai_reviewers: str = Field(
-        "",
-        alias="FATHOM_AI_REVIEWERS",
-        description="retro: the logins of other AI reviewers whose comments it also reads, one per line",
-    )
-
-
 class HeatmapSettings(BaseModel):
-    """The risk heat map's inputs: where its README and diagram go (a PR review requires the heat map that README
-    publishes), whether the agent levels the aspects, and where a review guide goes, if one is wanted."""
+    """The risk heat map's inputs: where its README and diagram go, whether the agent levels the aspects, which paths
+    it rates and the coverage report it reads."""
 
     model_config = GROUP
 
     readme: str = Field(
         "README.md",
         alias="FATHOM_README",
-        description="atlas: the README, in the workspace; pr-review: the README whose heat map it requires",
+        description="the README, in the workspace",
     )
     diagram: str = Field(
         DIAGRAM_PATH,
         alias="FATHOM_DIAGRAM",
-        description="atlas: the diagram, in the workspace",
+        description="the diagram, in the workspace",
     )
     use_claude: bool = Field(
         False,
         alias="FATHOM_USE_CLAUDE",
-        description="atlas: let the agent level the four aspects",
+        description="let the agent level the four aspects",
     )
     coverage_report: Optional[str] = Field(
         None,
         alias="FATHOM_COVERAGE_REPORT",
-        description="atlas: the coverage report (coverage.xml or a Go coverprofile), relative to the workspace (default: found)",
+        description="the coverage report (coverage.xml or a Go coverprofile), relative to the workspace (default: found)",
     )
     include: str = Field(
         "",
         alias="FATHOM_INCLUDE",
-        description="atlas: globs of the only source paths rated, one per line (instead of the risk model's)",
+        description="globs of the only source paths rated, one per line (instead of the risk model's)",
     )
-    review_guide: Optional[str] = Field(
-        None,
-        alias="FATHOM_REVIEW_GUIDE",
-        description="atlas: where to write the review guide (the bands and the rules in force), in the workspace",
-    )
-
-    @model_validator(mode="after")
-    def check_review_guide_is_its_own_file(
-        self,
-    ) -> Self:
-        if self.review_guide and posixpath.normpath(self.review_guide) in {
-            posixpath.normpath(self.readme),
-            posixpath.normpath(self.diagram),
-        }:
-            raise ValueError(
-                "the review guide (%s) can't be the README or the diagram" % self.review_guide,
-            )
-        return self
 
 
 class AgentSettings(BaseModel):
@@ -202,7 +136,7 @@ class AgentSettings(BaseModel):
 
 
 class GitHubSettings(BaseModel):
-    """What GitHub Actions sets: the step's outputs and job-summary files, that this is its runner, and gh's token."""
+    """What GitHub Actions sets: the step's outputs and job-summary files, and that this is its runner."""
 
     model_config = GROUP
 
@@ -220,11 +154,6 @@ class GitHubSettings(BaseModel):
         False,
         alias="GITHUB_ACTIONS",
         description="set on a GitHub Actions runner",
-    )
-    token: Optional[SecretStr] = Field(
-        None,
-        alias="GH_TOKEN",
-        description="the token gh reads",
     )
 
 
@@ -333,8 +262,6 @@ class Settings(BaseSettings):
     )
 
     run: RunSettings = RunSettings()
-    review: ReviewSettings = ReviewSettings()
-    retro: RetroSettings = RetroSettings()
     heatmap: HeatmapSettings = HeatmapSettings()
     agent: AgentSettings = AgentSettings()
     github: GitHubSettings = GitHubSettings()
@@ -351,7 +278,7 @@ class Settings(BaseSettings):
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         """The environment, grouped, and nothing from files: no .env file or secrets folder, which in CI the checkout
-        under review would provide."""
+        being rated would provide."""
         return (
             init_settings,
             GroupedEnvironment(
@@ -363,7 +290,7 @@ class Settings(BaseSettings):
     def fields(
         cls,
     ) -> dict[str, FieldInfo]:
-        """Every setting, by its dotted name (`review.pr`), group by group."""
+        """Every setting, by its dotted name (`heatmap.readme`), group by group."""
         found = {}
         for group, info in cls.model_fields.items():
             model = info.annotation

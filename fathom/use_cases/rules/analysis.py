@@ -6,7 +6,6 @@ import functools
 import re
 from collections import defaultdict
 from collections.abc import (
-    Collection,
     Container,
     Iterable,
 )
@@ -97,14 +96,6 @@ def excluded(
     if policy.include and not any(fnmatch.fnmatch(path, g) for g in policy.include):
         return True
     return any(fnmatch.fnmatch(path, g) for g in policy.exclude)
-
-
-def ignored(
-    path: str,
-    policy: Policy,
-) -> bool:
-    """A changed path that carries no risk of its own (documentation, images)."""
-    return any(fnmatch.fnmatch(path, g) for g in policy.ignore_paths)
 
 
 # Group source files into sub-modules (top-level folders, split level by level down to a depth), and find the module a
@@ -211,28 +202,6 @@ def split_modules(
             notes.append("level %d: split %s (%s)" % (level, name, what))
         mods = out
     return mods, notes
-
-
-def module_of(
-    path: str,
-    names: Collection[str],
-) -> Optional[str]:
-    """The rated module a path belongs to, or None: the file itself when it is a module, else the deepest folder module
-    that contains it (`<dir>/(files)` for files directly in a split folder; a file is in the folder of its own name
-    beside it, as the split places it), else `(root)` for a top-level file."""
-    if path in names:
-        return path
-    path = placement(path, folders_of(name.removesuffix(FILES_SUFFIX) + "/" for name in names))
-    parts = path.split("/")
-    if len(parts) == 1:
-        return ROOT_MODULE if ROOT_MODULE in names else None
-    for i in range(len(parts) - 1, 0, -1):
-        prefix = "/".join(parts[:i])
-        if i == len(parts) - 1 and prefix + FILES_SUFFIX in names:
-            return prefix + FILES_SUFFIX
-        if prefix in names:
-            return prefix
-    return None
 
 
 # What the knowledge graph says about modules: who depends on whom, their functions, and the tests linked to them.

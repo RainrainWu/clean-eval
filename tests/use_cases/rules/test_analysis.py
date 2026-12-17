@@ -14,7 +14,6 @@ from fathom.use_cases.rules import analysis  # analysis.test_files_to_modules by
 from fathom.use_cases.rules.analysis import (
     file_signals,
     knowledge_graph,
-    module_of,
     split_modules,
     write_calls,
 )
@@ -80,37 +79,8 @@ class TestClassifyPaths:
         assert analysis.is_migration("db/alembic/versions/001.py", policy)
 
 
-class TestIgnoredAndExcludedPaths:
-    """The changed paths that carry no risk of their own (documentation, images), and the source the policy leaves out
-    of the ratings."""
-
-    @pytest.mark.parametrize(
-        "path", ["README.md", "pkg/README.rst", "CHANGELOG.md", "LICENSE", "docs/guide/x.py", "img/a.png"]
-    )
-    def test_docs_and_assets_are_ignored(
-        self,
-        policy,
-        path,
-    ):
-        assert analysis.ignored(path, policy)
-
-    @pytest.mark.parametrize(
-        "path",
-        [
-            "requirements.txt",
-            "SKILL.md",
-            ".claude/skills/x/SKILL.md",
-            "CLAUDE.md",
-            "AGENTS.md",
-            ".fathom/rules/quality.md",
-        ],
-    )
-    def test_dependencies_agent_instructions_and_review_rules_carry_risk(
-        self,
-        policy,
-        path,
-    ):
-        assert not analysis.ignored(path, policy)  # they steer behaviour
+class TestExcludedPaths:
+    """The source the policy leaves out of the ratings."""
 
     @pytest.mark.parametrize("policy", [{"include": ["src/*"], "exclude": ["src/gen/*"]}], indirect=True)
     def test_the_policy_rates_only_what_it_includes_less_what_it_excludes(
@@ -192,51 +162,6 @@ class TestSplitModules:
         expected,
     ):
         assert sorted(split_modules(source_files, policy, depth, max_modules)[0]) == expected
-
-
-class TestModuleOf:
-    """The rated module a path belongs to: the file itself when it is one, else the deepest folder module that holds
-    it, else the root module for a top-level file."""
-
-    @pytest.mark.parametrize(
-        ("path", "expected"),
-        [
-            ("src/api/handlers/x.py", "src/api"),
-            ("src/ext/a.py", "src/ext/a.py"),
-            ("src/ext/new.py", None),
-            ("src/core/c.py", "src/core/(files)"),
-            ("src/core/deep/d.py", "src/core/deep"),
-            ("src/api.rs", "src/api"),
-            ("src/core/deep.rs", "src/core/deep"),
-            ("setup.py", "(root)"),
-            ("tools/x/y.sh", "tools"),
-            ("terraform/main.tf", None),
-        ],
-        ids=[
-            "in a folder module",
-            "a file module",
-            "a new file in a folder split per file",
-            "a file of a split folder",
-            "in a sub-folder module",
-            "a file beside the folder of its name",
-            "a file beside a sub-folder module",
-            "a top-level file",
-            "any file of a folder module",
-            "outside every module",
-        ],
-    )
-    def test_the_deepest_module_that_holds_the_path(
-        self,
-        rated_module_names,
-        path,
-        expected,
-    ):
-        assert module_of(path, rated_module_names) == expected
-
-    def test_a_top_level_file_has_none_without_a_root_module(
-        self,
-    ):
-        assert module_of("setup.py", {"src"}) is None
 
 
 @pytest.mark.parametrize("graph", [lf("three_files_graph")], indirect=True)

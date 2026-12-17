@@ -6,7 +6,7 @@ import datetime as dt
 import os
 import re
 
-from fathom.domain.review import Secrets
+from fathom.domain.run import Secrets
 from fathom.use_cases.interfaces import (
     Clock,
     Environment,
