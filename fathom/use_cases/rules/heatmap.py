@@ -346,9 +346,9 @@ def refresh_overall(
 # The README convention: the heat map lives in a `## Risk Heat Map` section, between two markers, so the next run can
 # replace it. A fingerprint of the ratings inside the block tells whether a new run changes anything.
 
-MARKERS = ("<!-- atlas:start -->", "<!-- atlas:end -->")
+MARKERS = ("<!-- fathom:start -->", "<!-- fathom:end -->")
 SECTION_HEADING = "## Risk Heat Map"
-FINGERPRINT = re.compile(r"<!-- atlas:fingerprint=([0-9a-f]{12}) -->")
+FINGERPRINT = re.compile(r"<!-- fathom:fingerprint=([0-9a-f]{12}) -->")
 
 
 def fingerprint(

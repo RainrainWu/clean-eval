@@ -2,7 +2,7 @@
 
 fathom is a repository atlas: a map of every module of a repository, for people and agents to understand it. It has
 three parts:
-- the Claude Code skill `/atlas`, in `.claude/skills/atlas/`;
+- the Claude Code skill `/fathom`, in `.claude/skills/fathom/`;
 - the composite GitHub Action, the root `action.yml` (the Marketplace entry), which runs `fathom action`;
 - the `fathom/` Python package, which holds all the logic.
 
@@ -113,7 +113,7 @@ The action runs one command, `fathom action`. Its inputs are environment variabl
 - **Logic goes into `fathom`; the skill holds only instructions.** It invokes the package as
   `uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom`.
 - **A repository's own `.fathom/risk-model.json` overrides the bundled defaults** of `domain/policy.py`; its
-  contract is in `.claude/skills/atlas/references/rate.md`.
+  contract is in `.claude/skills/fathom/references/rate.md`.
 - **Don't hand-edit generated output.** `fathom readme` writes the README's `## Risk Heat Map` section (between its
   markers) and `docs/risk-heatmap.svg`.
 - **The action never commits.**

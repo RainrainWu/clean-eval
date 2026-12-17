@@ -172,12 +172,12 @@ class SvgDiagramPresenter(DiagramPresenter):
         return "\n".join(
             [
                 start,
-                "<!-- atlas:fingerprint=%s -->" % fingerprint,
+                "<!-- fathom:fingerprint=%s -->" % fingerprint,
                 "",
                 "![Risk heat map of %s at %s](%s)" % (heatmap.repo, heatmap.sha, image_link),
                 "",
                 "Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from "
-                "static analysis of `%s` at `%s` (%s), not a verdict. Regenerate with the `atlas` skill."
+                "static analysis of `%s` at `%s` (%s), not a verdict. Regenerate with the `fathom` skill."
                 % (heatmap.ref, heatmap.sha, heatmap.generated_at),
                 "",
                 legend(),

@@ -45,7 +45,7 @@ class TestSvgDiagramPresenter:
         block = SvgDiagramPresenter().readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
         assert block.startswith(MARKERS[0])
         assert block.rstrip().endswith(MARKERS[1])
-        assert "<!-- atlas:fingerprint=0123456789ab -->" in block
+        assert "<!-- fathom:fingerprint=0123456789ab -->" in block
         assert "![Risk heat map of demo at abc1234](docs/risk-heatmap.svg)" in block
         assert "🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100" in block
         assert "## " not in block  # the section heading lives outside the markers

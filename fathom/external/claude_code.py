@@ -75,7 +75,7 @@ CLAUDE_SETTINGS = frozendict(
 # A task's prompt: what to do, then the skill to follow (the atlas's SKILL.md in the context, with a section for CI),
 # what to read and what to write; and the settings' extra prompt.
 TASK_PROMPT = (
-    "%(goal)s Read %(context)s/skills/atlas/SKILL.md and follow its 'CI mode' section. Precomputed context: "
+    "%(goal)s Read %(context)s/skills/fathom/SKILL.md and follow its 'CI mode' section. Precomputed context: "
     "%(inputs)s. Write %(outputs)s. %(extra)s"
 )
 CI_CONTEXT = (

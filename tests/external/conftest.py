@@ -849,9 +849,9 @@ def skills_folder(
     tmp_path,
 ):
     """The skills the Claude Code gateway's agent follows: a folder beside the run's (under tmp_path) holding the
-    atlas skill's SKILL.md, "# Atlas"."""
+    fathom skill's SKILL.md, "# Fathom"."""
     folder = str(tmp_path.resolve() / "skills")
-    Contents.write(folder, {"atlas/SKILL.md": "# Atlas\n"})
+    Contents.write(folder, {"fathom/SKILL.md": "# Fathom\n"})
     return folder
 
 

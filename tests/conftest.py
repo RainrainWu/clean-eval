@@ -101,8 +101,8 @@ RATING: frozendict[str, Any] = frozendict(
 # A README that publishes the heat map: its `## Risk Heat Map` section, the block between the markers as `readme`
 # writes it.
 PUBLISHED_README = (
-    "# Demo\n\n## Risk Heat Map\n\n<!-- atlas:start -->\n<!-- atlas:fingerprint=0123456789ab -->\n\n"
-    "![Risk heat map](docs/risk-heatmap.svg)\n<!-- atlas:end -->\n"
+    "# Demo\n\n## Risk Heat Map\n\n<!-- fathom:start -->\n<!-- fathom:fingerprint=0123456789ab -->\n\n"
+    "![Risk heat map](docs/risk-heatmap.svg)\n<!-- fathom:end -->\n"
 )
 # The repository the action runs on, by default: one commit of one module, with a README that publishes its heat map.
 WORKSPACE: tuple[dict[str, Any], ...] = (

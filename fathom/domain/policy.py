@@ -126,7 +126,7 @@ AtLeastOne = Annotated[
 
 # Business policy of the risk heat map: standards, weights, thresholds and level definitions, as one validated model.
 #
-# The atlas skill's `references/rate.md` documents these numbers; change both together. A repository overrides
+# the fathom skill's `references/rate.md` documents these numbers; change both together. A repository overrides
 # tunable numbers in `.fathom/risk-model.json`; `Policy.from_overrides` checks every override with the validators
 # below (types and ranges on the fields, the cross-field rules on the model).
 
@@ -358,7 +358,7 @@ class Policy(BaseModel):
         if legacy:
             raise ValueError(
                 "written for the v1 model (likelihood x impact from git history): %s are no longer used. The v2 "
-                "model rates four aspects; see the atlas skill's references/rate.md" % ", ".join(legacy)
+                "model rates four aspects; see the fathom skill's references/rate.md" % ", ".join(legacy)
             )
         for key, value in data.items():
             field = cls.model_fields.get(key)
