@@ -12,7 +12,7 @@ signal; N/A is grey. `FATHOM` is the command from SKILL.md.
 - writes the SVG treemap (dark backing, so it reads in GitHub's light and dark themes) and puts, between
   `<!-- fathom:start -->` and `<!-- fathom:end -->` under `## Risk Heat Map`, the image, a caption (ref,
   commit, date, "heuristics, not a verdict"), the modules at High or Critical with the three labels that most drive
-  each ([rate.md](rate.md#labels)), and the band legend. Each tile's tooltip names its top labels too;
+  each (those worth at least one overall point) ([rate.md](rate.md#labels)), and the band legend. Each tile's tooltip names its top labels too;
 - creates the section at the end of the README when it is missing, and replaces only what is between the markers;
 - keeps a fingerprint of the ratings and labels inside the block: when a new run rates every module the same, nothing
   is written,

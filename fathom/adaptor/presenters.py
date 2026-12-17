@@ -111,12 +111,14 @@ def format_loc(
 
 
 TOP_LABELS = 3  # the labels shown for a module: what most drives its risk
+SHOWN_WEIGHT = 1.0  # a label accounting for fewer overall points is not shown
 
 
 def top_labels(
     module: ModuleRating,
 ) -> list[str]:
-    return [module_label.label.value for module_label in module.labels[:TOP_LABELS]]
+    shown = [module_label for module_label in module.labels if module_label.weight >= SHOWN_WEIGHT]
+    return [module_label.label.value for module_label in shown[:TOP_LABELS]]
 
 
 def riskiest_lines(

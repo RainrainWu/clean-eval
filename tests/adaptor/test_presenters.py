@@ -56,7 +56,7 @@ class TestSvgDiagramPresenter:
     ):
         block = SvgDiagramPresenter().readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
         assert "- 🔴 `src/api` 90: `writes-database`, `untested`, `core-dependency`" in block
-        assert "todos" not in block  # three labels per module
+        assert "todos" not in block  # three labels per module, each worth an overall point
         assert "src/<x>" not in block  # Low modules are left out
 
     def test_a_tile_tooltip_says_what_drives_its_risk(
