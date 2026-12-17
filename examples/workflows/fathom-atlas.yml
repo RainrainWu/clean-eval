@@ -2,7 +2,7 @@
 # `use-claude: "true"`, sign in as fathom-retro.yml does.
 # Run it once by hand (Actions tab, "Run workflow") to publish the first heat map: a PR review needs it. Opening the PR
 # needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
-name: fathom risk heat map
+name: fathom atlas
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -21,8 +21,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false  # create-pull-request authenticates with its own token
       - id: heatmap
+        name: fathom atlas
         uses: RainrainWu/fathom/atlas@v3
-        with:
       - if: steps.heatmap.outputs.readme-changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:

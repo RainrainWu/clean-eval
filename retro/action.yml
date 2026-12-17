@@ -89,11 +89,13 @@ runs:
     # fathom's own environment, from its lockfile (hash-checked), outside every checkout. uv runs in fathom's
     # folder (the action's parent) with --no-config, so nothing in the repository under review can change what is
     # installed.
-    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+    - name: Set up uv for fathom
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       with:
         version: "0.13.7"
         enable-cache: false
     - id: env
+      name: Install fathom
       shell: bash
       working-directory: ${{ github.action_path }}/..
       env:
@@ -103,6 +105,7 @@ runs:
         "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q fathom
         echo "python=$UV_PROJECT_ENVIRONMENT/bin/python" >> "$GITHUB_OUTPUT"
     - id: run
+      name: Run fathom retro
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       # The inputs reach the command as FATHOM_* variables, never interpolated into this script, so no input can inject

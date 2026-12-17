@@ -29,6 +29,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: retro
+        name: fathom retro
         uses: RainrainWu/fathom/retro@v3
         with:
           anthropic-federation-rule-id: ${{ vars.ANTHROPIC_MAIN_FEDERATION_RULE_ID }}

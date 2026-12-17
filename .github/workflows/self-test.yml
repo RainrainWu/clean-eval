@@ -18,6 +18,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: heatmap
+        name: fathom atlas
         uses: ./atlas
       - name: Check outputs
         env:
@@ -44,6 +45,7 @@ jobs:
           persist-credentials: false
       - if: env.HAS_KEY == 'true'
         id: review
+        name: fathom PR review
         uses: ./pr-review
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
