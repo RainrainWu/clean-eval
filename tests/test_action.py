@@ -1,4 +1,4 @@
-"""End-to-end tests of the GitHub Action's command, `clean_eval action` (what action.yml runs), with fake `claude` and
+"""End-to-end tests of the GitHub Action's command, `fathom action` (what action.yml runs), with fake `claude` and
 `gh` executables (no network, no tokens). The fixtures build the workspace the action runs on, tell the fakes what to
 do, and run it: `action_run` once with the inputs it is parametrized with, `action.run` again from a test
 (tests.action.Action). What they are parametrized with (the workspaces' commits, the pull request, the fakes' replies
@@ -30,11 +30,11 @@ class TestInputsAndCheckout:
             ({"skill": "nope"}, "'nope' is not one of"),
             (
                 {"skill": "pr-review", "pr": "1; rm -rf /"},
-                "invalid settings: review.CE_PR: Input should be a valid integer",
+                "invalid settings: review.FATHOM_PR: Input should be a valid integer",
             ),
             (
                 {"skill": "retro", "since": "yesterday"},
-                "invalid settings: retro.CE_SINCE: Input should be a valid date",
+                "invalid settings: retro.FATHOM_SINCE: Input should be a valid date",
             ),
         ],
         indirect=["action_run"],
@@ -54,13 +54,13 @@ class TestInputsAndCheckout:
         action,
         shallow_clone,
     ):
-        result = action.run(shallow_clone, skill="risk-heat-map")
+        result = action.run(shallow_clone, skill="atlas")
         assert result.returncode != 0
         assert "shallow clone" in result.stderr
 
 
 class TestRiskHeatMap:
-    """risk-heat-map without the agent: the README's section and its diagram, changed only when the map changes."""
+    """atlas without the agent: the README's section and its diagram, changed only when the map changes."""
 
     @pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
     def test_the_readme_changes_only_on_a_real_change(
@@ -101,7 +101,7 @@ class TestRiskHeatMap:
             ).name
         )
         workspace.commit("docs: heat map")
-        action.run(skill="risk-heat-map")
+        action.run(skill="atlas")
         assert action.outputs()["readme-changed"] == "false"
         assert fake_bin.claude_invocation() is None  # no agent unless use-claude
 
@@ -111,17 +111,15 @@ class TestRiskHeatMap:
         action,
         workspace,
     ):
-        result = action.run(root=True, skill="risk-heat-map")
+        result = action.run(root=True, skill="atlas")
         assert result.returncode == 0, result.stderr
         assert action.outputs()["readme-changed"] == "true"
 
 
-@pytest.mark.parametrize(
-    "action_run", [{"skill": "risk-heat-map", "review_guide": "docs/clean-eval-review.md"}], indirect=True
-)
+@pytest.mark.parametrize("action_run", [{"skill": "atlas", "review_guide": "docs/fathom-review.md"}], indirect=True)
 @pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
 class TestRiskHeatMapReviewGuide:
-    """risk-heat-map with review-guide: the guide is written beside the README, with the bands and the rules in force,
+    """atlas with review-guide: the guide is written beside the README, with the bands and the rules in force,
     and rewritten only when its text changes."""
 
     def test_the_guide_is_written_once_then_left_alone(
@@ -137,19 +135,19 @@ class TestRiskHeatMapReviewGuide:
                 workspace.path,
             )
             / "docs"
-            / "clean-eval-review.md"
+            / "fathom-review.md"
         ).read_text()
         assert "| `src` |" in guide  # the module of billing and users, in the table
         assert "\n## Review Rules\n" in guide
         workspace.commit("docs: heat map and review guide")
-        action.run(skill="risk-heat-map", review_guide="docs/clean-eval-review.md")
+        action.run(skill="atlas", review_guide="docs/fathom-review.md")
         assert action.outputs()["review-guide-changed"] == "false"
 
 
-@pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "include": "\n src/billing/*\n"}], indirect=True)
+@pytest.mark.parametrize("action_run", [{"skill": "atlas", "include": "\n src/billing/*\n"}], indirect=True)
 @pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
 class TestRiskHeatMapInclude:
-    """risk-heat-map with include: only the paths its globs name (one per line) are rated, and the notes say so."""
+    """atlas with include: only the paths its globs name (one per line) are rated, and the notes say so."""
 
     def test_only_the_included_paths_are_rated(
         self,
@@ -169,11 +167,11 @@ class TestRiskHeatMapInclude:
 
 @pytest.mark.parametrize("workspace", [lf("covered_workspace")], indirect=True)
 class TestRiskHeatMapCoverage:
-    """risk-heat-map with coverage-report: the report it names is read, its paths mapped to the repository's, and the
+    """atlas with coverage-report: the report it names is read, its paths mapped to the repository's, and the
     notes say how much it covered; a report that isn't there fails the run."""
 
     @pytest.mark.parametrize(
-        "action_run", [{"skill": "risk-heat-map", "coverage_report": "reports/coverage.xml"}], indirect=True
+        "action_run", [{"skill": "atlas", "coverage_report": "reports/coverage.xml"}], indirect=True
     )
     def test_the_named_report_is_read(
         self,
@@ -188,7 +186,7 @@ class TestRiskHeatMapCoverage:
         )
         assert any("reports/coverage.xml, which covers 1 of the 2 rated files" in note for note in result["notes"])
 
-    @pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "coverage_report": "nope.xml"}], indirect=True)
+    @pytest.mark.parametrize("action_run", [{"skill": "atlas", "coverage_report": "nope.xml"}], indirect=True)
     def test_a_missing_report_fails_the_run(
         self,
         action_run,
@@ -197,9 +195,9 @@ class TestRiskHeatMapCoverage:
         assert "coverage report nope.xml: not a file of the working tree" in action_run.stderr
 
 
-@pytest.mark.parametrize("action_run", [{"skill": "risk-heat-map", "use_claude": "true"}], indirect=True)
+@pytest.mark.parametrize("action_run", [{"skill": "atlas", "use_claude": "true"}], indirect=True)
 class TestRiskHeatMapWithClaude:
-    """risk-heat-map with use-claude: the sandboxed agent levels the aspects; its levels are validated and its reasons
+    """atlas with use-claude: the sandboxed agent levels the aspects; its levels are validated and its reasons
     redacted, and without a valid judgement.json the static levels are published."""
 
     @pytest.mark.parametrize("workspace", [lf("billing_and_users_workspace")], indirect=True)
@@ -299,7 +297,7 @@ class TestPrReviewEndToEnd:
         assert "GH_TOKEN" not in invocation["env"]
         assert "SOME_RUNNER_TOKEN" not in invocation["env"]
         assert "ANTHROPIC_API_KEY" in invocation["env"]
-        assert "CE_GUARD_WRITE_ROOTS" in invocation["env"]
+        assert "FATHOM_GUARD_WRITE_ROOTS" in invocation["env"]
         assert invocation["stdin"] == ""
         assert os.path.realpath(invocation["cwd"]) == os.path.realpath(workspace.path)
 
@@ -318,7 +316,7 @@ class TestPrReviewEndToEnd:
         assert action.run_hook(hook, "Read", file_path=inside).returncode == 0
         assert action.run_hook(hook, "Bash", command="env").returncode == 2
         assert action.run_hook(hook, "Read", file_path="/etc/hosts").returncode == 2
-        package = os.path.join(os.path.realpath(ROOT), "clean_eval")
+        package = os.path.join(os.path.realpath(ROOT), "fathom")
         assert package in hook
         broken = hook.replace(package, str(crashing_package))  # a hook that dies with status 1 must still deny
         assert subprocess.run([sys.executable, str(crashing_package)], capture_output=True).returncode == 1
@@ -370,7 +368,7 @@ class TestPrReviewEndToEnd:
         post = [json.loads(call["stdin"]) for call in fake_bin.gh_calls() if "POST" in call["args"]][0]
         assert post["event"] == "COMMENT"  # whatever the verdict: the review never blocks a merge
         # the comment's layout, rendered from the findings the action trusts, whatever the agent wrote
-        assert post["body"].startswith("## clean-eval review: Request changes\n")
+        assert post["body"].startswith("## fathom review: Request changes\n")
         rows = post["body"].splitlines()
         assert (
             "| **CA-01** Dependency rule | blocker | `src/billing/a.py:1` | inward"
@@ -380,7 +378,7 @@ class TestPrReviewEndToEnd:
         assert "### Notes\n\n## Review" in post["body"]  # the agent's report, as the notes
         assert post["commit_id"] == workspace.git("rev-parse", "feature")
         assert GH_TOKEN not in post["body"]
-        assert post["body"].count("clean-eval:pr-review") == 1
+        assert post["body"].count("fathom:pr-review") == 1
         assert "tier=%s" % risk["max_tier"] in post["body"]
         assert len(post["comments"]) == 1
         final = json.loads((action.out / "result.json").read_text())
@@ -440,10 +438,10 @@ class TestPrReviewJudgesByTheBase:
     ):
         assert action_run.returncode == 0, action_run.stderr
         risk = json.loads((action.out / "context" / "risk.json").read_text())
-        assert risk["model_source"] == "clean-eval default"
-        assert "risk-heat-map:fingerprint=0123456789ab" in (action.out / "context" / "heat-map.md").read_text()
+        assert risk["model_source"] == "fathom default"
+        assert "atlas:fingerprint=0123456789ab" in (action.out / "context" / "heat-map.md").read_text()
         assert any(
-            "ignored .clean-eval/risk-model.json at the base" in note and "v1 model" in note for note in risk["notes"]
+            "ignored .fathom/risk-model.json at the base" in note and "v1 model" in note for note in risk["notes"]
         )
 
     @pytest.mark.parametrize("workspace", [lf("max_effort_at_base_workspace")], indirect=True)
@@ -492,7 +490,7 @@ class TestPrReviewNeedsAPublishedHeatMap:
         fake_bin,
     ):
         assert action_run.returncode == 1
-        assert "::error::clean-eval: no risk heat map in README.md at" in action_run.stderr
+        assert "::error::fathom: no risk heat map in README.md at" in action_run.stderr
         assert fake_bin.claude_invocation() is None
         assert not any("POST" in call["args"] for call in fake_bin.gh_calls())
 
@@ -501,7 +499,7 @@ class TestPrReviewNeedsAPublishedHeatMap:
 @pytest.mark.parametrize("pull_request", [{"number": 4}], indirect=True)
 @pytest.mark.parametrize("action_run", [{"skill": "pr-review", "pr": "4", "post": "false"}], indirect=True)
 class TestRuleSelection:
-    """pr-review applies only the rules the base's .clean-eval/review.json selects, an include list superseding an
+    """pr-review applies only the rules the base's .fathom/review.json selects, an include list superseding an
     exclude list with a warning; a selection that leaves no rule is ignored with a warning, rather than failing every
     review."""
 
@@ -541,9 +539,9 @@ class TestModulesPlantedInTheCheckout:
         "inputs",
         [
             {"skill": "pr-review", "pr": "9", "post": "false"},
-            {"skill": "risk-heat-map", "use_claude": "true"},
+            {"skill": "atlas", "use_claude": "true"},
         ],
-        ids=["pr-review", "risk-heat-map"],
+        ids=["pr-review", "atlas"],
     )
     def test_never_run(
         self,

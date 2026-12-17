@@ -1,7 +1,12 @@
-# clean-eval
-Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices.
+# fathom
+A repository atlas for people and agents: a map of every nested module, what it does that makes it risky to change, and how deep a change to it should be read.
 
-clean-eval rates and reviews **Python**, **Go** and **Rust** code bases: the risk heat map reads their source, and a PR
+A fathom is a unit of depth, and to fathom a code base is to understand it. fathom charts every module of a
+repository, so that people and agents new to it can find their way, and a review of a change reads as deep as the
+modules it touches call for. The risk heat map below is the atlas's first layer; module labels and module cards are
+next ([roadmap](https://github.com/RainrainWu/fathom/issues/63)).
+
+fathom rates and reviews **Python**, **Go** and **Rust** code bases: the risk heat map reads their source, and a PR
 review needs the heat map, so a repository in none of them can't use it yet.
 
 ## Skills
@@ -13,17 +18,17 @@ authenticated `gh` for reviews by PR number.
 
 | Skill | What it does |
 |---|---|
-| `/risk-heat-map` | Rates every module on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and draws the treemap below. |
+| `/atlas` | Rates every module on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and draws the treemap below. |
 | `/pr-review [PR#\|branch]` | Reviews a change against the rules in `pr-review/references/rules/`, with depth scaled by the riskiest module it touches, and comments the verdict on the PR. |
 | `/retro [period]` | Reads what people said in the reviews of merged PRs, and proposes review rules to add or change, each backed by the comments that call for it. |
 
-A repository can tune them in `.clean-eval/` (`risk-model.json`, `rules/<name>.md`, `review.json`). CI reads it from the
+A repository can tune them in `.fathom/` (`risk-model.json`, `rules/<name>.md`, `review.json`). CI reads it from the
 PR's base commit, so a PR can't relax the rules it is judged by.
 
 ## GitHub Actions
 
-Each skill is an action of its own: `RainrainWu/clean-eval/risk-heat-map`, `RainrainWu/clean-eval/pr-review` and
-`RainrainWu/clean-eval/retro`. Add one to any repository's workflow:
+Each skill is an action of its own: `RainrainWu/fathom/atlas`, `RainrainWu/fathom/pr-review` and
+`RainrainWu/fathom/retro`. Add one to any repository's workflow:
 
 ```yaml
 on:
@@ -39,20 +44,20 @@ jobs:
         with:
           fetch-depth: 0             # required: risk scoring reads git history
           persist-credentials: false # recommended: keep the token out of .git/config
-      - uses: RainrainWu/clean-eval/pr-review@v2
+      - uses: RainrainWu/fathom/pr-review@v3
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
 **Getting started**, in this order:
 1. Add the heat-map workflow
-   ([`examples/workflows/clean-eval-heat-map.yml`](examples/workflows/clean-eval-heat-map.yml)) and run it once by hand
+   ([`examples/workflows/fathom-atlas.yml`](examples/workflows/fathom-atlas.yml)) and run it once by hand
    (Actions tab, "Run workflow"); it runs weekly after that. It opens a PR with the README's heat map, which needs
    **Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"**.
 2. Merge that PR: a review needs the heat map published at the PR's base.
 3. Add the review workflow
-   ([`examples/workflows/clean-eval-pr-review.yml`](examples/workflows/clean-eval-pr-review.yml)), and the retro if
-   you want it ([`examples/workflows/clean-eval-retro.yml`](examples/workflows/clean-eval-retro.yml)).
+   ([`examples/workflows/fathom-pr-review.yml`](examples/workflows/fathom-pr-review.yml)), and the retro if
+   you want it ([`examples/workflows/fathom-retro.yml`](examples/workflows/fathom-retro.yml)).
 
 **Runners:** GitHub-hosted `ubuntu-latest` has everything the actions use. A self-hosted runner needs git, Node.js and
 npm (the actions install Claude Code with npm) and the `gh` CLI (the review and the retro read and post through it);
@@ -70,7 +75,7 @@ permissions:
   pull-requests: write
   id-token: write                  # lets the job request its OIDC token
 steps:
-  - uses: RainrainWu/clean-eval/pr-review@v2
+  - uses: RainrainWu/fathom/pr-review@v3
     with:
       anthropic-federation-rule-id: ${{ vars.ANTHROPIC_PR_FEDERATION_RULE_ID }}
       anthropic-organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
@@ -81,37 +86,37 @@ The IDs aren't secret. Don't set an API key or OAuth token as well: the action r
 job it serves (for example `subject_prefix` `repo:OWNER/REPO:pull_request` for reviews).
 
 Notes:
-- `pr-review` needs a published heat map at the PR's base: run `risk-heat-map` on the default branch first (see
+- `pr-review` needs a published heat map at the PR's base: run `atlas` on the default branch first (see
   "Getting started").
 - The review is advice: it is always posted as a comment, so it never blocks a merge, and its step never fails on what
   it found. Gate merges on your own checks.
 - Trigger reviews on `pull_request`, never `pull_request_target`, and skip fork PRs (they get no secrets or OIDC token).
-- On a large code base, `include` (globs, one per line) makes `risk-heat-map` rate only those paths; put the same
-  `include` in `.clean-eval/risk-model.json` so reviews rate the same scope.
-- `risk-heat-map` reads `coverage.xml`, `coverage.out` or `cover.out` at the root or one level below for the
+- On a large code base, `include` (globs, one per line) makes `atlas` rate only those paths; put the same
+  `include` in `.fathom/risk-model.json` so reviews rate the same scope.
+- `atlas` reads `coverage.xml`, `coverage.out` or `cover.out` at the root or one level below for the
   Unverified aspect; run your tests first with pytest-cov (`--cov-report=xml`), `go test -coverprofile=coverage.out`
   or `cargo llvm-cov --cobertura --output-path coverage.xml`,
   and point `coverage-report` at the report when it is elsewhere.
-- The retro reads people's comments and clean-eval's own review. If another AI reviewer comments on your PRs too
+- The retro reads people's comments and fathom's own review. If another AI reviewer comments on your PRs too
   (Claude Code Review, say), name its login in the retro's `ai-reviewers` (one per line): the retro then also reads
   where people disputed or corrected it. Its comments are context, never evidence on their own.
 - `@v2` follows the latest 2.x release; pin a release or commit SHA to change versions only on purpose.
 - The actions never commit. Ready-to-copy workflows: [`examples/workflows/`](examples/workflows). Each action lists
-  its inputs and outputs in its `action.yml`: [`risk-heat-map`](risk-heat-map/action.yml),
+  its inputs and outputs in its `action.yml`: [`atlas`](atlas/action.yml),
   [`pr-review`](pr-review/action.yml), [`retro`](retro/action.yml).
-- The root action, `RainrainWu/clean-eval@v2` with a `skill` input, runs any of the three; it is the Marketplace entry.
+- The root action, `RainrainWu/fathom@v3` with a `skill` input, runs any of the three; it is the Marketplace entry.
 
 ### With Claude Code Review
 
 Claude Code Review reviews PRs by the instructions in your `REVIEW.md`, which can include other files. If you use it,
-let it apply clean-eval's rules at the depth the heat map gives each module, instead of running two reviewers:
-1. Set the heat map's `review-guide` input (e.g. `docs/clean-eval-review.md`). The heat map then also writes that file:
+let it apply fathom's rules at the depth the heat map gives each module, instead of running two reviewers:
+1. Set the heat map's `review-guide` input (e.g. `docs/fathom-review.md`). The heat map then also writes that file:
    how to review a change, every module's band, and the review rules in force
-   ([layout](.claude/skills/risk-heat-map/references/review-guide.md)). In the heat-map workflow, open the PR when
+   ([layout](.claude/skills/atlas/references/review-guide.md)). In the heat-map workflow, open the PR when
    `readme-changed` or `review-guide-changed` is `true`, and add the file to `add-paths`.
-2. Add a line `@docs/clean-eval-review.md` to the root `REVIEW.md`. Code Review reads it from the base branch, as
-   clean-eval's own review reads its rules.
-3. Leave out clean-eval's `pr-review`: one reviewer per PR. Keep the heat map, and the retro, with Code Review's login
+2. Add a line `@docs/fathom-review.md` to the root `REVIEW.md`. Code Review reads it from the base branch, as
+   fathom's own review reads its rules.
+3. Leave out fathom's `pr-review`: one reviewer per PR. Keep the heat map, and the retro, with Code Review's login
    in its `ai-reviewers`, so that what people say about Code Review's findings tunes the same rules.
 
 Without Code Review (it needs a Team or Enterprise plan, and isn't offered to every organization), `pr-review` reviews
@@ -119,20 +124,20 @@ PRs as before.
 
 ## Risk Heat Map
 
-<!-- risk-heat-map:start -->
-<!-- risk-heat-map:fingerprint=64f271a71644 -->
+<!-- atlas:start -->
+<!-- atlas:fingerprint=64f271a71644 -->
 
-![Risk heat map of clean-eval at 8c9258e](docs/risk-heatmap.svg)
+![Risk heat map of fathom at 8c9258e](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `master` at `8c9258e` (2026-11-23), not a verdict. Regenerate with the `risk-heat-map` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `master` at `8c9258e` (2026-11-23), not a verdict. Regenerate with the `atlas` skill.
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
-<!-- risk-heat-map:end -->
+<!-- atlas:end -->
 
 ## Architecture
 
-![Architecture of clean-eval](docs/architecture.svg)
+![Architecture of fathom](docs/architecture.svg)
 
-The skills hold only instructions; the logic is the `clean_eval/` package, in four layers whose dependencies point inward
+The skills hold only instructions; the logic is the `fathom/` package, in four layers whose dependencies point inward
 (`domain` ← `use_cases` ← `adaptor` ← `external`). In CI the agent only proposes; deterministic code prepares its
 context, validates its output and posts the review. See [`AGENTS.md`](AGENTS.md) for the rules of each layer.

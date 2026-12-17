@@ -1,7 +1,7 @@
 [project]
-name = "clean-eval"
+name = "fathom"
 version = "2.1.0"
-description = "Flexible, scalable, and explainable verification framework for agentic development to follow clean architecture best practices."
+description = "A repository atlas for people and agents: a map of every nested module, what it does that makes it risky to change, and how deep a change to it should be read."
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
@@ -36,7 +36,7 @@ ignore = ["E501"]  # line length is the formatter's job, as with Black
 ban-relative-imports = "all"
 
 [tool.ruff.lint.isort]
-known-first-party = ["clean_eval", "tests"]
+known-first-party = ["fathom", "tests"]
 
 [tool.pytest]
 testpaths = ["tests"]
@@ -46,7 +46,7 @@ xfail_strict = true
 markers = ["e2e: runs the command line or the GitHub Action end to end in subprocesses (the slow tests: -m 'not e2e' skips them)"]
 
 [tool.ty.src]
-include = ["clean_eval", "tests", ".github/scripts"]  # the type check: `uv run ty check`, run by CI's lint job
+include = ["fathom", "tests", ".github/scripts"]  # the type check: `uv run ty check`, run by CI's lint job
 
 [tool.ty.terminal]
 error-on-warning = true  # a warning fails CI too

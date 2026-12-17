@@ -1,5 +1,5 @@
 """The command line (external/cli.py): its composition root; the CI commands run in-process over real files, with the
-code host mocked (`host` is what cli.github() hands out); and `python -I clean_eval <command>` end to end, in a
+code host mocked (`host` is what cli.github() hands out); and `python -I fathom <command>` end to end, in a
 subprocess (`run_cli`), on throwaway repositories (`repo`, holding `history`)."""
 
 import datetime as dt
@@ -13,25 +13,25 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import (
+from fathom.domain.errors import (
     InvalidRequest,
 )
-from clean_eval.domain.retro import ReviewThreads
-from clean_eval.domain.review import (
+from fathom.domain.retro import ReviewThreads
+from fathom.domain.review import (
     HostReview,
     ReviewPosting,
 )
-from clean_eval.external import cli
-from clean_eval.external.filesystem import FileSystemGateway
-from clean_eval.use_cases.review import lines_on_diff
-from clean_eval.use_cases.rules.review import (
+from fathom.external import cli
+from fathom.external.filesystem import FileSystemGateway
+from fathom.use_cases.review import lines_on_diff
+from fathom.use_cases.rules.review import (
     combine_rule_packs,
     duplicate_rule_ids,
     parse_rules,
     redact,
 )
 
-pytestmark = pytest.mark.e2e  # the command line's tests: most run `python -I clean_eval ...` in a subprocess
+pytestmark = pytest.mark.e2e  # the command line's tests: most run `python -I fathom ...` in a subprocess
 
 
 class TestPeriod:
@@ -63,7 +63,7 @@ class TestSecrets:
 
 
 class TestDefaultRulePacks:
-    """clean-eval's rule files, as the command line reads them from the pr-review skill's references/rules/: the policy,
+    """fathom's rule files, as the command line reads them from the pr-review skill's references/rules/: the policy,
     then files of rule rows, every rule ID once. Nothing else belongs there, since every file in it is read as rules."""
 
     def test_every_file_is_the_policy_or_a_file_of_rules(
@@ -86,7 +86,7 @@ class TestFinalizeRetro:
         cli_runner,
         ci_folders,
     ):
-        result = cli_runner.invoke(cli.clean_eval, finalize_retro_args)
+        result = cli_runner.invoke(cli.fathom, finalize_retro_args)
         assert result.exit_code == 0, result.stderr
         kept = json.loads(
             Path(
@@ -122,9 +122,9 @@ class TestFinalizeRetro:
         cli_runner,
         ci_folders,
     ):
-        result = cli_runner.invoke(cli.clean_eval, finalize_retro_args)
+        result = cli_runner.invoke(cli.fathom, finalize_retro_args)
         assert result.exit_code == 2
-        assert "::error::clean-eval: invalid agent output" in result.stderr
+        assert "::error::fathom: invalid agent output" in result.stderr
         assert not Path(
             ci_folders.out,
             "result.json",
@@ -154,7 +154,7 @@ class TestFinalizeReview:
         cli_runner,
         ci_folders,
     ):
-        assert cli_runner.invoke(cli.clean_eval, finalize_review_args).exit_code == 0
+        assert cli_runner.invoke(cli.fathom, finalize_review_args).exit_code == 0
         assert Path(
             ci_folders.gh_output,
         ).read_text().splitlines() == [
@@ -168,7 +168,7 @@ class TestFinalizeReview:
             ci_folders.out,
             "report.md",
         ).read_text()
-        assert "clean-eval:" not in report
+        assert "fathom:" not in report
         assert "ghp_" not in report
         assert (
             json.loads(
@@ -187,7 +187,7 @@ class TestFinalizeReview:
         cli_runner,
         ci_folders,
     ):
-        assert cli_runner.invoke(cli.clean_eval, finalize_review_args).exit_code == 2
+        assert cli_runner.invoke(cli.fathom, finalize_review_args).exit_code == 2
         assert not Path(
             ci_folders.out,
             "result.json",
@@ -210,12 +210,12 @@ class TestPost:
         risk_report,
         cli_runner,
     ):
-        result = cli_runner.invoke(cli.clean_eval, post_args)
+        result = cli_runner.invoke(cli.fathom, post_args)
         assert result.exit_code == 0
         number, post = host.post_review.call_args.args
         assert (number, post.commit) == (1, risk_report.head)
         assert [comment.line for comment in post.comments] == [3]  # no diff in the context: every line is tried
-        assert "clean-eval:pr-review tier=%s" % risk_report.max_tier in post.body
+        assert "fathom:pr-review tier=%s" % risk_report.max_tier in post.body
         assert "rules=CA-01,Q-02" in post.body
         assert "score=%d " % risk_report.max_score in post.body  # scores are integers 0-100
         assert "::warning::review post failed (event=COMMENT, inline comments=1): " in result.stderr
@@ -228,7 +228,7 @@ class TestPost:
         post_args,
         cli_runner,
     ):
-        result = cli_runner.invoke(cli.clean_eval, post_args)
+        result = cli_runner.invoke(cli.fathom, post_args)
         assert result.exit_code == 1
         assert "(the token needs pull-requests: write)" in result.stderr
         host.post_review.assert_called_once()
@@ -250,7 +250,7 @@ class TestPost:
         post_args,
         cli_runner,
     ):
-        assert cli_runner.invoke(cli.clean_eval, post_args).exit_code == 0
+        assert cli_runner.invoke(cli.fathom, post_args).exit_code == 0
         host.post_review.assert_called_once()
 
 
@@ -294,11 +294,11 @@ class TestPostOnTheDiff:
         ci_folders,
     ):
         assert lines_on_diff(FileSystemGateway(), ci_folders.ctx) == {"a.py": {1, 2, 3}}
-        assert cli_runner.invoke(cli.clean_eval, post_args).exit_code == 0
+        assert cli_runner.invoke(cli.fathom, post_args).exit_code == 0
         host.post_review.assert_called_once()
         post = host.post_review.call_args.args[1]
         assert [comment.line for comment in post.comments] == [2]
-        assert post.body.startswith("## Review\n\n<!-- clean-eval:pr-review ")
+        assert post.body.startswith("## Review\n\n<!-- fathom:pr-review ")
 
 
 class TestCommands:
@@ -335,8 +335,8 @@ class TestGuardCommand:
     ):
         environment = dict(
             os.environ,
-            CE_GUARD_READ_ROOTS=os.pathsep.join(sandbox.read_roots),
-            CE_GUARD_WRITE_ROOTS=os.pathsep.join(sandbox.write_roots),
+            FATHOM_GUARD_READ_ROOTS=os.pathsep.join(sandbox.read_roots),
+            FATHOM_GUARD_WRITE_ROOTS=os.pathsep.join(sandbox.write_roots),
         )
         hook_input = json.dumps(dict(tool_call, cwd=sandbox.ws))
         result = run_cli(
@@ -350,8 +350,8 @@ class TestGuardCommand:
         imported = {
             line.split("|")[-1].strip() for line in result.stderr.splitlines() if line.startswith("import time:")
         }
-        assert "clean_eval.external.agent_guard" in imported
-        assert not imported & {"clean_eval.external.cli", "click"}
+        assert "fathom.external.agent_guard" in imported
+        assert not imported & {"fathom.external.cli", "click"}
 
 
 @pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)
@@ -369,7 +369,7 @@ class TestRate:
         assert rated.returncode == 0, rated.stderr
         data = json.loads((tmp_path / "data.json").read_text())
         assert sorted(module["name"] for module in data["modules"]) == ["src/billing", "src/users"]
-        assert "Policy: clean-eval default" in data["notes"]
+        assert "Policy: fathom default" in data["notes"]
         report = run_cli("report", str(tmp_path / "data.json"), cwd=repo.path)
         assert "| `src/" in report.stdout
 
@@ -527,12 +527,12 @@ class TestAssess:
     ):
         refused = run_cli("assess", "--base", shas[0], "--head", shas[1], "--readme", "README.md", cwd=repo.path)
         assert refused.returncode == 1
-        assert "clean_eval: no risk heat map in README.md at %s" % shas[0][:8] in refused.stderr
+        assert "fathom: no risk heat map in README.md at %s" % shas[0][:8] in refused.stderr
 
 
 @pytest.mark.parametrize("history", [lf("house_rules_history")], indirect=True)
 class TestRulesCommand:
-    """`rules` prints the rules a review of a change based at a revision applies: clean-eval's packs, the repository's
+    """`rules` prints the rules a review of a change based at a revision applies: fathom's packs, the repository's
     own packs over them, and the rules its review.json selects, or those --include and --exclude select instead. Notes
     go to stderr; a name that is no rule ID or glob is refused."""
 
@@ -554,8 +554,8 @@ class TestRulesCommand:
         chosen = run_cli(
             "rules", "--rev", shas[0], "--include", "Q-01", "--include", "ZZ-9?", "--out", str(out), cwd=repo.path
         )
-        assert chosen.stdout == "1 rules from .clean-eval/rules@%s -> %s\n" % (shas[0][:8], out)
-        assert "clean_eval: no rule matches ZZ-9?" in chosen.stderr
+        assert chosen.stdout == "1 rules from .fathom/rules@%s -> %s\n" % (shas[0][:8], out)
+        assert "fathom: no rule matches ZZ-9?" in chosen.stderr
         assert "| Q-01 |" in out.read_text()
 
     def test_a_name_that_is_no_rule_or_glob_is_refused(
@@ -565,7 +565,7 @@ class TestRulesCommand:
     ):
         refused = run_cli("rules", "--exclude", "CA-01;rm", cwd=repo.path)
         assert refused.returncode == 1
-        assert "clean_eval: the rule selection: exclude[0]:" in refused.stderr
+        assert "fathom: the rule selection: exclude[0]:" in refused.stderr
 
 
 @pytest.mark.parametrize("history", [lf("app_with_readme_history")], indirect=True)
@@ -588,7 +588,7 @@ class TestReadme:
             repo.path,
             "README.md",
         ).read_text()
-        assert text.startswith("# App\n\n## Risk Heat Map\n\n<!-- risk-heat-map:start -->")
+        assert text.startswith("# App\n\n## Risk Heat Map\n\n<!-- atlas:start -->")
         assert "](docs/risk-heatmap.svg)" in text
         assert Path(
             repo.path,
@@ -615,7 +615,7 @@ class TestReadme:
             "docs",
             "review.md",
         ).read_text()
-        assert guide.startswith("<!-- clean-eval:review-guide fingerprint=")
+        assert guide.startswith("<!-- fathom:review-guide fingerprint=")
         assert "\n## Review Rules\n" in guide
         again = run_cli("readme", data, "--review-guide", "docs/review.md", cwd=repo.path)
         assert "unchanged: the review guide in docs/review.md" in again.stdout
@@ -650,7 +650,7 @@ class TestAnInvalidPolicy:
 
 
 class TestHistoryCommand:
-    """The retro skill runs `uv run ... python -I <checkout>/clean_eval history ...` from the repository it evaluates;
+    """The retro skill runs `uv run ... python -I <checkout>/fathom history ...` from the repository it evaluates;
     it collects the merged PRs with their review conversations through the code host."""
 
     @pytest.mark.parametrize("history", [lf("fixed_feature_history")], indirect=True)
@@ -675,7 +675,7 @@ class TestHistoryCommand:
         monkeypatch.chdir(repo.path)
         out = tmp_path / "h.json"
         result = cli_runner.invoke(
-            cli.clean_eval, ["history", "--since", "2026-01-15", "--until", "2026-02-28", "--out", str(out)]
+            cli.fathom, ["history", "--since", "2026-01-15", "--until", "2026-02-28", "--out", str(out)]
         )
         assert result.exit_code == 0, result.stderr
         assert "2 PRs, 0 with comments by people" in result.stderr
@@ -706,7 +706,7 @@ class TestHistoryCommand:
         monkeypatch.chdir(repo.path)
         out = tmp_path / "h.json"
         args = ["history", "--since", "2026-01-15", "--until", "2026-02-28", "--ai-reviewer", "claude[bot]"]
-        result = cli_runner.invoke(cli.clean_eval, [*args, "--out", str(out)])
+        result = cli_runner.invoke(cli.fathom, [*args, "--out", str(out)])
         assert result.exit_code == 0, result.stderr
         assert "2 PRs, 0 with comments by people" in result.stderr
         comments = [c for pr in json.loads(out.read_text())["prs"] for c in pr["conversation"]["comments"]]

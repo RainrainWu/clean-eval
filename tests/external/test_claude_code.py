@@ -19,13 +19,13 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import HeatmapError
-from clean_eval.domain.review import AgentRun
-from clean_eval.external.claude_code import (
+from fathom.domain.errors import HeatmapError
+from fathom.domain.review import AgentRun
+from fathom.external.claude_code import (
     OIDC_REFRESH_SECONDS,
     github_oidc_token,
 )
-from clean_eval.settings import CLAUDE_CODE_VERSION
+from fathom.settings import CLAUDE_CODE_VERSION
 from tests.helpers import Contents
 
 
@@ -53,7 +53,7 @@ class TestRequire:
         assert npm_installs.call_args.kwargs["cwd"] == run_folders.out  # not the checkout: its .npmrc is untrusted
 
     @pytest.mark.parametrize("claude_installed", [False], indirect=True)
-    @pytest.mark.parametrize("environ", [{"CE_CLAUDE_VERSION": "2.2.0"}], indirect=True)
+    @pytest.mark.parametrize("environ", [{"FATHOM_CLAUDE_VERSION": "2.2.0"}], indirect=True)
     def test_the_settings_name_the_version_to_install(
         self,
         claude_code,
@@ -142,7 +142,7 @@ class TestRequireWithFederation:
 
 @pytest.mark.parametrize(
     "environ",
-    [lfc(lambda variables: {**variables, "CE_EXTRA_PROMPT": "Be brief."}, lf("agent_variables"))],
+    [lfc(lambda variables: {**variables, "FATHOM_EXTRA_PROMPT": "Be brief."}, lf("agent_variables"))],
     indirect=True,
 )
 class TestExtraPrompt:
@@ -177,7 +177,7 @@ class TestRun:
             ).read_text()
         )
         assert settings["hooks"]["PreToolUse"] == [
-            {"matcher": "*", "hooks": [{"type": "command", "command": "python -I /action/clean_eval guard || exit 2"}]}
+            {"matcher": "*", "hooks": [{"type": "command", "command": "python -I /action/fathom guard || exit 2"}]}
         ]
         assert settings["claudeMdExcludes"] == [
             "**/CLAUDE.md",
@@ -195,7 +195,7 @@ class TestRun:
         run_folders,
         agent_task,
     ):
-        tuning = run_folders.workspace + "/.clean-eval"
+        tuning = run_folders.workspace + "/.fathom"
         claude_code.run(agent_task, run_folders, [tuning])
         command = claude_runs.call_args.args[0]
         assert command[:2] == ["claude", "-p"]
@@ -265,12 +265,12 @@ class TestRun:
         assert set(environment) == {
             "PATH",
             "ANTHROPIC_API_KEY",
-            "CE_GUARD_READ_ROOTS",
-            "CE_GUARD_WRITE_ROOTS",
+            "FATHOM_GUARD_READ_ROOTS",
+            "FATHOM_GUARD_WRITE_ROOTS",
             "CLAUDE_CODE_DISABLE_CLAUDE_MDS",
         }
-        assert environment["CE_GUARD_READ_ROOTS"] == os.pathsep.join([run_folders.workspace, run_folders.context])
-        assert environment["CE_GUARD_WRITE_ROOTS"] == run_folders.agent
+        assert environment["FATHOM_GUARD_READ_ROOTS"] == os.pathsep.join([run_folders.workspace, run_folders.context])
+        assert environment["FATHOM_GUARD_WRITE_ROOTS"] == run_folders.agent
         assert environment["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] == "1"
 
     @pytest.mark.parametrize("claude_runs", [{"exit": 3, "out": "reviewed, then failed"}], indirect=True)
@@ -309,7 +309,12 @@ class TestRun:
 
 @pytest.mark.parametrize(
     "environ",
-    [lfc(lambda variables: {**variables, "CE_MODEL": "claude-opus-5-5", "CE_MAX_TURNS": "9"}, lf("agent_variables"))],
+    [
+        lfc(
+            lambda variables: {**variables, "FATHOM_MODEL": "claude-opus-5-5", "FATHOM_MAX_TURNS": "9"},
+            lf("agent_variables"),
+        )
+    ],
     indirect=True,
 )
 class TestRunAsTheSettingsSay:

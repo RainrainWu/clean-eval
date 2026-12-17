@@ -5,8 +5,8 @@ import os
 
 import pytest
 
-from clean_eval.domain.review import StepOutputs
-from clean_eval.external.github_actions import GitHubActionsGateway
+from fathom.domain.review import StepOutputs
+from fathom.external.github_actions import GitHubActionsGateway
 
 
 class TestSetOutputs:
@@ -45,4 +45,4 @@ class TestAddSummary:
             os.path.join(root, "outputs"),
             summary,
         ).add_summary("PR Review #7", "## Review\n")
-        assert fs.read_text(summary) == "earlier\n## clean-eval · PR Review #7\n\n## Review\n"
+        assert fs.read_text(summary) == "earlier\n## fathom · PR Review #7\n\n## Review\n"

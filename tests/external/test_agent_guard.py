@@ -10,7 +10,7 @@ from unittest.mock import call
 import pytest
 from pydantic import ValidationError
 
-from clean_eval.external import agent_guard as guard
+from fathom.external import agent_guard as guard
 
 
 class TestReads:
@@ -152,9 +152,7 @@ class TestWrites:
     @pytest.mark.parametrize(
         ("tool", "tool_input", "expected"),
         [
-            pytest.param(
-                "Write", {"file_path": "<ws>/clean_eval/domain/review.py"}, "outside", id="into the workspace"
-            ),
+            pytest.param("Write", {"file_path": "<ws>/fathom/domain/review.py"}, "outside", id="into the workspace"),
             pytest.param("Edit", {"file_path": "<ctx>/risk.json"}, "outside", id="into the context"),
             pytest.param("Write", {}, "missing", id="no path"),
         ],
@@ -216,7 +214,7 @@ class TestHook:
     ):
         assert guard.hook(stdin, stderr, guard_env) == 0
         assert stderr.getvalue() == ""
-        guard_env.paths.assert_has_calls([call("CE_GUARD_READ_ROOTS"), call("CE_GUARD_WRITE_ROOTS")])
+        guard_env.paths.assert_has_calls([call("FATHOM_GUARD_READ_ROOTS"), call("FATHOM_GUARD_WRITE_ROOTS")])
 
     @pytest.mark.parametrize(
         "stdin", [{"tool_name": "Bash", "tool_input": {"command": "env"}, "cwd": "<ws>"}], indirect=True
@@ -254,7 +252,9 @@ class TestHookFailsClosed:
         assert "unreadable hook input" in stderr.getvalue()
 
     @pytest.mark.parametrize("stdin", [{"tool_name": "Read", "tool_input": {"file_path": "<ws>/a"}}], indirect=True)
-    @pytest.mark.parametrize("guard_env", [{"CE_GUARD_READ_ROOTS": [], "CE_GUARD_WRITE_ROOTS": []}], indirect=True)
+    @pytest.mark.parametrize(
+        "guard_env", [{"FATHOM_GUARD_READ_ROOTS": [], "FATHOM_GUARD_WRITE_ROOTS": []}], indirect=True
+    )
     def test_without_roots_nothing_is_readable(
         self,
         stdin,

@@ -9,12 +9,12 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.policy import (
+from fathom.domain.policy import (
     Aspect,
     Policy,
 )
-from clean_eval.domain.rating import Facts
-from clean_eval.use_cases.rules.heatmap import (
+from fathom.domain.rating import Facts
+from fathom.use_cases.rules.heatmap import (
     SECTION_HEADING,
     apply_levels,
     band,

@@ -1,4 +1,4 @@
-"""The architecture analysis behind tests/test_architecture.py: a checkout of clean-eval, read as code. Classes and
+"""The architecture analysis behind tests/test_architecture.py: a checkout of fathom, read as code. Classes and
 constants only; the `codebase` fixture in tests/conftest.py hands it out.
 
 A rule asks the analysis what the code holds (a module's imports, calls and definitions; the files of the package and
@@ -35,7 +35,7 @@ class Codebase:
     def __init__(
         self,
         root,
-        top="clean_eval",
+        top="fathom",
     ):
         self.root = Path(
             root,
@@ -56,7 +56,7 @@ class Codebase:
         self,
         layer,
     ):
-        """The Python files of one layer of the package (clean_eval/<layer>/), sorted."""
+        """The Python files of one layer of the package (fathom/<layer>/), sorted."""
         return sorted((self.package / layer).rglob("*.py"))
 
     def all_test_files(
@@ -81,7 +81,7 @@ class Codebase:
         self,
         path,
     ):
-        """The module the test module tests/<layer>/.../test_<name>.py is about: clean_eval/<layer>/.../<name>.py."""
+        """The module the test module tests/<layer>/.../test_<name>.py is about: fathom/<layer>/.../<name>.py."""
         return self.package / path.relative_to(self.tests).parent / path.name[len("test_") :]
 
     # What a module holds: `module` is a Path, read from disk, or source text.
@@ -113,7 +113,7 @@ class Codebase:
         module,
     ):
         """The names of the modules `module` imports. All absolute: relative imports are not allowed (see
-        relative_imports). `from clean_eval import external` gives clean_eval.external: the layer is in the name."""
+        relative_imports). `from fathom import external` gives fathom.external: the layer is in the name."""
         found = []
         for node in self.nodes(module, ast.Import, ast.ImportFrom):
             if isinstance(node, ast.Import):
@@ -543,7 +543,7 @@ class Codebase:
         self,
         path,
     ):
-        """The dotted name of the package's module at `path`: clean_eval.external.git for clean_eval/external/git.py."""
+        """The dotted name of the package's module at `path`: fathom.external.git for fathom/external/git.py."""
         return ".".join(path.relative_to(self.root).with_suffix("").parts)
 
     def classes(

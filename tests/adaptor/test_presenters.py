@@ -4,12 +4,12 @@ the review comment and the retro's report."""
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.adaptor.presenters import (
+from fathom.adaptor.presenters import (
     MarkdownReportPresenter,
     SvgDiagramPresenter,
     squarify,
 )
-from clean_eval.use_cases.rules.heatmap import MARKERS
+from fathom.use_cases.rules.heatmap import MARKERS
 
 
 class TestSquarify:
@@ -46,7 +46,7 @@ class TestSvgDiagramPresenter:
         block = SvgDiagramPresenter().readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
         assert block.startswith(MARKERS[0])
         assert block.rstrip().endswith(MARKERS[1])
-        assert "<!-- risk-heat-map:fingerprint=0123456789ab -->" in block
+        assert "<!-- atlas:fingerprint=0123456789ab -->" in block
         assert "![Risk heat map of demo at abc1234](docs/risk-heatmap.svg)" in block
         assert "🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100" in block
         assert "## " not in block  # the section heading lives outside the markers
@@ -97,7 +97,7 @@ class TestReviewComment:
         review_comment,
     ):
         text = MarkdownReportPresenter().comment(review_comment)
-        assert text.startswith("## clean-eval review: Approve\n")
+        assert text.startswith("## fathom review: Approve\n")
         assert "| 0 blocker · 0 major · 0 minor |" in text
         assert text.count("None.") == 2
         assert text.endswith("### Notes\n\n_No notes._\n")
@@ -137,7 +137,7 @@ class TestRetroReport:
         retro_outcome,
     ):
         text = MarkdownReportPresenter().retro_report(retro_outcome)
-        assert text.startswith("## clean-eval retro: 2026-01-01 → 2026-02-01\n")
+        assert text.startswith("## fathom retro: 2026-01-01 → 2026-02-01\n")
         assert "PRs merged: 5 · with comments by people: 2 · rules to add: 1 · rules to change: 0" in text
         assert "#### Q-20 (minor, Low)" in text
         assert "| #1 | [dev](https://h/3) | gap | `a\\|b.py:3` | please log retries | — |" in text
@@ -156,7 +156,7 @@ class TestRetroReport:
 
 class TestReviewGuide:
     """A review guide: its fingerprint marker, how to review a change (with the band of a path no module covers), the
-    modules with their bands, and the rules in force one heading level down; the risk-heat-map skill's
+    modules with their bands, and the rules in force one heading level down; the atlas skill's
     references/review-guide.md shows exactly what the presenter renders."""
 
     def test_the_layout(
@@ -164,7 +164,7 @@ class TestReviewGuide:
         template_guide,
     ):
         text = MarkdownReportPresenter().review_guide(template_guide)
-        assert text.startswith("<!-- clean-eval:review-guide fingerprint=64f271a71644 -->\n# clean-eval review guide\n")
+        assert text.startswith("<!-- fathom:review-guide fingerprint=64f271a71644 -->\n# fathom review guide\n")
         assert "counts as 🟡 Moderate." in text
         assert "| `app/payments` | 🔴 Critical | 81 |\n| `app/api` | 🟠 High | 58 |" in text
         assert "\n## Review Rules\n" in text

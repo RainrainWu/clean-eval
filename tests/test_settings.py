@@ -1,4 +1,4 @@
-"""A run's settings (clean_eval/settings.py), read from the environment as the command line reads them (`settings`, or
+"""A run's settings (fathom/settings.py), read from the environment as the command line reads them (`settings`, or
 `settings_environment` and Settings() for one that must be refused): each setting from its variable, typed; an empty
 variable as unset; nothing from files; secrets kept hidden; and the inputs of every action.yml, all of them settings."""
 
@@ -13,7 +13,7 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.settings import (
+from fathom.settings import (
     CLAUDE_CODE_VERSION,
     Settings,
 )
@@ -31,7 +31,7 @@ class TestFromTheEnvironment:
         self,
         settings,
     ):
-        assert (settings.run.workspace, settings.run.out) == ("/runner/work/repo", "/runner/temp/clean-eval")
+        assert (settings.run.workspace, settings.run.out) == ("/runner/work/repo", "/runner/temp/fathom")
         assert (settings.review.pr, settings.review.post) == (7, False)
         assert (settings.retro.since, settings.retro.until) == (dt.date(2026, 1, 1), dt.date(2026, 2, 1))
         assert (settings.agent.model, settings.agent.max_turns) == ("claude-opus-5-5", 9)
@@ -44,7 +44,7 @@ class TestFromTheEnvironment:
     ):
         assert (settings.run.workspace, settings.run.out, settings.review.pr, settings.review.post) == (
             ".",
-            "/tmp/clean-eval",
+            "/tmp/fathom",
             None,
             True,
         )
@@ -55,7 +55,7 @@ class TestFromTheEnvironment:
 
     @pytest.mark.parametrize(  # what action.yml passes for inputs nobody gave: empty variables
         "environ",
-        [{name: "" for name in ("CE_PR", "CE_POST", "CE_SINCE", "CE_MODEL", "CE_MAX_TURNS")}],
+        [{name: "" for name in ("FATHOM_PR", "FATHOM_POST", "FATHOM_SINCE", "FATHOM_MODEL", "FATHOM_MAX_TURNS")}],
         indirect=True,
     )
     def test_an_empty_variable_counts_as_unset(
@@ -69,7 +69,7 @@ class TestFromTheEnvironment:
         ("environ", "workspace"),
         [
             ({"GITHUB_WORKSPACE": "/runner/work/repo"}, "/runner/work/repo"),
-            ({"CE_WORKSPACE": "/checkout", "GITHUB_WORKSPACE": "/runner/work/repo"}, "/checkout"),
+            ({"FATHOM_WORKSPACE": "/checkout", "GITHUB_WORKSPACE": "/runner/work/repo"}, "/checkout"),
         ],
         indirect=["environ"],
         ids=["the runner's", "the action's input first"],
@@ -84,8 +84,8 @@ class TestFromTheEnvironment:
     @pytest.mark.parametrize(
         ("environ", "out"),
         [
-            ({"RUNNER_TEMP": "/runner/temp/"}, "/runner/temp/clean-eval"),
-            ({"RUNNER_TEMP": "/runner/temp", "CE_OUTPUT_DIR": "/out"}, "/out"),
+            ({"RUNNER_TEMP": "/runner/temp/"}, "/runner/temp/fathom"),
+            ({"RUNNER_TEMP": "/runner/temp", "FATHOM_OUTPUT_DIR": "/out"}, "/out"),
         ],
         indirect=["environ"],
         ids=["in the runner's temporary folder", "the action's input first"],
@@ -107,8 +107,8 @@ class TestFromTheEnvironment:
     def test_a_setting_names_the_variables_it_reads_in_order(
         self,
     ):
-        assert Settings.variables("run.workspace") == ["CE_WORKSPACE", "GITHUB_WORKSPACE"]
-        assert Settings.variables("review.pr") == ["CE_PR"]
+        assert Settings.variables("run.workspace") == ["FATHOM_WORKSPACE", "GITHUB_WORKSPACE"]
+        assert Settings.variables("review.pr") == ["FATHOM_PR"]
 
     def test_the_settings_are_grouped_by_what_they_serve(
         self,
@@ -124,7 +124,7 @@ class TestFromTheEnvironment:
             "credentials",
             "federation",
         ]
-        assert groups["review"] == {"CE_PR", "CE_POST"}
+        assert groups["review"] == {"FATHOM_PR", "FATHOM_POST"}
         assert groups["federation"] >= {"ANTHROPIC_FEDERATION_RULE_ID", "ACTIONS_ID_TOKEN_REQUEST_URL"}
 
 
@@ -135,11 +135,11 @@ class TestRefusals:
     @pytest.mark.parametrize(
         ("environ", "location"),
         [
-            ({"CE_PR": "1; rm -rf /"}, "review.CE_PR"),
-            ({"CE_SINCE": "yesterday"}, "retro.CE_SINCE"),
-            ({"CE_POST": "maybe"}, "review.CE_POST"),
-            ({"CE_MAX_TURNS": "0"}, "agent.CE_MAX_TURNS"),
-            ({"CE_REVIEW_GUIDE": "./README.md"}, "heatmap"),
+            ({"FATHOM_PR": "1; rm -rf /"}, "review.FATHOM_PR"),
+            ({"FATHOM_SINCE": "yesterday"}, "retro.FATHOM_SINCE"),
+            ({"FATHOM_POST": "maybe"}, "review.FATHOM_POST"),
+            ({"FATHOM_MAX_TURNS": "0"}, "agent.FATHOM_MAX_TURNS"),
+            ({"FATHOM_REVIEW_GUIDE": "./README.md"}, "heatmap"),
         ],
         indirect=["environ"],
         ids=[
@@ -160,7 +160,7 @@ class TestRefusals:
         assert [".".join(str(part) for part in error["loc"]) for error in refused.value.errors()] == [location]
 
     @pytest.mark.parametrize(
-        "environ", [{"CE_PR": "seven", "CE_SINCE": "yesterday", "CE_MAX_TURNS": "0"}], indirect=True
+        "environ", [{"FATHOM_PR": "seven", "FATHOM_SINCE": "yesterday", "FATHOM_MAX_TURNS": "0"}], indirect=True
     )
     def test_every_value_that_does_not_fit_is_refused_together(
         self,
@@ -169,9 +169,9 @@ class TestRefusals:
         with pytest.raises(ValidationError) as refused:
             Settings()
         assert [".".join(str(part) for part in error["loc"]) for error in refused.value.errors()] == [
-            "review.CE_PR",
-            "retro.CE_SINCE",
-            "agent.CE_MAX_TURNS",
+            "review.FATHOM_PR",
+            "retro.FATHOM_SINCE",
+            "agent.FATHOM_MAX_TURNS",
         ]
 
 
@@ -187,7 +187,7 @@ class TestNothingFromFiles:
         Path(
             tmp_path,
             ".env",
-        ).write_text("CE_POST=false\nANTHROPIC_API_KEY=sk-ant-planted\n")
+        ).write_text("FATHOM_POST=false\nANTHROPIC_API_KEY=sk-ant-planted\n")
         monkeypatch.chdir(tmp_path)
         settings = Settings()
         assert (settings.review.post, settings.credentials.api_key) == (True, None)
@@ -240,10 +240,10 @@ class TestSignIns:
 
 class TestTheActionsInputs:
     """Each action passes its inputs to the command as variables the settings read, and declares no input it doesn't
-    pass: the root action every CE_* setting, a skill's own action its skill's and the shared ones. The Claude Code
+    pass: the root action every FATHOM_* setting, a skill's own action its skill's and the shared ones. The Claude Code
     each installs by default is the settings' default."""
 
-    @pytest.mark.parametrize("action_yml", ["", "risk-heat-map", "pr-review", "retro"], indirect=True)
+    @pytest.mark.parametrize("action_yml", ["", "atlas", "pr-review", "retro"], indirect=True)
     def test_every_input_reaches_a_setting(
         self,
         action_yml,
@@ -251,7 +251,7 @@ class TestTheActionsInputs:
         step = action_yml.split("    - id: run")[1]
         declared = set(re.findall(r"^  ([a-z][a-z-]*):$", action_yml.split("\noutputs:")[0], re.MULTILINE))
         used = set(re.findall(r"inputs\.([a-z][a-z-]*)", step))
-        passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE)) - {"CE_PYTHON", "CE_SKILL"}
+        passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE)) - {"FATHOM_PYTHON", "FATHOM_SKILL"}
         read = {name for names in Settings.group_variables().values() for name in names}
         assert declared - used - {"skill"} == set()
         assert passed - read == set()
@@ -263,20 +263,27 @@ class TestTheActionsInputs:
         step = action_yml.split("    - id: run")[1]
         passed = set(re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE))
         read = {name for names in Settings.group_variables().values() for name in names}
-        assert {name for name in read if name.startswith("CE_")} - passed == set()
+        assert {name for name in read if name.startswith("FATHOM_")} - passed == set()
 
     @pytest.mark.parametrize(
         ("action_yml", "own"),
         [
             (
-                "risk-heat-map",
-                {"CE_README", "CE_DIAGRAM", "CE_USE_CLAUDE", "CE_INCLUDE", "CE_COVERAGE_REPORT", "CE_REVIEW_GUIDE"},
+                "atlas",
+                {
+                    "FATHOM_README",
+                    "FATHOM_DIAGRAM",
+                    "FATHOM_USE_CLAUDE",
+                    "FATHOM_INCLUDE",
+                    "FATHOM_COVERAGE_REPORT",
+                    "FATHOM_REVIEW_GUIDE",
+                },
             ),
-            ("pr-review", {"CE_PR", "CE_POST", "CE_README"}),
-            ("retro", {"CE_SINCE", "CE_UNTIL", "CE_AI_REVIEWERS"}),
+            ("pr-review", {"FATHOM_PR", "FATHOM_POST", "FATHOM_README"}),
+            ("retro", {"FATHOM_SINCE", "FATHOM_UNTIL", "FATHOM_AI_REVIEWERS"}),
         ],
         indirect=["action_yml"],
-        ids=["risk-heat-map", "pr-review", "retro"],
+        ids=["atlas", "pr-review", "retro"],
     )
     def test_a_skills_action_passes_its_settings_and_the_shared_ones(
         self,
@@ -284,8 +291,10 @@ class TestTheActionsInputs:
         own,
     ):
         step = action_yml.split("    - id: run")[1]
-        passed = {name for name in re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE) if name.startswith("CE_")}
-        shared = {"CE_PYTHON", "CE_WORKSPACE", "CE_OUTPUT_DIR"} | Settings.group_variables()["agent"]
+        passed = {
+            name for name in re.findall(r"^        ([A-Z_]+): ", step, re.MULTILINE) if name.startswith("FATHOM_")
+        }
+        shared = {"FATHOM_PYTHON", "FATHOM_WORKSPACE", "FATHOM_OUTPUT_DIR"} | Settings.group_variables()["agent"]
         assert passed == shared | own
 
     def test_the_skills_actions_together_pass_every_setting(
@@ -293,12 +302,12 @@ class TestTheActionsInputs:
         skill_actions,
     ):
         passed = set().union(
-            *(re.findall(r"^        (CE_[A-Z_]+): ", text, re.MULTILINE) for text in skill_actions.values())
+            *(re.findall(r"^        (FATHOM_[A-Z_]+): ", text, re.MULTILINE) for text in skill_actions.values())
         )
         read = {name for names in Settings.group_variables().values() for name in names}
-        assert {name for name in read if name.startswith("CE_")} - passed == set()
+        assert {name for name in read if name.startswith("FATHOM_")} - passed == set()
 
-    def test_every_action_sets_up_clean_eval_the_same_way(
+    def test_every_action_sets_up_fathom_the_same_way(
         self,
         action_yml,
         skill_actions,
@@ -307,12 +316,12 @@ class TestTheActionsInputs:
         expected = setup.findall(action_yml)
         assert expected
         assert any("--compile-bytecode" in line for line in expected)
-        assert any(line.endswith("-I -m compileall -q clean_eval") for line in expected)
+        assert any(line.endswith("-I -m compileall -q fathom") for line in expected)
         for skill, text in skill_actions.items():
             assert setup.findall(text) == expected, skill
-            assert text.endswith('"$GITHUB_ACTION_PATH/../clean_eval" action %s\'\n' % skill)
+            assert text.endswith('"$GITHUB_ACTION_PATH/../fathom" action %s\'\n' % skill)
 
-    @pytest.mark.parametrize("action_yml", ["", "risk-heat-map", "pr-review", "retro"], indirect=True)
+    @pytest.mark.parametrize("action_yml", ["", "atlas", "pr-review", "retro"], indirect=True)
     def test_the_action_installs_the_claude_code_the_settings_default_to(
         self,
         action_yml,

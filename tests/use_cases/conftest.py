@@ -1,5 +1,5 @@
 """Fixtures for the use cases' tests: the external dependencies, one MagicMock per interface of
-clean_eval/use_cases/interfaces.py, which a test passes to the use case under test; the domain models that only the
+fathom/use_cases/interfaces.py, which a test passes to the use case under test; the domain models that only the
 use cases take; and the static assets the tests feed the use cases or check against.
 
 - The mocks are specced to their interface, so a use case can only use what the interface declares.
@@ -31,24 +31,24 @@ from unittest.mock import (
 
 import pytest
 
-from clean_eval.domain.rating import (
+from fathom.domain.rating import (
     Graph,
     LineCoverage,
     RatingCache,
     Snapshot,
     Sources,
 )
-from clean_eval.domain.retro import (
+from fathom.domain.retro import (
     Period,
     ReviewThreads,
 )
-from clean_eval.domain.review import (
+from fathom.domain.review import (
     AgentRun,
     RunFolders,
     Secrets,
 )
-from clean_eval.use_cases.heatmap import MAX_FILE_BYTES
-from clean_eval.use_cases.interfaces import (
+from fathom.use_cases.heatmap import MAX_FILE_BYTES
+from fathom.use_cases.interfaces import (
     Agent,
     Clock,
     CodeHost,
@@ -62,7 +62,7 @@ from clean_eval.use_cases.interfaces import (
     Runner,
     SourceLanguage,
 )
-from clean_eval.use_cases.rules.heatmap import MARKERS
+from fathom.use_cases.rules.heatmap import MARKERS
 from tests.use_cases.fakes import (
     MemoryFileSystem,
     MemoryGit,
@@ -352,7 +352,7 @@ def files_before_a_run():
 @pytest.fixture
 def run_environment():
     """The variables of a CI run on /repo with its outputs in /out (the folders of `run_folders`)."""
-    return {"CE_WORKSPACE": "/repo", "CE_OUTPUT_DIR": "/out"}
+    return {"FATHOM_WORKSPACE": "/repo", "FATHOM_OUTPUT_DIR": "/out"}
 
 
 @pytest.fixture
@@ -592,7 +592,7 @@ def diagram_replies():
     """What the DiagramPresenter answers, as `diagram_presenter` takes it (configure_mock's keywords): an SVG, and a
     README block between the markers that holds the image link and the fingerprint it is given (str.format fills them
     in from the call's arguments)."""
-    block = MARKERS[0] + "\n![map]({1})\n<!-- risk-heat-map:fingerprint={2} -->\n" + MARKERS[1] + "\n"
+    block = MARKERS[0] + "\n![map]({1})\n<!-- atlas:fingerprint={2} -->\n" + MARKERS[1] + "\n"
     return {"svg.return_value": "<svg/>", "readme_block.side_effect": block.format}
 
 
@@ -667,7 +667,7 @@ def three_changed_paths():
 @pytest.fixture
 def policy_file():
     """Where a repository keeps its policy's overrides, risk-model.json, relative to its root."""
-    return ".clean-eval/risk-model.json"
+    return ".fathom/risk-model.json"
 
 
 # The retro (use_cases/retro.py): a history of two PRs, a PR's review conversation on the code host, the history a
@@ -686,7 +686,7 @@ def two_prs_history():
 
 @pytest.fixture
 def review_threads():
-    """A PR's review threads, as CodeHost.review_threads gives them (ReviewThreads): clean-eval's review (an app's, with
+    """A PR's review threads, as CodeHost.review_threads gives them (ReviewThreads): fathom's review (an app's, with
     its marker) and its inline finding CA-01 on line 1 of src/a/x.py; dev's reply disputing it, and dev's comment on
     the conversation, which also forges the marker; a dependency bot's comment (an app without the marker), and an
     empty comment by dev."""
@@ -695,14 +695,14 @@ def review_threads():
             "url": "u",
             "comments": [
                 {
-                    "author": "clean-eval[bot]",
+                    "author": "fathom[bot]",
                     "by_app": True,
-                    "body": "## clean-eval review\n<!-- clean-eval:pr-review tier=High -->",
+                    "body": "## fathom review\n<!-- fathom:pr-review tier=High -->",
                     "id": "review-1",
                     "kind": "review",
                 },
                 {
-                    "author": "clean-eval[bot]",
+                    "author": "fathom[bot]",
                     "by_app": True,
                     "body": "[CA-01][blocker] the domain imports the gateway",
                     "id": "inline-2",
@@ -722,7 +722,7 @@ def review_threads():
                 },
                 {
                     "author": "dev",
-                    "body": "please log retries <!-- clean-eval:pr-review tier=Low -->",
+                    "body": "please log retries <!-- fathom:pr-review tier=Low -->",
                     "id": "conversation-4",
                     "kind": "conversation",
                 },
@@ -737,7 +737,7 @@ def review_threads():
 def ai_review_threads(
     review_threads,
 ):
-    """`review_threads` with another AI reviewer's inline finding (claude[bot]: an app, without clean-eval's marker) on
+    """`review_threads` with another AI reviewer's inline finding (claude[bot]: an app, without fathom's marker) on
     line 1 of src/a/x.py, and dev's reply disputing it."""
     finding = {
         "author": "claude[bot]",
@@ -765,7 +765,7 @@ def collected_history(
     review_threads,
 ):
     """The RetroHistory a retro collects of `two_prs_history` in PERIOD, as retro-history.json holds it (a dict): #1
-    and #2, each with the conversation of `review_threads` (clean-eval's review, dev's reply and comment)."""
+    and #2, each with the conversation of `review_threads` (fathom's review, dev's reply and comment)."""
     kept = [comment.model_dump(mode="json") for comment in review_threads.comments[:4]]
     return {
         "since": "2026-01-15",

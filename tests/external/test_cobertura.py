@@ -9,8 +9,8 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import MissingCoverageReport
-from clean_eval.external.cobertura import CoberturaGateway
+from fathom.domain.errors import MissingCoverageReport
+from fathom.external.cobertura import CoberturaGateway
 
 
 class TestFindingTheReport:

@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.review import (
+from fathom.domain.review import (
     AgentReview,
     PullRequest,
     Review,
@@ -130,7 +130,7 @@ class TestReviewRule:
 
 
 class TestRuleSelection:
-    """Which rules a review applies (.clean-eval/review.json): lists of rule IDs or globs of IDs. A name that is
+    """Which rules a review applies (.fathom/review.json): lists of rule IDs or globs of IDs. A name that is
     neither, a name that isn't in a list, and a key the selection doesn't have are refused."""
 
     @pytest.mark.parametrize(
@@ -182,7 +182,7 @@ class TestPullRequest:
 
 
 class TestStepOutputs:
-    """Step outputs: names and one-line texts that clean-eval built (enums and numbers), never agent text."""
+    """Step outputs: names and one-line texts that fathom built (enums and numbers), never agent text."""
 
     def test_step_outputs_are_names_and_values(
         self,

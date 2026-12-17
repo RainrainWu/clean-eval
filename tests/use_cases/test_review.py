@@ -4,17 +4,17 @@ CI reviewer reads (the rules and the policy of its base among it), and a CI run 
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.errors import (
+from fathom.domain.errors import (
     HeatmapError,
     InvalidRequest,
     RunFailed,
 )
-from clean_eval.domain.policy import Policy
-from clean_eval.domain.review import (
+from fathom.domain.policy import Policy
+from fathom.domain.review import (
     DiffIndex,
     RuleSelection,
 )
-from clean_eval.use_cases.review import (
+from fathom.use_cases.review import (
     assess_change,
     policy_at,
     published_heat_map,
@@ -22,7 +22,7 @@ from clean_eval.use_cases.review import (
     run_review_action,
     write_split_diff,
 )
-from clean_eval.use_cases.rules.review import parse_rules
+from fathom.use_cases.rules.review import parse_rules
 
 
 class TestAssessChange:
@@ -96,15 +96,15 @@ class TestPublishedHeatMap:
         shas,
     ):
         block = published_heat_map(git, shas[0], "README.md")
-        assert block.startswith("<!-- risk-heat-map:start -->")
-        assert block.endswith("<!-- risk-heat-map:end -->")
+        assert block.startswith("<!-- atlas:start -->")
+        assert block.endswith("<!-- atlas:end -->")
 
     @pytest.mark.parametrize(
         "history",
         [
             [{"subject": "base", "files": {"a.py": "x = 1\n"}}],
             [{"subject": "base", "files": {"README.md": "# Demo\n\n## Risk Heat Map\n"}}],
-            [{"subject": "base", "files": {"README.md": "<!-- risk-heat-map:start -->\nunfinished\n"}}],
+            [{"subject": "base", "files": {"README.md": "<!-- atlas:start -->\nunfinished\n"}}],
             [
                 {"subject": "base", "files": {"a.py": "x = 1\n"}},
                 {"subject": "publish", "files": {"README.md": lf("published_readme")}},
@@ -123,8 +123,8 @@ class TestPublishedHeatMap:
 
 
 class TestRulesAt:
-    """The rules a change is judged by: clean-eval's packs, the base's own packs over them, and only the rules the
-    base's .clean-eval/review.json selects (or a selection given instead). What the base holds that a review can't use
+    """The rules a change is judged by: fathom's packs, the base's own packs over them, and only the rules the
+    base's .fathom/review.json selects (or a selection given instead). What the base holds that a review can't use
     is ignored with a note, rather than failing every review."""
 
     @pytest.mark.parametrize(
@@ -134,16 +134,16 @@ class TestRulesAt:
                 {
                     "subject": "base",
                     "files": {
-                        ".clean-eval/rules/quality.md": "| Q-02 | blocker | Low | failure paths |\n",
-                        ".clean-eval/rules/api.md": "| A-01 | major | Low | stable API |\n",
+                        ".fathom/rules/quality.md": "| Q-02 | blocker | Low | failure paths |\n",
+                        ".fathom/rules/api.md": "| A-01 | major | Low | stable API |\n",
                     },
                 },
-                {"subject": "later", "files": {".clean-eval/rules/api.md": "nothing to see\n"}},
+                {"subject": "later", "files": {".fathom/rules/api.md": "nothing to see\n"}},
             ]
         ],
         indirect=True,
     )
-    def test_the_bases_packs_replace_or_add_to_clean_evals(
+    def test_the_bases_packs_replace_or_add_to_fathoms(
         self,
         git,
         shas,
@@ -156,10 +156,10 @@ class TestRulesAt:
             ("CA-01", "blocker"),
             ("Q-02", "blocker"),
         ]
-        assert (source, notes) == (".clean-eval/rules@" + shas[0][:8], [])
+        assert (source, notes) == (".fathom/rules@" + shas[0][:8], [])
 
     @pytest.mark.parametrize(
-        "history", [[{"subject": "base", "files": {".clean-eval/review.json": '{"exclude": ["Q-*"]}'}}]], indirect=True
+        "history", [[{"subject": "base", "files": {".fathom/review.json": '{"exclude": ["Q-*"]}'}}]], indirect=True
     )
     @pytest.mark.parametrize(
         ("chosen", "applied"),
@@ -176,28 +176,28 @@ class TestRulesAt:
     ):
         rules, source, notes = rules_at(git, shas[0], rule_packs, chosen)
         assert [rule.id for rule in parse_rules(rules).rules] == applied
-        assert (source, notes) == ("clean-eval default", [])
+        assert (source, notes) == ("fathom default", [])
 
     @pytest.mark.parametrize(
         ("history", "applied", "note"),
         [
             (
-                [{"subject": "base", "files": {".clean-eval/review.json": '{"excludes": ["Q-*"]}'}}],
+                [{"subject": "base", "files": {".fathom/review.json": '{"excludes": ["Q-*"]}'}}],
                 ["CA-01", "Q-02", "Q-04"],
-                "ignored .clean-eval/review.json: excludes: unknown key",
+                "ignored .fathom/review.json: excludes: unknown key",
             ),
             (
-                [{"subject": "base", "files": {".clean-eval/review.json": '{"include": ["ZZ-01"]}'}}],
+                [{"subject": "base", "files": {".fathom/review.json": '{"include": ["ZZ-01"]}'}}],
                 ["CA-01", "Q-02", "Q-04"],
                 "ignored the rule selection: it leaves none of the rules",
             ),
             (
-                [{"subject": "base", "files": {".clean-eval/rules/notes.txt": "| Z-01 | major | Low | z |\n"}}],
+                [{"subject": "base", "files": {".fathom/rules/notes.txt": "| Z-01 | major | Low | z |\n"}}],
                 ["CA-01", "Q-02", "Q-04"],
-                "ignored 1 file(s) in .clean-eval/rules that are not rule packs (<name>.md)",
+                "ignored 1 file(s) in .fathom/rules that are not rule packs (<name>.md)",
             ),
             (
-                [{"subject": "base", "files": {".clean-eval/rules/security.md": "| Q-02 | blocker | Low | again |\n"}}],
+                [{"subject": "base", "files": {".fathom/rules/security.md": "| Q-02 | blocker | Low | again |\n"}}],
                 ["CA-01", "Q-02", "Q-04", "Q-02"],
                 "Q-02 is defined more than once (its last row counts)",
             ),
@@ -228,7 +228,7 @@ class TestPolicyAt:
         git,
         shas,
     ):
-        assert policy_at(git, shas[0]) == (Policy(), "clean-eval default", "{}", None)
+        assert policy_at(git, shas[0]) == (Policy(), "fathom default", "{}", None)
 
     @pytest.mark.parametrize(
         "history",
@@ -304,9 +304,9 @@ class TestPolicyAt:
         expect,
     ):
         policy, source, raw, note = policy_at(git, shas[0])
-        assert (policy, source, raw) == (Policy(), "clean-eval default", "{}")
+        assert (policy, source, raw) == (Policy(), "fathom default", "{}")
         assert note is not None
-        assert note.startswith("ignored .clean-eval/risk-model.json at the base:"), note
+        assert note.startswith("ignored .fathom/risk-model.json at the base:"), note
         assert expect in note
 
 

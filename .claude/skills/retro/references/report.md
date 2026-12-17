@@ -5,7 +5,7 @@ the collected history; interactively, write it the same way.
 
 ## Layout
 
-- **Heading:** `## clean-eval retro: <since> → <until>`.
+- **Heading:** `## fathom retro: <since> → <until>`.
 - **Counts**, one line: `PRs merged: <n> · with comments by people: <n> · rules to add: <n> · rules to change: <n>`.
 - **Rules to add**, then **Rules to change**: a `####` section per proposal, in the order proposed, or "None.".
   - **Heading:** the rule's ID, then its severity and minimum tier in parentheses when the proposal sets them
@@ -24,7 +24,7 @@ the collected history; interactively, write it the same way.
 ## Example
 
 ```markdown
-## clean-eval retro: 2026-09-01 → 2026-11-30
+## fathom retro: 2026-09-01 → 2026-11-30
 
 PRs merged: 42 · with comments by people: 17 · rules to add: 1 · rules to change: 1
 
@@ -47,7 +47,7 @@ _Why:_ Two reviewers asked for the same thing on different PRs, and no rule cove
 
 **Proposed change:** Exempt test doubles under tests/ from the gateway rule.
 
-_Why:_ clean-eval flagged fakes as gateways; the reviewer disputed it.
+_Why:_ fathom flagged fakes as gateways; the reviewer disputed it.
 
 | PR | By | Kind | Where | Quote | Why |
 |---|---|---|---|---|---|

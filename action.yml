@@ -1,5 +1,5 @@
-name: clean-eval
-description: Risk heat map, risk-scaled PR review, and a retro that turns human review comments into review-rule proposals, for clean-architecture codebases.
+name: fathom-atlas
+description: A repository atlas (a risk heat map of every module), a PR review scaled by the risk of what it touches, and a retro that turns review comments into rule proposals.
 author: RainrainWu
 branding:
   icon: shield
@@ -7,10 +7,10 @@ branding:
 
 inputs:
   skill:
-    description: "Which skill to run: risk-heat-map | pr-review | retro"
+    description: "Which skill to run: atlas | pr-review | retro"
     required: true
 
-  # --- Claude credentials (not needed for risk-heat-map unless use-claude: true): one of an API key, an OAuth token,
+  # --- Claude credentials (not needed for atlas unless use-claude: true): one of an API key, an OAuth token,
   # or keyless workload identity federation (the anthropic-federation-* inputs; the job needs `id-token: write`).
   # For Bedrock/Vertex, leave them all empty and set CLAUDE_CODE_USE_BEDROCK / CLAUDE_CODE_USE_VERTEX
   # (plus cloud credentials) in the step's env.
@@ -60,41 +60,41 @@ inputs:
     description: >-
       retro: the logins of other AI reviewers whose comments it also reads, one per line (e.g. Claude Code Review's).
       Their comments are context for what people answered, never evidence on their own. Empty: people's comments and
-      clean-eval's own review only.
+      fathom's own review only.
     required: false
     default: ""
 
-  # --- risk-heat-map
+  # --- atlas
   readme:
-    description: "risk-heat-map: README path, relative to the repo root. pr-review: the README whose published heat map, at the PR's base, it requires"
+    description: "atlas: README path, relative to the repo root. pr-review: the README whose published heat map, at the PR's base, it requires"
     required: false
     default: README.md
   diagram:
-    description: "risk-heat-map: where the SVG treemap the README shows is written, relative to the repo root"
+    description: "atlas: where the SVG treemap the README shows is written, relative to the repo root"
     required: false
     default: docs/risk-heatmap.svg
   coverage-report:
     description: >-
-      risk-heat-map: the coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
+      atlas: the coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
       Empty: coverage.xml, coverage.out or cover.out at the root or one level below, if any. A report that isn't there fails the run.
     required: false
     default: ""
   include:
     description: >-
-      risk-heat-map: globs of the only source paths to rate, one per line (e.g. services/billing/*), instead of the
-      `include` of .clean-eval/risk-model.json. Empty: the risk model's. A PR review rates the PR's base with the base's
+      atlas: globs of the only source paths to rate, one per line (e.g. services/billing/*), instead of the
+      `include` of .fathom/risk-model.json. Empty: the risk model's. A PR review rates the PR's base with the base's
       risk-model.json, not this input, so put the scope there to keep reviews in step with the heat map.
     required: false
     default: ""
   review-guide:
     description: >-
-      risk-heat-map: Where to also write a review guide, relative to the repo root (e.g. docs/clean-eval-review.md): the heat
+      atlas: Where to also write a review guide, relative to the repo root (e.g. docs/fathom-review.md): the heat
       map's bands and the review rules in force, for another reviewer's instructions to include (Claude Code Review's
-      REVIEW.md, with `@docs/clean-eval-review.md`). Empty: none is written.
+      REVIEW.md, with `@docs/fathom-review.md`). Empty: none is written.
     required: false
     default: ""
   use-claude:
-    description: "risk-heat-map: let Claude level the four aspects of every module from a read-through (true), or keep the static scores, no API key (false)"
+    description: "atlas: let Claude level the four aspects of every module from a read-through (true), or keep the static scores, no API key (false)"
     required: false
     default: "false"
 
@@ -126,10 +126,10 @@ outputs:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
   readme-changed:
-    description: "risk-heat-map: whether the README section and diagram changed (true|false)"
+    description: "atlas: whether the README section and diagram changed (true|false)"
     value: ${{ steps.run.outputs.readme-changed }}
   review-guide-changed:
-    description: "risk-heat-map: whether the review guide changed (true|false); empty when no review-guide is set"
+    description: "atlas: whether the review guide changed (true|false); empty when no review-guide is set"
     value: ${{ steps.run.outputs.review-guide-changed }}
   verdict:
     description: "pr-review: approve | comment | request_changes — derived from validated findings (any blocker → request_changes); advice only, the review is always posted as a comment"
@@ -153,7 +153,7 @@ outputs:
 runs:
   using: composite
   steps:
-    # clean-eval's own environment, from its lockfile (hash-checked), outside every checkout. uv runs in the action's
+    # fathom's own environment, from its lockfile (hash-checked), outside every checkout. uv runs in the action's
     # folder with --no-config, so nothing in the repository under review can change what is installed.
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       with:
@@ -163,37 +163,37 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}
       env:
-        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/clean-eval-venv
+        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/fathom-venv
       run: |
         uv sync --frozen --no-config --no-dev --compile-bytecode
-        "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q clean_eval
+        "$UV_PROJECT_ENVIRONMENT/bin/python" -I -m compileall -q fathom
         echo "python=$UV_PROJECT_ENVIRONMENT/bin/python" >> "$GITHUB_OUTPUT"
     - id: run
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      # The inputs reach the command as CE_* variables, never interpolated into this script, so no input can inject
+      # The inputs reach the command as FATHOM_* variables, never interpolated into this script, so no input can inject
       # shell code. The skill is the command's argument; the command reads the rest into its settings
-      # (clean_eval/settings.py; `clean_eval action --help` lists them).
+      # (fathom/settings.py; `fathom action --help` lists them).
       env:
-        CE_PYTHON: ${{ steps.env.outputs.python }}
-        CE_SKILL: ${{ inputs.skill }}
-        CE_WORKSPACE: ${{ inputs.working-directory }}
-        CE_OUTPUT_DIR: ${{ runner.temp }}/clean-eval
-        CE_PR: ${{ inputs.pr }}
-        CE_POST: ${{ inputs.post }}
-        CE_SINCE: ${{ inputs.since }}
-        CE_UNTIL: ${{ inputs.until }}
-        CE_AI_REVIEWERS: ${{ inputs.ai-reviewers }}
-        CE_README: ${{ inputs.readme }}
-        CE_DIAGRAM: ${{ inputs.diagram }}
-        CE_USE_CLAUDE: ${{ inputs.use-claude }}
-        CE_INCLUDE: ${{ inputs.include }}
-        CE_REVIEW_GUIDE: ${{ inputs.review-guide }}
-        CE_COVERAGE_REPORT: ${{ inputs.coverage-report }}
-        CE_MODEL: ${{ inputs.model }}
-        CE_MAX_TURNS: ${{ inputs.max-turns }}
-        CE_CLAUDE_VERSION: ${{ inputs.claude-code-version }}
-        CE_EXTRA_PROMPT: ${{ inputs.extra-prompt }}
+        FATHOM_PYTHON: ${{ steps.env.outputs.python }}
+        FATHOM_SKILL: ${{ inputs.skill }}
+        FATHOM_WORKSPACE: ${{ inputs.working-directory }}
+        FATHOM_OUTPUT_DIR: ${{ runner.temp }}/fathom
+        FATHOM_PR: ${{ inputs.pr }}
+        FATHOM_POST: ${{ inputs.post }}
+        FATHOM_SINCE: ${{ inputs.since }}
+        FATHOM_UNTIL: ${{ inputs.until }}
+        FATHOM_AI_REVIEWERS: ${{ inputs.ai-reviewers }}
+        FATHOM_README: ${{ inputs.readme }}
+        FATHOM_DIAGRAM: ${{ inputs.diagram }}
+        FATHOM_USE_CLAUDE: ${{ inputs.use-claude }}
+        FATHOM_INCLUDE: ${{ inputs.include }}
+        FATHOM_REVIEW_GUIDE: ${{ inputs.review-guide }}
+        FATHOM_COVERAGE_REPORT: ${{ inputs.coverage-report }}
+        FATHOM_MODEL: ${{ inputs.model }}
+        FATHOM_MAX_TURNS: ${{ inputs.max-turns }}
+        FATHOM_CLAUDE_VERSION: ${{ inputs.claude-code-version }}
+        FATHOM_EXTRA_PROMPT: ${{ inputs.extra-prompt }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key || env.ANTHROPIC_API_KEY }}
         CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.claude-code-oauth-token || env.CLAUDE_CODE_OAUTH_TOKEN }}
         ANTHROPIC_FEDERATION_RULE_ID: ${{ inputs.anthropic-federation-rule-id || env.ANTHROPIC_FEDERATION_RULE_ID }}
@@ -201,4 +201,4 @@ runs:
         ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ inputs.anthropic-service-account-id || env.ANTHROPIC_SERVICE_ACCOUNT_ID }}
         ANTHROPIC_WORKSPACE_ID: ${{ inputs.anthropic-workspace-id || env.ANTHROPIC_WORKSPACE_ID }}
         GH_TOKEN: ${{ inputs.github-token }}
-      run: '"$CE_PYTHON" -I "$GITHUB_ACTION_PATH/clean_eval" action "$CE_SKILL"'
+      run: '"$FATHOM_PYTHON" -I "$GITHUB_ACTION_PATH/fathom" action "$FATHOM_SKILL"'

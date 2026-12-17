@@ -6,7 +6,7 @@ the diff. In CI the action renders it: the judgement from the findings it trusts
 
 ## Layout
 
-- **Heading:** `## clean-eval review: <verdict>`. Any blocker → Request changes; majors only → Approve with comments;
+- **Heading:** `## fathom review: <verdict>`. Any blocker → Request changes; majors only → Approve with comments;
   else Approve.
 - **Summary table**, one row: the risk (the max band and its score); the effort the review ran at, which the risk
   model maps the band to; the modules touched (the five riskiest, with their band and score, or unrated); how many rules the band reaches (those whose min tier is up to it) of all; and the
@@ -21,13 +21,13 @@ the diff. In CI the action renders it: the judgement from the findings it trusts
   **Not checked / assumptions** (every patch not read in full among them), as lists. No verdict or findings here.
 - **Inline comments:** `[<RULE-ID>][<severity>] <what is wrong>`, then `**Fix:** <the fix>`.
 - **Marker:** the body ends with
-  `<!-- clean-eval:pr-review tier=<max_tier> score=<max_score> rules=<IDs cited> rules_version=<8 chars> -->`, which
-  `/retro` reads back to tell clean-eval's own review from people's comments. In CI the action adds it.
+  `<!-- fathom:pr-review tier=<max_tier> score=<max_score> rules=<IDs cited> rules_version=<8 chars> -->`, which
+  `/retro` reads back to tell fathom's own review from people's comments. In CI the action adds it.
 
 ## Example
 
 ```markdown
-## clean-eval review: Request changes
+## fathom review: Request changes
 
 | Risk | Effort | Modules | Rules checked | Findings |
 |---|---|---|---|---|

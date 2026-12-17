@@ -1,4 +1,4 @@
-"""Fixtures for the external layer's tests (clean_eval/external/): the real things the gateways wrap, made in temporary
+"""Fixtures for the external layer's tests (fathom/external/): the real things the gateways wrap, made in temporary
 folders (throwaway repositories, files and links, the CI agent's folders), MagicMocks of what the gateways
 call out to, and the CI commands' arguments over real folders.
 
@@ -8,7 +8,7 @@ call out to, and the CI commands' arguments over real folders.
   subprocess.Popen (claude), `npm_installs` subprocess.run (npm) and `oidc_tokens` urllib's urlopen (the job's OIDC
   token). `host` is the CodeHost the command line's cli.github() hands out, and `guard_env` the Environment the
   guard's hook reads.
-- `run_cli` runs `python -I <checkout>/clean_eval ...` in a subprocess, for the end-to-end tests, and `cli_runner`
+- `run_cli` runs `python -I <checkout>/fathom ...` in a subprocess, for the end-to-end tests, and `cli_runner`
   runs a command in-process through click, with the CI commands' arguments (argv lists) over real folders.
 
 A fixture reads its customisation from `request.param` and has a default without one. A test sets the param with
@@ -34,7 +34,7 @@ from unittest.mock import (
 import pytest
 from click.testing import CliRunner
 
-from clean_eval.domain.review import (
+from fathom.domain.review import (
     HostReview,
     InlineComment,
     PostAttempt,
@@ -43,17 +43,17 @@ from clean_eval.domain.review import (
     RunFolders,
     Secrets,
 )
-from clean_eval.external import cli
-from clean_eval.external.claude_code import ClaudeCodeGateway
-from clean_eval.external.filesystem import FileSystemGateway
-from clean_eval.external.git import GitGateway
-from clean_eval.external.language_profiles import PYTHON
-from clean_eval.external.languages import LanguageGateway
-from clean_eval.use_cases.interfaces import (
+from fathom.external import cli
+from fathom.external.claude_code import ClaudeCodeGateway
+from fathom.external.filesystem import FileSystemGateway
+from fathom.external.git import GitGateway
+from fathom.external.language_profiles import PYTHON
+from fathom.external.languages import LanguageGateway
+from fathom.use_cases.interfaces import (
     CodeHost,
     Environment,
 )
-from clean_eval.use_cases.rules.review import (
+from fathom.use_cases.rules.review import (
     finalize_review,
     parse_rules,
 )
@@ -73,9 +73,7 @@ from tests.use_cases.fakes import (
     MemoryLanguage,
 )
 
-PACKAGE = os.path.join(
-    ROOT, "clean_eval"
-)  # what `python -I` runs: the checkout's package, as the skills and the action
+PACKAGE = os.path.join(ROOT, "fathom")  # what `python -I` runs: the checkout's package, as the skills and the action
 # The CI agent's folders a tool call names: "<ws>" in it stands for the sandbox's workspace, and so on.
 SANDBOX_FOLDERS = ("base", "ws", "ctx", "agent")
 
@@ -116,9 +114,14 @@ def github_app_token_basic(
 @pytest.fixture
 def variables_of_each_kind():
     """Variables of each kind the environment gateway reads ({name: value}, for `environ`): a path list with an empty
-    entry (CE_ROOTS), an empty one (CE_EMPTY, how the guard gets no roots), a plain one (CE_X) and one that is not set
-    (CE_UNSET)."""
-    return {"CE_ROOTS": os.pathsep.join(["/a", "", "/b c"]), "CE_EMPTY": "", "CE_X": "1", "CE_UNSET": None}
+    entry (FATHOM_ROOTS), an empty one (FATHOM_EMPTY, how the guard gets no roots), a plain one (FATHOM_X) and one that is not set
+    (FATHOM_UNSET)."""
+    return {
+        "FATHOM_ROOTS": os.pathsep.join(["/a", "", "/b c"]),
+        "FATHOM_EMPTY": "",
+        "FATHOM_X": "1",
+        "FATHOM_UNSET": None,
+    }
 
 
 # Repositories: real throwaway ones, and the in-memory fake.
@@ -536,7 +539,7 @@ def gh(
     monkeypatch,
 ):
     """The `gh` CLI as GitHubGateway runs it: an autospecced MagicMock of subprocess.run, patched into
-    clean_eval.external.github only (the module's `subprocess` becomes the real one with `run` mocked, so git and the
+    fathom.external.github only (the module's `subprocess` becomes the real one with `run` mocked, so git and the
     rest of the process still run for real). `request.param` lists its replies to successive calls, each {"out": stdout
     (a str, or anything else as JSON), "err": stderr, "exit": status}, any of them left out ("", "", 0); unparametrized,
     every call succeeds with {}. Each call holds the argv and the stdin (`input`) the gateway passed."""
@@ -562,7 +565,7 @@ def gh(
             "",
         )
     monkeypatch.setattr(
-        "clean_eval.external.github.subprocess",
+        "fathom.external.github.subprocess",
         SimpleNamespace(
             **{**vars(subprocess), "run": run},
         ),
@@ -587,8 +590,8 @@ def review_threads_view():
 
 @pytest.fixture
 def thread_reviews():
-    """A PR's reviews as `gh api --paginate` prints them: review 5 by the app clean-eval[bot], at "r5"."""
-    return [{"id": 5, "user": {"login": "clean-eval[bot]", "type": "Bot"}, "body": "r", "html_url": "r5"}]
+    """A PR's reviews as `gh api --paginate` prints them: review 5 by the app fathom[bot], at "r5"."""
+    return [{"id": 5, "user": {"login": "fathom[bot]", "type": "Bot"}, "body": "r", "html_url": "r5"}]
 
 
 @pytest.fixture
@@ -612,7 +615,7 @@ def structured_review_threads():
         "size": 2,
         "comments": [
             {
-                "author": "clean-eval[bot]",
+                "author": "fathom[bot]",
                 "by_app": True,
                 "body": "r",
                 "id": "review-5",
@@ -775,9 +778,13 @@ def guard_env(
     sandbox,
 ):
     """The Environment the hook reads its roots from: an autospecced mock whose paths() gives the `sandbox` folders
-    a CI run sets, ws and ctx for CE_GUARD_READ_ROOTS and agent for CE_GUARD_WRITE_ROOTS. `request.param` replaces
-    a variable's folders, by name: {"CE_GUARD_READ_ROOTS": []} for no read roots."""
-    roots = {"CE_GUARD_READ_ROOTS": ["ws", "ctx"], "CE_GUARD_WRITE_ROOTS": ["agent"], **getattr(request, "param", {})}
+    a CI run sets, ws and ctx for FATHOM_GUARD_READ_ROOTS and agent for FATHOM_GUARD_WRITE_ROOTS. `request.param` replaces
+    a variable's folders, by name: {"FATHOM_GUARD_READ_ROOTS": []} for no read roots."""
+    roots = {
+        "FATHOM_GUARD_READ_ROOTS": ["ws", "ctx"],
+        "FATHOM_GUARD_WRITE_ROOTS": ["agent"],
+        **getattr(request, "param", {}),
+    }
     mock = create_autospec(Environment, instance=True)
     mock.paths.side_effect = lambda name: [getattr(sandbox, folder) for folder in roots.get(name, [])]
     return mock
@@ -788,7 +795,7 @@ def guard_env(
 
 @pytest.fixture
 def cli_runner():
-    """Runs the command line in-process, through click: `cli_runner.invoke(cli.clean_eval, args)` returns the result,
+    """Runs the command line in-process, through click: `cli_runner.invoke(cli.fathom, args)` returns the result,
     with its `exit_code` and what the command printed (`stdout`, `stderr`). An exception the command line doesn't turn
     into an exit status propagates, so a test fails on it with its traceback."""
     return CliRunner(
@@ -798,7 +805,7 @@ def cli_runner():
 
 @pytest.fixture
 def run_cli():
-    """Runs the command line as the skills and the action do, `python -I <checkout>/clean_eval <arguments>`, in a
+    """Runs the command line as the skills and the action do, `python -I <checkout>/fathom <arguments>`, in a
     subprocess: call it with the arguments and the folder to run in (`cwd`), and any other keyword of subprocess.run;
     it returns the CompletedProcess, with text output (tests.helpers.CommandLine, on this checkout's package)."""
     return CommandLine(
@@ -874,7 +881,7 @@ def context_files(
 
 @pytest.fixture
 def cli_commands():
-    """The commands of the command line, in the order its usage (`clean_eval --help`) lists them."""
+    """The commands of the command line, in the order its usage (`fathom --help`) lists them."""
     return [
         "action",
         "assess",
@@ -900,11 +907,11 @@ def house_rules_history():
             "subject": "init",
             "files": {
                 "a.py": "x = 1\n",
-                ".clean-eval/rules/house.md": "| H-01 | blocker | Low | house rule |\n",
-                ".clean-eval/review.json": '{"exclude": ["Q-*"]}',
+                ".fathom/rules/house.md": "| H-01 | blocker | Low | house rule |\n",
+                ".fathom/review.json": '{"exclude": ["Q-*"]}',
             },
         },
-        {"subject": "empty the house rules", "files": {".clean-eval/rules/house.md": "nothing\n"}},
+        {"subject": "empty the house rules", "files": {".fathom/rules/house.md": "nothing\n"}},
     ]
 
 
@@ -952,11 +959,11 @@ def app_with_readme_history():
 
 @pytest.fixture
 def v1_policy_history():
-    """A module and a .clean-eval/risk-model.json of the v1 model, which doesn't validate, committed a day ago."""
+    """A module and a .fathom/risk-model.json of the v1 model, which doesn't validate, committed a day ago."""
     return [
         {
             "subject": "init",
-            "files": {"a/b.py": "x = 1\n", ".clean-eval/risk-model.json": '{"window_days": 30}'},
+            "files": {"a/b.py": "x = 1\n", ".fathom/risk-model.json": '{"window_days": 30}'},
             "when": Dates.days_ago(1),
         }
     ]
@@ -1026,9 +1033,9 @@ def unplaced_finding(
 
 @pytest.fixture
 def unsanitized_report():
-    """A report.md as the review agent may write it, before CI sanitizes it: with a clean-eval marker of its own and a
+    """A report.md as the review agent may write it, before CI sanitizes it: with a fathom marker of its own and a
     GitHub token."""
-    return "## Review\n<!-- clean-eval:pr-review tier=Low -->\nghp_" + "x" * 36
+    return "## Review\n<!-- fathom:pr-review tier=Low -->\nghp_" + "x" * 36
 
 
 @pytest.fixture
@@ -1212,7 +1219,7 @@ def post_args(
 
 # Claude Code, the CI agent: its gateway over real folders, with its CLI and npm mocked.
 
-GUARD = "python -I /action/clean_eval guard || exit 2"  # the PreToolUse hook the composition root passes
+GUARD = "python -I /action/fathom guard || exit 2"  # the PreToolUse hook the composition root passes
 
 
 @pytest.fixture
@@ -1302,7 +1309,7 @@ def claude_runs(
     npm_installs,
 ):
     """subprocess.Popen as the Claude Code gateway starts claude: an autospecced MagicMock, patched into
-    clean_eval.external.claude_code only, with `npm_installs` as its subprocess.run. `request.param` is how the run
+    fathom.external.claude_code only, with `npm_installs` as its subprocess.run. `request.param` is how the run
     goes: {"exit": status, "out": its transcript, "timeouts": how many of the gateway's waits for it time out first,
     "interrupted": an exception the wait then raises instead, claude still running} (by default 0, "done", 0, None); or
     an exception, which starting claude raises. The process is `claude_runs.return_value`, and
@@ -1320,7 +1327,7 @@ def claude_runs(
         ).communicate
         process.returncode = process.poll.return_value = None  # running, until the wait ends
     monkeypatch.setattr(
-        "clean_eval.external.claude_code.subprocess",
+        "fathom.external.claude_code.subprocess",
         SimpleNamespace(
             **{**vars(subprocess), "run": npm_installs, "Popen": popen},
         ),
@@ -1334,7 +1341,7 @@ def oidc_tokens(
     monkeypatch,
 ):
     """GitHub's OIDC token endpoint as the Claude Code gateway calls it (urllib.request.urlopen): an autospecced
-    MagicMock patched into clean_eval.external.claude_code only. `request.param` lists its replies to successive calls,
+    MagicMock patched into fathom.external.claude_code only. `request.param` lists its replies to successive calls,
     each a token it issues (a str), a raw body (bytes) or an exception it raises; past them, or unparametrized, the
     n-th call issues "jwt-<n>" (tests.external.fakes.TokenEndpoint). Each call holds the Request the gateway made."""
     endpoint = TokenEndpoint(
@@ -1342,7 +1349,7 @@ def oidc_tokens(
     )
     urlopen = create_autospec(urllib.request.urlopen, side_effect=endpoint.respond)
     monkeypatch.setattr(
-        "clean_eval.external.claude_code.urllib",
+        "fathom.external.claude_code.urllib",
         SimpleNamespace(
             parse=urllib.parse,
             request=SimpleNamespace(
@@ -1359,12 +1366,12 @@ def claude_installed(
     monkeypatch,
 ):
     """Whether `claude` is on the PATH the gateway looks on: `request.param`, True by default. shutil.which is mocked in
-    clean_eval.external.claude_code only; the mock is returned."""
+    fathom.external.claude_code only; the mock is returned."""
     which = MagicMock(
         return_value="/usr/bin/claude" if getattr(request, "param", True) else None,
     )
     monkeypatch.setattr(
-        "clean_eval.external.claude_code.shutil",
+        "fathom.external.claude_code.shutil",
         SimpleNamespace(
             which=which,
         ),
