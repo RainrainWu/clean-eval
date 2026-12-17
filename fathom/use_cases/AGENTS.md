@@ -17,13 +17,14 @@ reaches this layer as domain models.
 - **Use cases** take implementations of the interfaces as parameters, e.g. `rate_working_tree(git, fs, languages,
   coverage, clock, policy)`. They call only the interfaces' abstract methods, and never build a gateway or import an
   outer layer. They never name a language either: the command line hands them the languages a rating reads.
-- **The feature:** `heatmap.py` (rate, level, summarize and publish the heat map and the atlas). It also holds the CI run
-  (`run_heatmap_action`), which the `action` command runs.
+- **The feature:** `heatmap.py` (rate, level, summarize and publish the heat map, the atlas and the AGENTS.md risk
+  maps). It also holds the CI run (`run_heatmap_action`), which the `action` command runs.
 - **Shared:** `store.py` holds the files of a run, and `ci.py` the steps every CI run shares (its folders, the agent's
   run on its `AgentTask` and its redacted transcript, what the run reports to its `Runner`).
 - **`rules/`** holds the business rules: pure functions over domain models that take no interfaces. They follow the
-  same feature (`heatmap.py`, and `labels.py`: what drives each module's risk, and `atlas.py`: each module's card and the index), plus `run.py` (what a CI run's report
-  is cleaned of) and `analysis.py` for reading code.
+  same feature (`heatmap.py`; `labels.py`: what drives each module's risk; `atlas.py`: each module's card and the
+  index; `agents.py`: each folder's risk map in its AGENTS.md, and the only module paths it may render), plus `run.py`
+  (what a CI run's report is cleaned of) and `analysis.py` for reading code.
 
 **Constraints**
 - Import only the domain, this layer, the stdlib modules in `PURE_IMPORTS`, pydantic, and `fathom.settings`. A use

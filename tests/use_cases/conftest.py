@@ -58,6 +58,7 @@ from fathom.use_cases.interfaces import (
     Runner,
     SourceLanguage,
 )
+from fathom.use_cases.rules.agents import AGENTS_MARKERS
 from fathom.use_cases.rules.atlas import CARD_MARKER
 from fathom.use_cases.rules.heatmap import MARKERS
 from tests.use_cases.fakes import (
@@ -252,6 +253,14 @@ def atlas_presenter(
         **{
             "card.side_effect": lambda card: "%s\n# %s\n" % (CARD_MARKER, card.module),
             "index.side_effect": lambda index: "<!-- fathom:atlas fingerprint=%s -->\n" % index.fingerprint,
+            "agents_section.side_effect": lambda section: (
+                "%s\n%s\n%s\n"
+                % (
+                    AGENTS_MARKERS[0],
+                    " ".join("%s=%s" % (row.name, row.link) for row in section.rows),
+                    AGENTS_MARKERS[1],
+                )
+            ),
             **getattr(request, "param", {}),
         }
     )
@@ -581,6 +590,18 @@ def svg_path():
 def atlas_folder():
     """The atlas folder, beside the README in its docs/ folder."""
     return "/repo/docs/atlas"
+
+
+@pytest.fixture
+def agents_md_files():
+    """The `files` of a repository whose AGENTS.md files an earlier run touched: the root's holds its own rules and a
+    stale section; src/core's holds only a section, and src/api's only its own text."""
+    stale = AGENTS_MARKERS[0] + "\nstale\n" + AGENTS_MARKERS[1] + "\n"
+    return {
+        "/repo/AGENTS.md": "# Rules\n\nKeep it  tidy.\n\n" + stale + "\n## After\n",
+        "/repo/src/core/AGENTS.md": stale,
+        "/repo/src/api/AGENTS.md": "# The API\n",
+    }
 
 
 @pytest.fixture

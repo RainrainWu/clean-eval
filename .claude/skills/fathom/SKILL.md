@@ -38,13 +38,13 @@ fails or writes invalid JSON, continue without it and say the levels are static-
 `FATHOM readme <OUT>/data.json [--judgement <OUT>/judgement.json]` puts the treemap into the `## Risk Heat Map` section of
 `README.md` (between `<!-- fathom:start -->` and `<!-- fathom:end -->`) and writes
 `docs/risk-heatmap.svg`, and the atlas in `docs/atlas/`: a card per module and its index, `README.md` (`--atlas ""`
-for none). It writes nothing when the ratings are unchanged. That is the only output: don't publish the heat map
+for none), plus a risk map in each folder's `AGENTS.md`, two levels deep (`--agents-md-depth N|off`). It writes nothing when the ratings are unchanged. That is the only output: don't publish the heat map
 anywhere else. Don't commit unless asked.
 
 ## Step 4 - Report
 
 `FATHOM report <OUT>/data.json [--judgement ...]` gives a summary table. Tell the user the three highest `overall` modules
-with one clause each on what drives them (their top labels), what changed in the README and the atlas (`git diff --stat README.md docs/`), and
+with one clause each on what drives them (their top labels), what changed in the README and the atlas (`git diff --stat README.md docs/ '*AGENTS.md'`), and
 any caveat from the notes. Offer, never run: another `--depth`, a dig into one red module.
 
 ## CI mode

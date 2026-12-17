@@ -12,7 +12,7 @@
 | `untested` | 8.6 | Unverified 13.6 | 3 | 8 of 11 functions linked to tests |
 | `single-scale-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.1 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `large-module` | 0.4 | Business Impact 1.9 | 106 | 2% of the repository's code |
+| `large-module` | 0.4 | Business Impact 1.8 | 106 | 2% of the repository's code |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 | `runs-commands` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/git.py:19 |
 

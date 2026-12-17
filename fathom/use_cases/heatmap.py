@@ -61,6 +61,17 @@ from fathom.use_cases.interfaces import (
     SourceLanguage,
 )
 from fathom.use_cases.rules import analysis
+from fathom.use_cases.rules.agents import (
+    agents_depth,
+    agents_path,
+    agents_section,
+    ancestor_folders,
+    merge_section,
+    safe_path,
+    section_folders,
+    section_span,
+    without_section,
+)
 from fathom.use_cases.rules.analysis import (
     dependents,
     file_signals,
@@ -726,6 +737,74 @@ def atlas_file(
     return fs.join(folder, *path.split("/"))
 
 
+# Use case: each folder's risk map in its AGENTS.md, between fathom's markers, through the FileSystem interface and an
+# AtlasPresenter. A folder's file is written only when its text changed; a section a folder no longer gets is taken out,
+# and a file left empty by that is removed. A module whose path could carry instructions is left out, and named.
+
+
+def publish_agents_md(
+    fs: FileSystem,
+    presenter: AtlasPresenter,
+    root: str,
+    heatmap: Heatmap,
+    depth: Optional[int],
+    atlas: str,
+) -> tuple[AtlasUpdate, list[str]]:
+    """Refresh the risk maps of the finalized `heatmap` in the AGENTS.md files under `root`, `depth` folder levels deep
+    (none when None), linking to the cards in the `atlas` folder (relative to `root`; no links when empty). Returns
+    what it did, relative to `root`, and the module names it left out."""
+    skipped = sorted(module.name for module in heatmap.modules if not safe_path(module.name))
+    modules = [module for module in heatmap.modules if safe_path(module.name)]
+    sections = {
+        agents_path(folder): presenter.agents_section(agents_section(folder, modules, depth or 0, atlas))
+        for folder in section_folders(modules, depth)
+    }
+    written: list[str] = []
+    removed: list[str] = []
+    for folder in agents_candidates(heatmap):
+        path = agents_path(folder)
+        file = atlas_file(fs, root, path)
+        if fs.is_link(file):
+            continue
+        existing = fs.read_text(file) if fs.is_file(file) else None
+        text = agents_text(existing, sections.get(path))
+        if text is None or text == existing:
+            continue
+        if text:
+            fs.write_text(file, text)
+            written.append(path)
+        else:
+            fs.remove(file)
+            removed.append(path)
+    update = AtlasUpdate(
+        written=written,
+        removed=removed,
+    )
+    return update, skipped
+
+
+def agents_candidates(
+    heatmap: Heatmap,
+) -> list[str]:
+    """The folders whose AGENTS.md may hold fathom's section: every safe folder that holds a module or a source file."""
+    paths = [module.name for module in heatmap.modules]
+    paths += [source.path for module in heatmap.modules for source in module.source_files]
+    return sorted(folder for folder in ancestor_folders(paths) if not folder or safe_path(folder))
+
+
+def agents_text(
+    existing: Optional[str],
+    section: Optional[str],
+) -> Optional[str]:
+    """A folder's AGENTS.md with its new `section`, or without fathom's when it gets none ("" when nothing is left);
+    None when there is nothing of fathom's to take out."""
+    if section is not None:
+        return merge_section(existing, section)
+    if existing is None or section_span(existing) is None:
+        return None
+    return without_section(existing)
+
+
 def finalize_heatmap_report(
     fs: FileSystem,
     env: Environment,
@@ -789,6 +868,31 @@ def level_with_the_agent(
     return agent_judgement(fs, env, log, folders)
 
 
+def publish_maps(
+    fs: FileSystem,
+    presenter: AtlasPresenter,
+    log: RunLog,
+    folders: RunFolders,
+    settings: Settings,
+    heatmap: Heatmap,
+    policy: Policy,
+) -> bool:
+    """Refresh the atlas (unless its setting is empty) and the AGENTS.md risk maps of the finalized `heatmap` in the
+    workspace; whether either changed a file."""
+    changed = False
+    atlas = settings.heatmap.atlas.strip("/")
+    if atlas:
+        refreshed = publish_atlas(fs, presenter, fs.join(folders.workspace, atlas), heatmap, policy)
+        log.show("%s: %d written, %d removed" % (atlas, len(refreshed.written), len(refreshed.removed)))
+        changed = refreshed.changed
+    depth = agents_depth(settings.heatmap.agents_md_depth, policy)
+    agents, skipped = publish_agents_md(fs, presenter, folders.workspace, heatmap, depth, atlas)
+    for name in skipped:
+        log.warning("left out of the AGENTS.md risk maps, its path could carry instructions: %r" % name)
+    log.show("AGENTS.md: %d written, %d removed" % (len(agents.written), len(agents.removed)))
+    return changed or agents.changed
+
+
 def publish_heatmap(
     fs: FileSystem,
     env: Environment,
@@ -804,7 +908,7 @@ def publish_heatmap(
 ) -> StepOutputs:
     """Put the heat map into the settings' README, diagram and atlas folder (relative to the workspace; no atlas when
     the setting is empty) and write its report: the summary as the run's report, the finalized heat map as its result;
-    its step output `changed`, whether any of the three changed. Each gets its own copy of the heat map, since
+    its step output `changed`, whether any of them changed, the AGENTS.md risk maps included. Each gets its own copy of the heat map, since
     finalizing one applies the levels in place."""
     readme = settings.heatmap.readme
     update = update_readme(
@@ -818,13 +922,7 @@ def publish_heatmap(
     )
     final, text = summarize_heatmap(report, heatmap.model_copy(deep=True), judgement, policy)
     log.show("%s: %s (fingerprint %s)" % (readme, "updated" if update.changed else "unchanged", update.fingerprint))
-    changed = update.changed
-    if settings.heatmap.atlas:
-        refreshed = publish_atlas(fs, atlas, fs.join(folders.workspace, settings.heatmap.atlas), update.heatmap, policy)
-        log.show(
-            "%s: %d written, %d removed" % (settings.heatmap.atlas, len(refreshed.written), len(refreshed.removed))
-        )
-        changed = changed or refreshed.changed
+    changed = publish_maps(fs, atlas, log, folders, settings, update.heatmap, policy) or update.changed
     fs.write_text(fs.join(folders.out, "heatmap.md"), text)
     save_heatmap(fs, final, fs.join(folders.out, "result.json"))
     finalize_heatmap_report(fs, env, folders.out)

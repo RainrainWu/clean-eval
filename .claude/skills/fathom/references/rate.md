@@ -137,6 +137,8 @@ A repository tunes the numbers above in `.fathom/risk-model.json`: a JSON object
 `_` are comments). Every value is checked; an unknown key or a v1-model file (`window_days`, `likelihood_weights`, ...)
 is refused with a message. It is tuned by hand.
 Example: `{"business_weights": {"dependents": 0.4}, "depth": 4}`.
+`agents_md_depth` (default 2; a whole number, or `"off"`) is how many folder levels below the root get a risk map in
+their `AGENTS.md` (`publish.md`); `readme --agents-md-depth` and the action's `agents-md-depth` input override it.
 
 ### Rating only some paths of a large code base
 

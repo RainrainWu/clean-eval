@@ -16,6 +16,10 @@ from fathom.adaptor.presenters import (
     SvgDiagramPresenter,
     squarify,
 )
+from fathom.use_cases.rules.agents import (
+    AGENTS_MARKERS,
+    agents_section,
+)
 from fathom.use_cases.rules.atlas import (
     CARD_MARKER,
     INDEX,
@@ -160,6 +164,37 @@ class TestMarkdownAtlasPresenter:
         assert "`main` at `abc1234`" in text
         assert "| **`src/`** | 🔴 Critical · 2 modules | `untested` ×2, `writes-database` ×1 |" in text
         assert "| &nbsp;&nbsp;[`api`](src/api.md) | 🔴 90 | `writes-database`, `untested` |" in text
+
+
+@pytest.mark.parametrize(
+    "ratings",
+    [lfc(lambda specs: [*specs, {"name": "src/(files)"}], lf("atlas_ratings"))],
+    indirect=True,
+)
+class TestAgentsSection:
+    """A folder's risk map as Markdown, between fathom's markers: a row per module or subfolder, riskiest first, with
+    its band, score and labels."""
+
+    def test_the_root_rolls_up_its_subfolders(
+        self,
+        heatmap,
+    ):
+        text = MarkdownAtlasPresenter().agents_section(agents_section("", heatmap.modules, 1, "docs/atlas"))
+        assert text.startswith(AGENTS_MARKERS[0] + "\n## Risk map\n")
+        assert text.endswith("\n" + AGENTS_MARKERS[1] + "\n")
+        rows = [line for line in text.splitlines() if line.startswith("| [")]
+        assert rows == [
+            "| [`src/`](src/AGENTS.md) | 🔴 Critical 90 · 3 modules | `untested` ×2, `writes-database` ×1 |",
+            "| [`tools`](docs/atlas/tools.md) | 🟢 Low 5 |  |",
+        ]
+
+    def test_a_folder_lists_its_modules_with_their_labels(
+        self,
+        heatmap,
+    ):
+        text = MarkdownAtlasPresenter().agents_section(agents_section("src", heatmap.modules, 1, ""))
+        assert "| `api` | 🔴 Critical 90 | `writes-database`, `untested` |" in text
+        assert "| `(files)` | 🟡 Moderate 40 |  |" in text
 
 
 @pytest.mark.parametrize(

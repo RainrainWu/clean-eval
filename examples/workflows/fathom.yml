@@ -34,4 +34,5 @@ jobs:
             README.md
             docs/risk-heatmap.svg
             docs/atlas/
+            **/AGENTS.md
           body: Automated refresh by fathom.

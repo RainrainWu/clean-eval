@@ -72,8 +72,30 @@ class AtlasIndex(BaseModel):
     rows: list[IndexRow] = []
 
 
+class AgentsRow(BaseModel):
+    """One row of a folder's risk map in its AGENTS.md: a module it holds, with its overall score and the labels that
+    drive it, or a subfolder, with the worst of its modules and how many of them each label drives. Each links to more:
+    a module to its card, a subfolder to its own AGENTS.md or the atlas index (None when there is no atlas)."""
+
+    name: str  # relative to the folder; a subfolder's ends with "/"
+    band: Band
+    overall: Score  # a subfolder's is its riskiest module's
+    modules: Count = 1  # the modules a subfolder holds
+    labels: list[tuple[Label, Count]] = []  # a module's, once each; a subfolder's, with how many modules each drives
+    link: Optional[str] = None  # relative to the folder's AGENTS.md
+
+
+class AgentsSection(BaseModel):
+    """A folder's risk map, the section fathom keeps in its AGENTS.md: the modules and subfolders it holds, riskiest
+    first."""
+
+    folder: str  # relative to the repository; "" is its root
+    rows: list[AgentsRow] = []
+
+
 class AtlasUpdate(BaseModel):
-    """What refreshing the atlas folder did: the files it wrote and the stale cards it removed, relative to the folder."""
+    """What refreshing the atlas did: the files it wrote and those it removed, relative to the folder it refreshed (the
+    atlas folder for the cards, the repository for the AGENTS.md files)."""
 
     written: list[str] = []
     removed: list[str] = []

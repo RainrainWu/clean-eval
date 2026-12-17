@@ -10,7 +10,6 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 29.8 | Business Impact 45.5, Side Effects & Reversibility 25.0 | 5 | 5 modules depend on it |
-| `large-module` | 0.7 | Business Impact 1.0 | 57 | 1% of the repository's code |
 
 ## Files
 

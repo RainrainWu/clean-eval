@@ -96,6 +96,11 @@ class HeatmapSettings(BaseModel):
         alias="FATHOM_ATLAS",
         description="the atlas folder, in the workspace (empty: no atlas)",
     )
+    agents_md_depth: str = Field(
+        "",
+        alias="FATHOM_AGENTS_MD_DEPTH",
+        description="how many folder levels below the root get a risk map in their AGENTS.md: a whole number, or off (empty: the risk model's, else 2)",
+    )
     use_claude: bool = Field(
         False,
         alias="FATHOM_USE_CLAUDE",

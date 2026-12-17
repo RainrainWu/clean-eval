@@ -40,8 +40,28 @@ Cards hold no commit or date, so a refresh rewrites only the cards that changed,
 changed. A card whose module is gone is deleted; only a Markdown file that starts with `<!-- fathom:card -->` is ever
 deleted, so the folder can hold pages of your own.
 
+## AGENTS.md risk maps
+
+`readme` also puts a risk map into the `AGENTS.md` of the root and of every folder that holds a module, down to
+`--agents-md-depth` levels below the root (a whole number, `0` for the root only, or `off`; default: the risk model's
+`agents_md_depth`, else 2). It is a section between `<!-- fathom:agents:start -->` and `<!-- fathom:agents:end -->`:
+a table of each module and subfolder the folder holds directly, riskiest first, with its band and score (a subfolder's
+is its riskiest module's, with its module count) and the top 3 labels that drive it. A module links to its card, a
+subfolder to its own `AGENTS.md`, or to the atlas index below the depth. It holds labels only, no evidence: ask for
+that, or open the card.
+
+- The section replaces fathom's earlier one in place, or is appended to the file, or makes a new file; nothing outside
+  the markers changes, and a file is written only when its text changed.
+- A folder that no longer gets a map (beyond the depth, or `off`) loses its section, and a file left empty is
+  deleted. Only folders that hold rated code are looked at, and a symlinked `AGENTS.md` is never touched.
+- Agents read `AGENTS.md` as instructions, so a map holds only bands, numbers, labels and module paths of plain
+  characters (letters, digits, `.`, `_`, `-`, parentheses; no `..`, at most 200 characters). A module with any other
+  path is left out, and `readme` names it.
+- Claude Code reads `CLAUDE.md`, not `AGENTS.md`: a Claude Code repository imports it with a `CLAUDE.md` of `@AGENTS.md`
+  in each folder.
+
 ## In CI
 
-The GitHub Action (`fathom`) rates the checkout, refreshes README, SVG and atlas in the workspace (input `atlas`,
-output `changed`) and puts the summary in the job summary. It never commits: the example workflow opens a pull request
-with `README.md`, `docs/risk-heatmap.svg` and `docs/atlas/` when they changed.
+The GitHub Action (`fathom`) rates the checkout, refreshes README, SVG, atlas and the AGENTS.md risk maps in the workspace
+(inputs `atlas` and `agents-md-depth`, output `changed`) and puts the summary in the job summary. It never commits: the example workflow opens a pull request
+with `README.md`, `docs/risk-heatmap.svg`, `docs/atlas/` and `**/AGENTS.md` when they changed.

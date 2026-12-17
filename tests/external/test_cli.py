@@ -239,6 +239,14 @@ class TestReadme:
         assert first.returncode == 0, first.stderr
         assert json.loads(status.read_text())["readme_changed"]
         assert json.loads(status.read_text())["atlas_changed"]
+        assert json.loads(status.read_text())["agents_changed"]
+        assert (
+            "## Risk map"
+            in Path(
+                repo.path,
+                "AGENTS.md",
+            ).read_text()
+        )
         text = Path(
             repo.path,
             "README.md",
@@ -254,6 +262,7 @@ class TestReadme:
         assert "unchanged" in again.stdout
         assert not json.loads(status.read_text())["readme_changed"]
         assert not json.loads(status.read_text())["atlas_changed"]
+        assert not json.loads(status.read_text())["agents_changed"]
         assert Path(
             repo.path,
             "docs",
@@ -274,6 +283,31 @@ class TestReadme:
             "docs",
             "atlas",
         ).exists()
+
+    def test_agents_md_depth_off_writes_no_risk_map(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        result = run_cli("readme", str(tmp_path / "data.json"), "--agents-md-depth", "off", cwd=repo.path)
+        assert result.returncode == 0, result.stderr
+        assert not Path(
+            repo.path,
+            "AGENTS.md",
+        ).exists()
+
+    def test_an_invalid_agents_md_depth_fails(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        result = run_cli("readme", str(tmp_path / "data.json"), "--agents-md-depth", "deep", cwd=repo.path)
+        assert result.returncode == 1
+        assert "fathom: agents-md-depth takes a whole number or off" in result.stderr
 
 
 @pytest.mark.parametrize("history", [lf("v1_policy_history")], indirect=True)

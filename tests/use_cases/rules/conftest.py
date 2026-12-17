@@ -16,6 +16,7 @@ import pytest
 
 from fathom.domain.rating import AspectScores
 from fathom.domain.run import Secrets
+from fathom.use_cases.rules.agents import AGENTS_MARKERS
 from fathom.use_cases.rules.heatmap import (
     MARKERS,
     SECTION_HEADING,
@@ -216,3 +217,23 @@ def untested_facts():
     """`facts` overrides of a small module no test reaches, with one TODO: Unverified drives it, and its TODO is too
     small to be a label."""
     return {"linked_functions": 0, "linked_test_files": 0, "linked_test_loc": 0.0, "test_scales": {}, "todo": 1}
+
+
+@pytest.fixture
+def deep_ratings():
+    """The `ratings` specs of a tree three folders deep: src/api (90), src/core.py (60) and src/lib/deep/x (50) under
+    src, and tools (5) at the root."""
+    return [
+        {"name": "src/api", "biz": 90},
+        {"name": "src/lib/deep/x", "biz": 50},
+        {"name": "src/core.py", "biz": 60},
+        {"name": "tools", "biz": 5, "effects": 5, "entropy": 5, "unverified": 5},
+    ]
+
+
+@pytest.fixture
+def agents_sections():
+    """fathom's section of a folder's AGENTS.md as str.format fills it into a test's text: `s` the section, `n` an
+    earlier one, `bare` the earlier one without its newline."""
+    new = AGENTS_MARKERS[0] + "\nthe earlier map\n" + AGENTS_MARKERS[1]
+    return {"s": AGENTS_MARKERS[0] + "\nthe map\n" + AGENTS_MARKERS[1] + "\n", "n": new + "\n", "bare": new}

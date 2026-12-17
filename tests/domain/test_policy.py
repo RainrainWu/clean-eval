@@ -141,6 +141,32 @@ class TestPolicy:
             policy.depth = 1
 
 
+class TestAgentsMdDepth:
+    """How many folder levels get an AGENTS.md risk map: 2 by default, a whole number, or off."""
+
+    @pytest.mark.parametrize(("value", "depth"), [(0, 0), (3, 3), ("off", None), (None, None)])
+    def test_the_depth(
+        self,
+        value,
+        depth,
+    ):
+        assert Policy.from_overrides({"agents_md_depth": value}).agents_md_depth == depth
+
+    def test_the_default_is_two(
+        self,
+        policy,
+    ):
+        assert policy.agents_md_depth == 2
+
+    @pytest.mark.parametrize("value", [-1, "2", "none", 1.5])
+    def test_anything_else_is_refused(
+        self,
+        value,
+    ):
+        with pytest.raises(InvalidPolicy):
+            Policy.from_overrides({"agents_md_depth": value})
+
+
 class TestBands:
     """The score bands and the bands they bound."""
 

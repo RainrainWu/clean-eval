@@ -136,6 +136,42 @@ class TestRiskHeatMapInclude:
         assert any("include from the action's input" in note for note in result["notes"])
 
 
+@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+class TestRiskHeatMapAgentsMd:
+    """The atlas puts the root's risk map into its AGENTS.md."""
+
+    def test_the_root_agents_md_gets_a_risk_map(
+        self,
+        action_run,
+        workspace,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        text = Path(
+            workspace.path,
+            "AGENTS.md",
+        ).read_text()
+        assert text.startswith("<!-- fathom:agents:start -->")
+
+
+@pytest.mark.parametrize("action_run", [{"agents_md_depth": "off"}], indirect=True)
+@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+class TestRiskHeatMapAgentsMdDepth:
+    """The atlas with agents-md-depth off: no folder gets a risk map in its AGENTS.md."""
+
+    def test_no_agents_md_is_written(
+        self,
+        action_run,
+        workspace,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        assert not (
+            Path(
+                workspace.path,
+            )
+            / "AGENTS.md"
+        ).exists()
+
+
 @pytest.mark.parametrize("workspace", [lf("covered_workspace")], indirect=True)
 class TestRiskHeatMapCoverage:
     """The atlas with coverage-report: the report it names is read, its paths mapped to the repository's, and the
