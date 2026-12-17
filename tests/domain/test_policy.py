@@ -8,8 +8,8 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import InvalidPolicy
-from clean_eval.domain.policy import (
+from fathom.domain.errors import InvalidPolicy
+from fathom.domain.policy import (
     BANDS,
     Band,
     Policy,

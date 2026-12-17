@@ -1,1 +1,1 @@
-"""Tests of clean_eval/adaptor: the presenters."""
+"""Tests of fathom/adaptor: the presenters."""

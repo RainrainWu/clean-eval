@@ -4,8 +4,8 @@ Rules the `pr-review` skill applies. Every finding cites exactly one rule ID so 
 which rules catch real problems and which are noise. Edit freely; `/retro` proposes changes with evidence.
 
 The rules of each category are in a file of their own, read after this one: `architecture.md`, `data.md`,
-`quality.md` and `risk.md`. A repository's `.clean-eval/rules/<name>.md` replaces the file of that name or adds
-one, and its `.clean-eval/review.json` can narrow which rules apply.
+`quality.md` and `risk.md`. A repository's `.fathom/rules/<name>.md` replaces the file of that name or adds
+one, and its `.fathom/review.json` can narrow which rules apply.
 
 Rule fields:
 - **Severity** — `blocker` (must fix before merge), `major` (should fix), `minor` (nit / optional).

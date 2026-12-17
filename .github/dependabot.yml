@@ -5,7 +5,7 @@ updates:
   - package-ecosystem: github-actions
     directories:
       - "/"
-      - "/risk-heat-map"
+      - "/atlas"
       - "/pr-review"
       - "/retro"
     schedule:

@@ -3,8 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from clean_eval.domain.errors import InvalidOutput
-from clean_eval.domain.review import AgentReview
+from fathom.domain.errors import InvalidOutput
+from fathom.domain.review import AgentReview
 
 
 class TestFromValidation:

@@ -1,23 +1,23 @@
 ---
 name: retro
-description: Look back on the PRs merged over a period (e.g. "last 90 days", "since 2026-08-01"), read what people said in their reviews, and propose which review rules to add or change, each backed by the review comments that call for it - a problem people raised that no rule covers, or a reviewer disputing how clean-eval read a rule. Use when asked for a retrospective of the reviews, or to find gaps or disagreements in the review rules.
+description: Look back on the PRs merged over a period (e.g. "last 90 days", "since 2026-08-01"), read what people said in their reviews, and propose which review rules to add or change, each backed by the review comments that call for it - a problem people raised that no rule covers, or a reviewer disputing how fathom read a rule. Use when asked for a retrospective of the reviews, or to find gaps or disagreements in the review rules.
 ---
 
 # Retro — learn from the review conversations, refine the rules
 
 Reads the review conversations of the PRs merged in a period and finds two kinds of case:
-- **Gap:** a person raised a problem that no rule covers, or that a rule covers but clean-eval's review on that PR
+- **Gap:** a person raised a problem that no rule covers, or that a rule covers but fathom's review on that PR
   didn't flag.
-- **Disagreement:** a person replied to a clean-eval finding to dispute it or read the rule differently, or reviewers
+- **Disagreement:** a person replied to a fathom finding to dispute it or read the rule differently, or reviewers
   disagreed with each other about what a rule asks.
 
 It turns them into **proposals**: rules to add and rules to change, each listing the review comments behind it. Output
 is advice with evidence; nothing changes without a person deciding. Later fixes and reverts are not evidence here: they
 are as often a product decision or a clarification between colleagues as a missed problem. The risk model
-(`.clean-eval/risk-model.json`) is tuned by hand, not by the retro.
+(`.fathom/risk-model.json`) is tuned by hand, not by the retro.
 
-**Paths.** `$SK` = `${CLEAN_EVAL_SKILLS:-.claude/skills}` (where the clean-eval skills live) and `CE` =
-`uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval` (the clean-eval package, in its own uv environment); write commands with those literal prefixes.
+**Paths.** `$SK` = `${FATHOM_SKILLS:-.claude/skills}` (where the fathom skills live) and `FATHOM` =
+`uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom` (the fathom package, in its own uv environment); write commands with those literal prefixes.
 
 ## Steps
 
@@ -25,17 +25,17 @@ are as often a product decision or a clarification between colleagues as a misse
 
 2. **Collect** (needs an authenticated `gh`):
    ```bash
-   uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval history --since <YYYY-MM-DD> --until <YYYY-MM-DD> \
+   uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom history --since <YYYY-MM-DD> --until <YYYY-MM-DD> \
      --out <tmp or output dir>/retro-history.json
    ```
-   Each PR has its `conversation`: the comments people made and clean-eval's own review, each with its `id`, `kind`
+   Each PR has its `conversation`: the comments people made and fathom's own review, each with its `id`, `kind`
    (`review`, `inline`, `conversation`), `author`, `in_reply_to`, `path`, `line` and `url`. A comment marked
    `by_ai_reviewer: true` is another AI reviewer's (one the repository names with `--ai-reviewer <login>`, such as
-   Claude Code Review); any other comment by an app is clean-eval's (`by_app: true`); every other comment is a
+   Claude Code Review); any other comment by an app is fathom's (`by_app: true`); every other comment is a
    person's. `notes` say what couldn't be read or was left out.
 
-3. **Rules in force.** `uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval rules --rev HEAD` prints them: clean-eval's rule files with the repository's
-   own (`.clean-eval/rules/`) over them. Judge the comments against these, not against the rules a PR was reviewed
+3. **Rules in force.** `uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom rules --rev HEAD` prints them: fathom's rule files with the repository's
+   own (`.fathom/rules/`) over them. Judge the comments against these, not against the rules a PR was reviewed
    with: the proposals are for the rules as they are now.
 
 4. **Find the cases.** Read each conversation, following replies through `in_reply_to`. For an inline comment, read
@@ -58,7 +58,7 @@ are as often a product decision or a clarification between colleagues as a misse
 6. **Report** (interactive) in the layout of `$SK/retro/references/report.md`, the one the action renders in CI:
    the counts, the rules to add and to change with a table of the comments behind each, the cases no proposal takes,
    and the notes.
-   Link each comment by its `url`. Ask which proposals to apply. When applying: edit `.clean-eval/rules/<name>.md`
+   Link each comment by its `url`. Ask which proposals to apply. When applying: edit `.fathom/rules/<name>.md`
    (to change a bundled rule, copy `$SK/pr-review/references/rules/<name>.md` there first: it then replaces the
    bundled file), keeping rule IDs unique across all files.
 

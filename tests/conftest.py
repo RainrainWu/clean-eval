@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from clean_eval.domain.policy import Policy
-from clean_eval.domain.rating import (
+from fathom.domain.policy import Policy
+from fathom.domain.rating import (
     AspectScores,
     Evidence,
     Facts,
@@ -29,13 +29,13 @@ from clean_eval.domain.rating import (
     Scores,
     SourceFile,
 )
-from clean_eval.domain.review import (
+from fathom.domain.review import (
     AgentReview,
     AgentTask,
     RiskReport,
     Skill,
 )
-from clean_eval.settings import Settings
+from fathom.settings import Settings
 from tests.action import (
     GH_TOKEN,
     Action,
@@ -107,8 +107,8 @@ RATING: frozendict[str, Any] = frozendict(
 # A README that publishes the heat map: its `## Risk Heat Map` section, the block between the markers as `readme`
 # writes it.
 PUBLISHED_README = (
-    "# Demo\n\n## Risk Heat Map\n\n<!-- risk-heat-map:start -->\n<!-- risk-heat-map:fingerprint=0123456789ab -->\n\n"
-    "![Risk heat map](docs/risk-heatmap.svg)\n<!-- risk-heat-map:end -->\n"
+    "# Demo\n\n## Risk Heat Map\n\n<!-- atlas:start -->\n<!-- atlas:fingerprint=0123456789ab -->\n\n"
+    "![Risk heat map](docs/risk-heatmap.svg)\n<!-- atlas:end -->\n"
 )
 # The repository the action runs on, by default: one commit of one module, with a README that publishes its heat map.
 WORKSPACE: tuple[dict[str, Any], ...] = (
@@ -151,7 +151,7 @@ REVIEW_RULES = """
 | Q-02 | major | Moderate | failure paths |
 | Q-04 | minor | Moderate | clarity |
 """
-# clean-eval's rule files as the tests stand them in, {file name: text}: the policy, and the rules of REVIEW_RULES by
+# fathom's rule files as the tests stand them in, {file name: text}: the policy, and the rules of REVIEW_RULES by
 # category.
 RULE_PACKS = frozendict(
     {
@@ -173,9 +173,9 @@ RISK_REPORT: frozendict[str, Any] = frozendict(
         "max_tier": "High",
         "max_score": 52,
         "effort": "high",
-        "model_source": "clean-eval default",
+        "model_source": "fathom default",
         "model_version": 2,
-        "rules_source": "clean-eval default",
+        "rules_source": "fathom default",
         "rules_version": "abcd1234",
         "files_changed": 1,
         "modules": [],
@@ -279,12 +279,12 @@ def github_token():
 def review_run():
     """The variables of a PR review's run, as action.yml and the runner set them."""
     return {
-        "CE_WORKSPACE": "/runner/work/repo",
-        "CE_OUTPUT_DIR": "/runner/temp/clean-eval",
-        "CE_PR": "7",
-        "CE_POST": "false",
-        "CE_MODEL": "claude-opus-5-5",
-        "CE_MAX_TURNS": "9",
+        "FATHOM_WORKSPACE": "/runner/work/repo",
+        "FATHOM_OUTPUT_DIR": "/runner/temp/fathom",
+        "FATHOM_PR": "7",
+        "FATHOM_POST": "false",
+        "FATHOM_MODEL": "claude-opus-5-5",
+        "FATHOM_MAX_TURNS": "9",
         "GITHUB_OUTPUT": "/runner/outputs",
         "GITHUB_STEP_SUMMARY": "/runner/summary.md",
         "GITHUB_ACTIONS": "true",
@@ -294,7 +294,7 @@ def review_run():
 @pytest.fixture
 def retro_run():
     """The variables a retro's run sets besides a review's: its period, and whether it applies its edits."""
-    return {"CE_SINCE": "2026-01-01", "CE_UNTIL": "2026-02-01"}
+    return {"FATHOM_SINCE": "2026-01-01", "FATHOM_UNTIL": "2026-02-01"}
 
 
 @pytest.fixture
@@ -319,7 +319,7 @@ def skill_actions():
             skill,
             "action.yml",
         ).read_text()
-        for skill in ("risk-heat-map", "pr-review", "retro")
+        for skill in ("atlas", "pr-review", "retro")
     }
 
 
@@ -524,7 +524,7 @@ def published_readme():
 def rule_packs(
     request,
 ):
-    """clean-eval's rule packs, {file name: text}: RULE_PACKS (a policy, CA-01 in architecture.md, and Q-02 and Q-04
+    """fathom's rule packs, {file name: text}: RULE_PACKS (a policy, CA-01 in architecture.md, and Q-02 and Q-04
     in quality.md), or `request.param`."""
     return dict(getattr(request, "param", RULE_PACKS))
 
@@ -678,9 +678,9 @@ def action_run(
     action,
 ):
     """The run of the action by `action` (a subprocess.CompletedProcess) with the inputs in `request.param`: {input:
-    value}, so {"skill": "pr-review", "pr": "7"} sets CE_SKILL and CE_PR. The risk heat map when not parametrized. A
+    value}, so {"skill": "pr-review", "pr": "7"} sets FATHOM_SKILL and FATHOM_PR. The risk heat map when not parametrized. A
     test that runs it again, or after changing the workspace, calls `action.run`."""
-    return action.run(**getattr(request, "param", {"skill": "risk-heat-map"}))
+    return action.run(**getattr(request, "param", {"skill": "atlas"}))
 
 
 @pytest.fixture
@@ -1189,7 +1189,7 @@ def max_effort_at_base_workspace():
     return [
         {
             "message": "init",
-            "files": {"src/a.py": "1\n", "README.md": PUBLISHED_README, ".clean-eval/risk-model.json": effort},
+            "files": {"src/a.py": "1\n", "README.md": PUBLISHED_README, ".fathom/risk-model.json": effort},
             "days_ago": 3,
         },
         {"branch": "feature", "message": "change", "files": {"src/a.py": "2\n"}},
@@ -1205,7 +1205,7 @@ def v1_policy_at_base_workspace():
             "files": {
                 "src/a.py": "1\n",
                 "README.md": PUBLISHED_README,
-                ".clean-eval/risk-model.json": '{"window_days": 30}',
+                ".fathom/risk-model.json": '{"window_days": 30}',
             },
             "days_ago": 3,
         },
@@ -1223,8 +1223,8 @@ def rules_weakened_workspace():
             "files": {
                 "src/a/x.py": "1\n",
                 "README.md": PUBLISHED_README,
-                ".clean-eval/rules/house.md": "| H-01 | blocker | Low | base rule |\n",
-                ".clean-eval/review.json": '{"exclude": ["Q-*"]}',
+                ".fathom/rules/house.md": "| H-01 | blocker | Low | base rule |\n",
+                ".fathom/review.json": '{"exclude": ["Q-*"]}',
             },
             "days_ago": 5,
         },
@@ -1232,8 +1232,8 @@ def rules_weakened_workspace():
             "branch": "feature",
             "message": "weaken rules",
             "files": {
-                ".clean-eval/rules/house.md": "nothing to see\n",
-                ".clean-eval/review.json": '{"include": ["R-05"]}',
+                ".fathom/rules/house.md": "nothing to see\n",
+                ".fathom/review.json": '{"include": ["R-05"]}',
                 "src/a/x.py": "2\n",
             },
         },
@@ -1244,13 +1244,13 @@ def rules_weakened_workspace():
 def selection_at_base_workspace(
     request,
 ):
-    """A pull request's workspace whose base selects the review rules in .clean-eval/review.json: `request.param` (the
+    """A pull request's workspace whose base selects the review rules in .fathom/review.json: `request.param` (the
     file's text), else the architecture rules (CA-*) only, though it excludes CA-06 too."""
     selection = getattr(request, "param", '{"include": ["CA-*"], "exclude": ["CA-06"]}')
     return [
         {
             "message": "init",
-            "files": {"src/a.py": "1\n", "README.md": PUBLISHED_README, ".clean-eval/review.json": selection},
+            "files": {"src/a.py": "1\n", "README.md": PUBLISHED_README, ".fathom/review.json": selection},
             "days_ago": 3,
         },
         {"branch": "feature", "message": "change", "files": {"src/a.py": "2\n"}},
@@ -1303,7 +1303,7 @@ def not_logged_in_replies():
 
 @pytest.fixture
 def levels_plan():
-    """What the fake `claude` writes for risk-heat-map (see `claude_plan`): a judgement.json that levels module src's
+    """What the fake `claude` writes for atlas (see `claude_plan`): a judgement.json that levels module src's
     business impact at 0, with the GitHub token in its reason, and its unverified aspect at 9, out of range."""
     return {
         "agent_files": {
@@ -1325,7 +1325,7 @@ def review_plan():
     rule, and one of a rule that doesn't exist."""
     return {
         "agent_files": {
-            "report.md": f"## Review\nleaked {GH_TOKEN}\n<!-- clean-eval:pr-review tier=Low -->",
+            "report.md": f"## Review\nleaked {GH_TOKEN}\n<!-- fathom:pr-review tier=Low -->",
             "result.json": {
                 "findings": [
                     {"rule": "CA-01", "severity": "minor", "file": "src/billing/a.py", "line": 1, "summary": "inward"},
@@ -1342,7 +1342,7 @@ def go_review_plan():
     billing.go the change touches."""
     return {
         "agent_files": {
-            "report.md": "## Review\n<!-- clean-eval:pr-review tier=Low -->",
+            "report.md": "## Review\n<!-- fathom:pr-review tier=Low -->",
             "result.json": {
                 "findings": [
                     {"rule": "CA-01", "severity": "blocker", "file": "billing/billing.go", "line": 4, "summary": "x"},

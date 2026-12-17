@@ -17,16 +17,16 @@ uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestCla
 
 ## Layout
 
-- **Naming.** `tests/<layer>/.../test_<module>.py` tests `clean_eval/<layer>/.../<module>.py`. Name a new test module
+- **Naming.** `tests/<layer>/.../test_<module>.py` tests `fathom/<layer>/.../<module>.py`. Name a new test module
   after the module it tests.
-- **Imports.** A layer's tests import only that layer and the inner ones, from `clean_eval` and from `tests` alike. So
+- **Imports.** A layer's tests import only that layer and the inner ones, from `fathom` and from `tests` alike. So
   use-case tests run against mocks of the interfaces, never real git, files or `gh`.
 - **Fakes and gateways agree.** In `tests/external/test_git.py`, `test_filesystem.py` and `test_languages.py`,
   the contract checks take a fixture parametrized over the in-memory fake and the gateway, so each check runs on both.
   When either changes, extend the contract.
 - **Top-level tests** span the layers: `test_architecture.py` (the architecture rules), `test_action.py`
   (the GitHub Actions' command end to end, run by each `action.yml`'s line with fake `claude` and `gh`),
-  `test_settings.py` (`clean_eval/settings.py`, which sits beside the layers, and its match with every `action.yml`) and
+  `test_settings.py` (`fathom/settings.py`, which sits beside the layers, and its match with every `action.yml`) and
   `test_release.py` (the release check).
 - **Packages.** Every test folder needs an `__init__.py`: the layers' test modules share names (`test_review.py`,
   `test_heatmap.py`), and the tests import `tests.*`.
@@ -44,7 +44,7 @@ uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestCla
 
 | conftest.py | Fixtures |
 |---|---|
-| `tests/` | The machine: `repo`, `fake_bin`, the autouse `hermetic_git`. A run's environment: `environ` (its variables), `settings_environment` (this process's environment made exactly that, for the test) and `settings` (the `Settings` read from it). Domain models: `today`, `policy`, `facts`, `source_files`, `ratings`, `rating`, `heatmap`, `judgement`. A change under review: `review_rules` (the rules it reads, as one text) and clean-eval's `rule_packs`, `finding`, `agent_review`, `risk_report`, `pull_request` (as gh prints it). A CI run's `agent_task`. The top-level tests: `codebase`; the action's `workspace`, `action`, `action_run` and the fakes' replies; the release check's `released`, `release_check`. Static assets: the settings tests' runs (`anthropic_api_key`, `review_run`, `retro_run`, `action_yml`); the fake `github_token`; the architecture's rule tables (`architecture`) and planted sources (`planted_*`); the action's workspaces (`*_workspace`), the fakes' replies and plans (`*_replies`, `*_plan`, `discounts_pull_request`) and `retro_since`; the release check's steps (`annotated_pre_release`, `forgotten_bump`, ...); the source files every layer reads (`typed_and_loose_functions`, `todo_file`, `package_repository`, `package_repository_files`). |
+| `tests/` | The machine: `repo`, `fake_bin`, the autouse `hermetic_git`. A run's environment: `environ` (its variables), `settings_environment` (this process's environment made exactly that, for the test) and `settings` (the `Settings` read from it). Domain models: `today`, `policy`, `facts`, `source_files`, `ratings`, `rating`, `heatmap`, `judgement`. A change under review: `review_rules` (the rules it reads, as one text) and fathom's `rule_packs`, `finding`, `agent_review`, `risk_report`, `pull_request` (as gh prints it). A CI run's `agent_task`. The top-level tests: `codebase`; the action's `workspace`, `action`, `action_run` and the fakes' replies; the release check's `released`, `release_check`. Static assets: the settings tests' runs (`anthropic_api_key`, `review_run`, `retro_run`, `action_yml`); the fake `github_token`; the architecture's rule tables (`architecture`) and planted sources (`planted_*`); the action's workspaces (`*_workspace`), the fakes' replies and plans (`*_replies`, `*_plan`, `discounts_pull_request`) and `retro_since`; the release check's steps (`annotated_pre_release`, `forgotten_bump`, ...); the source files every layer reads (`typed_and_loose_functions`, `todo_file`, `package_repository`, `package_repository_files`). |
 | `tests/domain/` | Raw field dicts of a valid example per model (`scores`, `module_record`, `stored_review`, `review_rule`, `host_pull_request`, `period`, `merged_pr`, `retro_result`), which a test validates itself, so a refused input fails inside `pytest.raises`. Static assets: `default_policy`, `untidy_judgement`, `trusted_blocker`, `trusted_major`, `accepted_model_change`. |
 | `tests/adaptor/` | Static assets: `mixed_ratings`; the review comment the template shows (`review_comment`) and the template itself (`comment_template`). |
 | `tests/use_cases/` | The interfaces as MagicMocks (`fs`, `git`, `language`, `clock`, `env`, `host`, `coverage`, `agent`, `runner`, `run_log`, `diagram_presenter`, `report_presenter`) and the data they answer from (`files`, `links`, `history`, `shas`; `env` answers from `environ`, every value a secret; `coverage` from its param); `graph`, `rating_cache`, `demo_sources`, `period`; the class-scoped `collected` history. Static assets: a CI run's `run_folders`, `files_before_a_run` and `run_environment`; each module's sources, histories, changes and stored files (`core_source`, `core_history`, `core_line_rates`, `review_threads`, `policy_file`, ...). |

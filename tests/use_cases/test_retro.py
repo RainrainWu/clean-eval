@@ -11,19 +11,19 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import (
+from fathom.domain.errors import (
     HeatmapError,
     InvalidOutput,
     RemoteError,
     RemoteFailure,
     RunFailed,
 )
-from clean_eval.domain.retro import (
+from fathom.domain.retro import (
     Conversation,
     FetchFailure,
     Reviewers,
 )
-from clean_eval.use_cases.retro import (
+from fathom.use_cases.retro import (
     collect_history,
     finalize_retro,
     prepare_retro,
@@ -93,12 +93,12 @@ class TestCollectHistory:
 
 
 class TestReviewOf:
-    """One PR's conversation, from its review threads on the code host: people's comments and clean-eval's own review
+    """One PR's conversation, from its review threads on the code host: people's comments and fathom's own review
     (an app's comments carrying its marker); other apps' and empty comments are left out. A failed fetch is recorded
     instead."""
 
     @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("review_threads")}], indirect=True)
-    def test_people_and_clean_eval_are_kept(
+    def test_people_and_fathom_are_kept(
         self,
         host,
     ):
@@ -117,9 +117,9 @@ class TestReviewOf:
             host,
             7,
             Reviewers(
-                clean_eval=("someone-else",),
+                fathom=("someone-else",),
             ),
-        )  # then clean-eval[bot] is just another app
+        )  # then fathom[bot] is just another app
         assert isinstance(read, Conversation)
         assert [comment.id for comment in read.comments] == ["inline-3", "conversation-4"]
 
@@ -148,11 +148,11 @@ class TestReviewOf:
 @pytest.mark.parametrize("history", [lf("two_prs_history")], indirect=True)
 @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("review_threads")}], indirect=True)
 class TestPrepareRetro:
-    """The agent's context: the history, the rules in force (clean-eval's packs with the repository's own over them),
+    """The agent's context: the history, the rules in force (fathom's packs with the repository's own over them),
     the diff of the files people commented on inline, per PR, and the counts."""
 
     @pytest.mark.parametrize(
-        "files", [{"/repo/.clean-eval/rules/quality.md": "| Q-09 | minor | Low | own |\n"}], indirect=True
+        "files", [{"/repo/.fathom/rules/quality.md": "| Q-09 | minor | Low | own |\n"}], indirect=True
     )
     def test_the_context_holds_the_history_rules_and_diffs(
         self,
@@ -169,7 +169,7 @@ class TestPrepareRetro:
         rules = memory_fs.read_text("/ctx/rules.md")
         assert "CA-01" in rules
         assert "Q-09" in rules
-        assert "Q-02" not in rules  # the repository's quality.md replaces clean-eval's
+        assert "Q-02" not in rules  # the repository's quality.md replaces fathom's
         assert "src/a/x.py" in memory_fs.read_text("/ctx/patches/pr-1.patch")
         assert json.loads(memory_fs.read_text("/ctx/retro-history.json"))["branch"] == "main"
 
@@ -242,7 +242,7 @@ class TestRunRetroAction:
     """The retro's CI run refuses what it can't run on before it reads the reviews or runs the agent. (The settings
     refuse a date that isn't one: tests/test_settings.py.)"""
 
-    @pytest.mark.parametrize("environ", [{"CE_SINCE": "2026-02-01", "CE_UNTIL": "2026-01-01"}], indirect=True)
+    @pytest.mark.parametrize("environ", [{"FATHOM_SINCE": "2026-02-01", "FATHOM_UNTIL": "2026-01-01"}], indirect=True)
     def test_a_period_that_ends_before_it_starts_is_refused(
         self,
         git,
@@ -298,7 +298,7 @@ class TestRunRetroAction:
     @pytest.mark.parametrize("host", [{"review_threads.return_value": lf("ai_review_threads")}], indirect=True)
     @pytest.mark.parametrize(
         "environ",
-        [{"CE_SINCE": "2026-01-15", "CE_UNTIL": "2026-02-28", "CE_AI_REVIEWERS": "claude[bot]\n"}],
+        [{"FATHOM_SINCE": "2026-01-15", "FATHOM_UNTIL": "2026-02-28", "FATHOM_AI_REVIEWERS": "claude[bot]\n"}],
         indirect=True,
     )
     def test_the_settings_ai_reviewers_are_read(

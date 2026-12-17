@@ -1,0 +1,35 @@
+# Refresh the README "Risk Heat Map" weekly and open a PR when it changes. No Claude credentials needed; with
+# `use-claude: "true"`, sign in as fathom-retro.yml does.
+# Run it once by hand (Actions tab, "Run workflow") to publish the first heat map: a PR review needs it. Opening the PR
+# needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+name: fathom atlas
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  heat-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false  # create-pull-request authenticates with its own token
+      - id: heatmap
+        name: fathom atlas
+        uses: RainrainWu/fathom/atlas@v3
+      - if: steps.heatmap.outputs.readme-changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: fathom/atlas
+          title: "chore: refresh risk heat map"
+          commit-message: "chore: refresh risk heat map"
+          add-paths: |
+            README.md
+            docs/risk-heatmap.svg
+          body: Automated refresh by fathom `atlas`.

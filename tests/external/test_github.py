@@ -11,13 +11,13 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import RemoteError
-from clean_eval.domain.retro import ReviewThreads
-from clean_eval.domain.review import (
+from fathom.domain.errors import RemoteError
+from fathom.domain.retro import ReviewThreads
+from fathom.domain.review import (
     HostReview,
     ReviewPosting,
 )
-from clean_eval.external.github import (
+from fathom.external.github import (
     PR_FIELDS,
     GitHubGateway,
     loads_multi,

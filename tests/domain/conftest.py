@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from clean_eval.domain.policy import Policy
+from fathom.domain.policy import Policy
 
 # The fields of one valid example of each model, which `request.param` overrides.
 

@@ -10,7 +10,7 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.retro import (
+from fathom.domain.retro import (
     AgentRetroResult,
     Conversation,
     FetchFailure,
@@ -86,7 +86,7 @@ class TestMergedPR:
         self,
     ):
         conversation = Conversation.model_validate(
-            {"comments": [{"author": "dev", "body": "x"}, {"author": "clean-eval[bot]", "by_app": True, "body": "y"}]}
+            {"comments": [{"author": "dev", "body": "x"}, {"author": "fathom[bot]", "by_app": True, "body": "y"}]}
         )
         assert conversation.human_comments == 1
 

@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  risk-heat-map:
+  atlas:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -18,7 +18,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: heatmap
-        uses: ./risk-heat-map
+        name: fathom atlas
+        uses: ./atlas
       - name: Check outputs
         env:
           RESULT: ${{ steps.heatmap.outputs.result }}
@@ -44,11 +45,12 @@ jobs:
           persist-credentials: false
       - if: env.HAS_KEY == 'true'
         id: review
+        name: fathom PR review
         uses: ./pr-review
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always() && env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: clean-eval-review
+          name: fathom-review
           path: ${{ steps.review.outputs.output-dir }}

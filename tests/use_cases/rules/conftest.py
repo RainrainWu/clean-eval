@@ -1,4 +1,4 @@
-"""Fixtures for the business rules' tests (clean_eval/use_cases/rules/): the domain models the rules read, beyond the
+"""Fixtures for the business rules' tests (fathom/use_cases/rules/): the domain models the rules read, beyond the
 cross-layer ones of tests/conftest.py (`environ`, `policy`, `facts`, `source_files`, `ratings`, `heatmap`,
 `judgement`, `review_rules`, `finding`, `agent_review`, `risk_report`), and the static assets the tests feed them.
 
@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
-from clean_eval.domain.rating import AspectScores
-from clean_eval.domain.retro import ReviewThreads
-from clean_eval.domain.review import Secrets
-from clean_eval.use_cases.rules.heatmap import (
+from fathom.domain.rating import AspectScores
+from fathom.domain.retro import ReviewThreads
+from fathom.domain.review import Secrets
+from fathom.use_cases.rules.heatmap import (
     MARKERS,
     SECTION_HEADING,
 )
@@ -140,7 +140,7 @@ def aws_writes():
 def readme_block():
     """The heat map's block as `readme` writes it: between its markers, the fingerprint 0123456789ab and a table,
     `new`."""
-    return MARKERS[0] + "\n<!-- risk-heat-map:fingerprint=0123456789ab -->\nnew\n" + MARKERS[1] + "\n"
+    return MARKERS[0] + "\n<!-- atlas:fingerprint=0123456789ab -->\nnew\n" + MARKERS[1] + "\n"
 
 
 @pytest.fixture

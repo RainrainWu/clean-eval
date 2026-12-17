@@ -7,15 +7,15 @@ from pytest_lazy_fixtures import (
     lfc,
 )
 
-from clean_eval.domain.errors import (
+from fathom.domain.errors import (
     HeatmapError,
     RunFailed,
 )
-from clean_eval.domain.review import (
+from fathom.domain.review import (
     AgentRun,
     StepOutputs,
 )
-from clean_eval.use_cases.ci import (
+from fathom.use_cases.ci import (
     TRANSCRIPT,
     input_lines,
     report_run,
@@ -120,8 +120,8 @@ class TestRunAgent:
         run_folders,
         agent_task,
     ):
-        run_agent(agent, fs, env, run_log, run_folders, agent_task, ["/repo/.clean-eval"])
-        agent.run.assert_called_once_with(agent_task, run_folders, ["/repo/.clean-eval"])
+        run_agent(agent, fs, env, run_log, run_folders, agent_task, ["/repo/.fathom"])
+        agent.run.assert_called_once_with(agent_task, run_folders, ["/repo/.fathom"])
         assert memory_fs.read_text("/out/" + TRANSCRIPT) == "read [REDACTED]\n"
         run_log.step.assert_called_once_with("Run the agent: Review it.")
         run_log.show.assert_called_once_with("read [REDACTED]\n")

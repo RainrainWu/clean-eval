@@ -92,19 +92,19 @@ class TestDependencyRule:
     ):
         launcher = codebase.package / "__main__.py"
         names = [name for name in codebase.imports(launcher) if name.startswith(codebase.top + ".")]
-        assert sorted(names) == ["clean_eval.external.agent_guard", "clean_eval.external.cli"]
+        assert sorted(names) == ["fathom.external.agent_guard", "fathom.external.cli"]
 
     def test_the_rule_is_able_to_fail(
         self,
         codebase,
     ):
         package = codebase.package
-        assert "clean_eval.domain.policy" in codebase.imports(package / "use_cases" / "rules" / "heatmap.py")
-        assert "clean_eval.use_cases.heatmap" in codebase.imports(package / "external" / "cli.py")
+        assert "fathom.domain.policy" in codebase.imports(package / "use_cases" / "rules" / "heatmap.py")
+        assert "fathom.use_cases.heatmap" in codebase.imports(package / "external" / "cli.py")
         relative = "from ..domain import x\nimport os\nfrom . import y\nfrom a import b\n"
         assert codebase.relative_imports(relative) == [1, 3]
         assert [name for name, _ in codebase.sys_uses(package / "external" / "agent_guard.py")] == ["stdin", "stderr"]
-        assert any(name.startswith("clean_eval.adaptor") for name in codebase.imports(package / "external" / "cli.py"))
+        assert any(name.startswith("fathom.adaptor") for name in codebase.imports(package / "external" / "cli.py"))
         assert "os" in [name.split(".")[0] for name in codebase.imports(package / "external" / "filesystem.py")]
         assert codebase.data_model_violations(
             "def score(value):\n    return value\nclass M(BaseModel):\n    def rate(self):\n        pass\nprint(1)\n"
@@ -222,7 +222,7 @@ class TestTheSettings:
         architecture,
     ):
         assert codebase.settings_built(codebase.package / "external" / "cli.py")
-        planted = "from clean_eval.settings import Settings\ns = Settings()\nt = Settings.model_validate({})\n"
+        planted = "from fathom.settings import Settings\ns = Settings()\nt = Settings.model_validate({})\n"
         assert codebase.settings_built(planted) == [2, 3]
         imports = codebase.imports(codebase.package / architecture.settings_module)
         assert "pydantic_settings" in {name.split(".")[0] for name in imports}
@@ -339,7 +339,7 @@ class TestDomainHoldsDataModels:
 
 
 class TestsMirrorThePackage:
-    """tests/<layer>/ holds the tests of clean_eval/<layer>/, test_<module>.py for <module>.py (plus test support: a
+    """tests/<layer>/ holds the tests of fathom/<layer>/, test_<module>.py for <module>.py (plus test support: a
     conftest.py in any test folder, and fakes.py), and follows the dependency rule: a layer's tests import only that
     layer and the inner ones, from the package and from the tests alike. Tests that span the layers sit at the top of
     tests/. Every test is a pytest test: from unittest, only unittest.mock, whose MagicMocks the tests inject."""
@@ -389,8 +389,8 @@ class TestsMirrorThePackage:
         unittest_test = "import unittest\nfrom unittest import TestCase, mock\nfrom unittest.mock import MagicMock\n"
         assert codebase.unittest_beyond_mock(unittest_test) == ["unittest", "unittest.TestCase"]
         assert not codebase.module_under_test(codebase.tests / "use_cases" / "test_nothing.py").is_file()
-        gateway_test = "from clean_eval.external.git import GitGateway\nfrom tests.use_cases.fakes import MemoryGit\n"
-        assert {"tests.use_cases.fakes", "clean_eval.external.git"} <= set(codebase.imports(gateway_test))
+        gateway_test = "from fathom.external.git import GitGateway\nfrom tests.use_cases.fakes import MemoryGit\n"
+        assert {"tests.use_cases.fakes", "fathom.external.git"} <= set(codebase.imports(gateway_test))
         assert ("external", codebase.tests / "external" / "test_git.py") in codebase.layer_tests(architecture.layers)
 
 
@@ -533,7 +533,7 @@ class TestCodeStyle:
 
 
 class TestReviewRulesCoverThisPackage:
-    """The default review rules must place every clean_eval layer in the matching rules layer, so the dependency rules
+    """The default review rules must place every fathom layer in the matching rules layer, so the dependency rules
     (CA-01, CA-02) apply to this repository's own code in reviews."""
 
     def test_each_package_layer_maps_to_its_rules_layer(
@@ -543,7 +543,7 @@ class TestReviewRulesCoverThisPackage:
     ):
         layers = codebase.review_rules_layers()
         for folder, expected in architecture.review_rules_layers.items():
-            sample = "clean_eval/%s/x.py" % folder
+            sample = "fathom/%s/x.py" % folder
             matched = [
                 name for name, globs in layers.items() if any(fnmatch.fnmatch(sample, pattern) for pattern in globs)
             ]

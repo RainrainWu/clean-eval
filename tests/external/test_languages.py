@@ -5,12 +5,12 @@
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.external.language_profiles import (
+from fathom.external.language_profiles import (
     GO,
     PYTHON,
     RUST,
 )
-from clean_eval.external.languages import LanguageGateway
+from fathom.external.languages import LanguageGateway
 
 
 @pytest.mark.parametrize("python_language", ["MemoryLanguage", "LanguageGateway"], indirect=True)

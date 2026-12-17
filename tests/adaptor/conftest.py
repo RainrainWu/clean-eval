@@ -1,4 +1,4 @@
-"""Fixtures for the presenters' tests (clean_eval/adaptor/): the heat maps they present, as `ratings` specs for the
+"""Fixtures for the presenters' tests (fathom/adaptor/): the heat maps they present, as `ratings` specs for the
 `heatmap` of tests/conftest.py, and the review comments they render. A static asset takes no param; a decorator names it
 with pytest-lazy-fixtures' `lf`, as the param of `ratings`: `@pytest.mark.parametrize("ratings", [lf("mixed_ratings")],
 indirect=True)`."""
@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from clean_eval.domain.retro import RetroResult
-from clean_eval.domain.review import (
+from fathom.domain.retro import RetroResult
+from fathom.domain.review import (
     ReviewComment,
     ReviewGuide,
 )
@@ -141,7 +141,7 @@ TEMPLATE_RETRO: frozendict[str, Any] = frozendict(
                 "action": "change",
                 "rule": "CA-03",
                 "text": "Exempt test doubles under tests/ from the gateway rule.",
-                "rationale": "clean-eval flagged fakes as gateways; the reviewer disputed it.",
+                "rationale": "fathom flagged fakes as gateways; the reviewer disputed it.",
                 "cases": [
                     {
                         "pr": 521,
@@ -299,12 +299,12 @@ def template_guide():
 
 @pytest.fixture
 def guide_template():
-    """The risk-heat-map skill's references/review-guide.md: the layout every review guide has, with an example."""
+    """The atlas skill's references/review-guide.md: the layout every review guide has, with an example."""
     return Path(
         ROOT,
         ".claude",
         "skills",
-        "risk-heat-map",
+        "atlas",
         "references",
         "review-guide.md",
     ).read_text()

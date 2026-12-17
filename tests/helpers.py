@@ -182,7 +182,7 @@ import json, os, sys
 d = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(d, "claude.json")) as f:
     plan = json.load(f)
-agent = os.environ["CE_GUARD_WRITE_ROOTS"].split(os.pathsep)[0]
+agent = os.environ["FATHOM_GUARD_WRITE_ROOTS"].split(os.pathsep)[0]
 with open(os.path.join(d, "claude-invocation.json"), "w") as f:
     json.dump({"argv": sys.argv[1:], "env": sorted(os.environ), "stdin": sys.stdin.read(), "cwd": os.getcwd()}, f)
 for rel, content in plan.get("agent_files", {}).items():

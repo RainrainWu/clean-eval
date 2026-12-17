@@ -6,14 +6,14 @@ import json
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.errors import (
+from fathom.domain.errors import (
     HeatmapError,
     InvalidPolicy,
 )
-from clean_eval.domain.policy import Policy
-from clean_eval.domain.rating import Judgement
-from clean_eval.use_cases.rules.review import parse_rules
-from clean_eval.use_cases.store import (
+from fathom.domain.policy import Policy
+from fathom.domain.rating import Judgement
+from fathom.use_cases.rules.review import parse_rules
+from fathom.use_cases.store import (
     load_heatmap,
     load_judgement,
     load_policy,
@@ -88,14 +88,14 @@ class TestLoadJudgement:
 
 
 class TestLoadPolicy:
-    """The policy of a run: a file given, else the repository's .clean-eval/risk-model.json unless it is a symlink, else
+    """The policy of a run: a file given, else the repository's .fathom/risk-model.json unless it is a symlink, else
     the defaults."""
 
     def test_without_a_policy_file_the_defaults(
         self,
         fs,
     ):
-        assert load_policy(fs, "/repo") == (Policy(), "clean-eval default")
+        assert load_policy(fs, "/repo") == (Policy(), "fathom default")
 
     @pytest.mark.parametrize("files", [{lf("checkout_policy_file"): lf("high_unrated_policy")}], indirect=True)
     def test_the_repositorys_policy_file_overrides_the_defaults(
@@ -103,7 +103,7 @@ class TestLoadPolicy:
         fs,
     ):
         loaded, source = load_policy(fs, "/repo")
-        assert (loaded.unrated_band, source) == ("High", ".clean-eval/risk-model.json")
+        assert (loaded.unrated_band, source) == ("High", ".fathom/risk-model.json")
 
     @pytest.mark.parametrize(
         "files",
@@ -126,20 +126,20 @@ class TestLoadPolicy:
         self,
         fs,
     ):
-        assert load_policy(fs, "/repo") == (Policy(), "clean-eval default")
+        assert load_policy(fs, "/repo") == (Policy(), "fathom default")
         fs.read_text.assert_not_called()
 
 
 class TestRulesIn:
-    """The rules in force in a checkout: clean-eval's packs with its .clean-eval/rules/ over them, narrowed by its
+    """The rules in force in a checkout: fathom's packs with its .fathom/rules/ over them, narrowed by its
     review.json; an invalid review.json is ignored, with a note."""
 
     @pytest.mark.parametrize(
         "files",
         [
             {
-                "/repo/.clean-eval/rules/quality.md": "| Q-09 | minor | Low | own |\n",
-                "/repo/.clean-eval/review.json": '{"exclude": ["CA-*"]}',
+                "/repo/.fathom/rules/quality.md": "| Q-09 | minor | Low | own |\n",
+                "/repo/.fathom/review.json": '{"exclude": ["CA-*"]}',
             }
         ],
         indirect=True,
@@ -152,7 +152,7 @@ class TestRulesIn:
         rules, notes = rules_in(fs, "/repo", rule_packs)
         assert ([rule.id for rule in parse_rules(rules).rules], notes) == (["Q-09"], [])
 
-    @pytest.mark.parametrize("files", [{"/repo/.clean-eval/review.json": '{"include": 3}'}], indirect=True)
+    @pytest.mark.parametrize("files", [{"/repo/.fathom/review.json": '{"include": 3}'}], indirect=True)
     def test_an_invalid_selection_is_ignored_with_a_note(
         self,
         fs,
@@ -160,4 +160,4 @@ class TestRulesIn:
     ):
         rules, notes = rules_in(fs, "/repo", rule_packs)
         assert [rule.id for rule in parse_rules(rules).rules] == ["CA-01", "Q-02", "Q-04"]
-        assert [note.split(":")[0] for note in notes] == ["ignored .clean-eval/review.json"]
+        assert [note.split(":")[0] for note in notes] == ["ignored .fathom/review.json"]

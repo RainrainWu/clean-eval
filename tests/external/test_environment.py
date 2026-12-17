@@ -7,11 +7,11 @@ import datetime as dt
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.external.environment import (
+from fathom.external.environment import (
     ClockGateway,
     EnvironmentGateway,
 )
-from clean_eval.use_cases.rules.review import redact
+from fathom.use_cases.rules.review import redact
 
 
 @pytest.mark.parametrize("environ", [lf("variables_of_each_kind")], indirect=True)
@@ -23,17 +23,17 @@ class TestEnvironmentGateway:
         self,
         process_env,
     ):
-        assert EnvironmentGateway().paths("CE_ROOTS") == ["/a", "/b c"]
-        assert EnvironmentGateway().paths("CE_EMPTY") == []
-        assert EnvironmentGateway().paths("CE_UNSET") == []
+        assert EnvironmentGateway().paths("FATHOM_ROOTS") == ["/a", "/b c"]
+        assert EnvironmentGateway().paths("FATHOM_EMPTY") == []
+        assert EnvironmentGateway().paths("FATHOM_UNSET") == []
 
     def test_the_variables_are_a_copy_not_the_live_environment(
         self,
         process_env,
     ):
         snapshot = EnvironmentGateway().variables()
-        snapshot["CE_X"] = "changed"
-        assert process_env["CE_X"] == "1"
+        snapshot["FATHOM_X"] = "changed"
+        assert process_env["FATHOM_X"] == "1"
 
 
 class TestSecrets:
@@ -89,7 +89,7 @@ class TestSecrets:
 
 
 class TestClockGateway:
-    """Today's date, the only time clean-eval reads the clock."""
+    """Today's date, the only time fathom reads the clock."""
 
     def test_today_is_the_local_date(
         self,

@@ -6,12 +6,12 @@ import re
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.rating import (
+from fathom.domain.rating import (
     FileSyntax,
     SourceStats,
 )
-from clean_eval.use_cases.rules import analysis  # analysis.test_files_to_modules by its module, or pytest collects it
-from clean_eval.use_cases.rules.analysis import (
+from fathom.use_cases.rules import analysis  # analysis.test_files_to_modules by its module, or pytest collects it
+from fathom.use_cases.rules.analysis import (
     file_signals,
     knowledge_graph,
     module_of,
@@ -102,7 +102,7 @@ class TestIgnoredAndExcludedPaths:
             ".claude/skills/x/SKILL.md",
             "CLAUDE.md",
             "AGENTS.md",
-            ".clean-eval/rules/quality.md",
+            ".fathom/rules/quality.md",
         ],
     )
     def test_dependencies_agent_instructions_and_review_rules_carry_risk(

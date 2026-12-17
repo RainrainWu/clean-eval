@@ -3,13 +3,13 @@ agent's rule proposals CI keeps, with the comments behind them quoted from the h
 
 import pytest
 
-from clean_eval.domain.errors import InvalidOutput
-from clean_eval.domain.retro import (
+from fathom.domain.errors import InvalidOutput
+from fathom.domain.retro import (
     RetroHistory,
     Reviewers,
 )
-from clean_eval.domain.review import Secrets
-from clean_eval.use_cases.rules.retro import (
+from fathom.domain.review import Secrets
+from fathom.use_cases.rules.retro import (
     MAX_COMMENTS_PER_PR,
     conversation,
     retro_result,
@@ -30,7 +30,7 @@ class TestConversation:
 
 class TestConversationWithAIReviewers:
     """The comments of the AI reviewers a repository names are kept and marked, and aren't people's; unnamed, they are
-    left out like any other app's. A login that posted clean-eval's marker stays clean-eval's."""
+    left out like any other app's. A login that posted fathom's marker stays fathom's."""
 
     def test_unnamed_they_are_left_out(
         self,
@@ -60,14 +60,14 @@ class TestConversationWithAIReviewers:
         assert len(kept.comments) == 6
         assert kept.human_comments == 3
 
-    def test_clean_evals_marker_wins(
+    def test_fathoms_marker_wins(
         self,
         ai_review_threads,
     ):
         kept = conversation(
             ai_review_threads,
             Reviewers(
-                ai=("clean-eval[bot]",),
+                ai=("fathom[bot]",),
             ),
         )
         assert [comment.id for comment in kept.comments][:2] == ["review-1", "inline-2"]

@@ -9,13 +9,13 @@ from pytest_lazy_fixtures import (
     lf,
 )
 
-from clean_eval.domain.errors import NoSourceFiles
-from clean_eval.domain.policy import Aspect
-from clean_eval.domain.rating import (
+from fathom.domain.errors import NoSourceFiles
+from fathom.domain.policy import Aspect
+from fathom.domain.rating import (
     LineCoverage,
     Sources,
 )
-from clean_eval.use_cases.heatmap import (
+from fathom.use_cases.heatmap import (
     agent_judgement,
     build_graph,
     coverage_note,
@@ -388,7 +388,7 @@ class TestUpdateReadme:
         first = update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
         assert (first.changed, first.action) == (True, "ADD")
         assert (
-            "![map](docs/risk-heatmap.svg)\n<!-- risk-heat-map:fingerprint=%s -->" % first.fingerprint
+            "![map](docs/risk-heatmap.svg)\n<!-- atlas:fingerprint=%s -->" % first.fingerprint
             in memory_fs.read_text(readme_path)
         )
         assert memory_fs.read_text(svg_path) == "<svg/>"

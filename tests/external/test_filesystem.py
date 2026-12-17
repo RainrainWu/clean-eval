@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from clean_eval.domain.errors import HeatmapError
+from fathom.domain.errors import HeatmapError
 from tests.helpers import FakeBin
 
 

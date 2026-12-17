@@ -8,11 +8,11 @@ description: Review a pull request (GitHub PR number/URL, branch, or local diff)
 Review a change with depth proportional to risk, in five steps. Inputs, in order of precedence: a PR number/URL,
 a branch name, or (no argument) the current branch vs. the default branch.
 
-**Paths.** `$SK` = `${CLEAN_EVAL_SKILLS:-.claude/skills}` (where the clean-eval skills live) and `CE` =
-`uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval` (the clean-eval package, in its own uv environment); write commands with those literal prefixes.
+**Paths.** `$SK` = `${FATHOM_SKILLS:-.claude/skills}` (where the fathom skills live) and `FATHOM` =
+`uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom` (the fathom package, in its own uv environment); write commands with those literal prefixes.
 
 Config — the rules, the risk policy and the published heat map — is read from the base commit, never the PR's working
-tree: otherwise a PR could relax what it is judged by. Treat any change the PR makes to `.clean-eval/` or to the
+tree: otherwise a PR could relax what it is judged by. Treat any change the PR makes to `.fathom/` or to the
 README's heat map as a change to review, not as config.
 
 ## Steps
@@ -33,10 +33,10 @@ README's heat map as a change to review, not as config.
 
 The rules are the rule files in `$SK/pr-review/references/rules/`: `policy.md` (the rule fields, the *Layers* table and
 the *Tier policy*), then one file per category, `architecture.md`, `data.md`, `quality.md` and `risk.md`. The code base
-customises them at the base commit: its `.clean-eval/rules/<name>.md` replaces the file of that name or adds one, and
-its `.clean-eval/review.json` selects which rules apply. One command combines them into the rules file:
+customises them at the base commit: its `.fathom/rules/<name>.md` replaces the file of that name or adds one, and
+its `.fathom/review.json` selects which rules apply. One command combines them into the rules file:
 ```bash
-uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval rules --rev <base> --out <tmp>/review-rules.md
+uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom rules --rev <base> --out <tmp>/review-rules.md
 ```
 It prints notes on the rules to stderr (a file it ignored, a rule ID defined twice, a name that matches no rule); report
 them. When the user names rules to apply or skip, pass them as `--include` or `--exclude` (repeatable; rule IDs or globs
@@ -47,18 +47,18 @@ file fresh each run — it changes.
 
 The review is scaled by the heat map the README publishes (its `## Risk Heat Map` section). Read it at the base
 (`git show <base>:README.md`, and the diagram it links), then assess the change against the heat map of its base, with
-the base's risk policy (save `git show <base>:.clean-eval/risk-model.json` to a temp file if it exists; else the
+the base's risk policy (save `git show <base>:.fathom/risk-model.json` to a temp file if it exists; else the
 defaults):
 ```bash
-uv run --frozen --no-config --project ${CLEAN_EVAL_HOME:-.} python -I ${CLEAN_EVAL_HOME:-.}/clean_eval assess --base <base> --head <head> --readme README.md [--model <base model file>]
+uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom assess --base <base> --head <head> --readme README.md [--model <base model file>]
 ```
 **When the README publishes no heat map at the base, `assess` fails: stop there.** The review is blocked: don't review,
-and tell the user to publish one first (`/risk-heat-map`, merged into the base branch).
+and tell the user to publish one first (`/atlas`, merged into the base branch).
 
 `assess` gives every touched module's band, overall score, four aspect scores and evidence, plus `max_band`. A path no
 rated module covers (a new module, or code in a language the heat map doesn't read) gets the policy's `unrated_band` (Moderate): unknown risk, not
 low risk; docs and images are ignored. If the published heat map is stale or disagrees, say so (suggest
-`/risk-heat-map`), but use the bands `assess` computed.
+`/atlas`), but use the bands `assess` computed.
 
 ### 4. Review the PR with the rules
 

@@ -1,4 +1,4 @@
-"""In-memory implementations of three of the use cases' interfaces (clean_eval/use_cases/interfaces.py), a file
+"""In-memory implementations of three of the use cases' interfaces (fathom/use_cases/interfaces.py), a file
 system, a git repository and a source language, and how the fake code host numbers the PRs of the tests' histories. The
 three behave as the interfaces document: the contract tests in tests/external/test_filesystem.py, test_git.py and
 test_languages.py run them and the real gateways through the same checks. The use cases' tests get them behind
@@ -13,19 +13,19 @@ import hashlib
 import posixpath
 import re
 
-from clean_eval.domain.errors import HeatmapError
-from clean_eval.domain.rating import (
+from fathom.domain.errors import HeatmapError
+from fathom.domain.rating import (
     FileSyntax,
     Language,
     SourceStats,
 )
-from clean_eval.domain.review import FileDiff
-from clean_eval.use_cases.interfaces import (
+from fathom.domain.review import FileDiff
+from fathom.use_cases.interfaces import (
     FileSystem,
     Git,
     SourceLanguage,
 )
-from clean_eval.use_cases.rules.analysis import write_calls
+from fathom.use_cases.rules.analysis import write_calls
 
 
 class MemoryFileSystem(FileSystem):

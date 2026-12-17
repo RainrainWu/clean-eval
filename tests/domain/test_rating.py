@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.rating import (
+from fathom.domain.rating import (
     Facts,
     ModuleRecord,
     Scores,

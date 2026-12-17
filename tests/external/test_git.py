@@ -7,8 +7,8 @@ import subprocess
 import pytest
 from pytest_lazy_fixtures import lf
 
-from clean_eval.domain.errors import HeatmapError
-from clean_eval.external.git import (
+from fathom.domain.errors import HeatmapError
+from fathom.external.git import (
     GitGateway,
     split_patch,
 )

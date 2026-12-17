@@ -11,7 +11,7 @@ base's README publishes no heat map) and put the results, read-only, in the cont
 | `diff/index.json` | step 1: every changed file: its module, patch path (`diff/NNN.patch`), `patch_lines`, lines added/removed, and `hunks`: the [first, last] lines of the new file each hunk shows (a finding on one of them is attached inline) |
 | `diff/NNN.patch` | step 1: the PR diff (base → head), one file per patch |
 | `file-history.txt` | step 1: the last 10 commits touching each changed file, before this PR |
-| `review-rules.md` | step 2: the rules at the base commit, clean-eval's rule files with the base's own over them, holding only the rules its `.clean-eval/review.json` selects — use only this one |
+| `review-rules.md` | step 2: the rules at the base commit, fathom's rule files with the base's own over them, holding only the rules its `.fathom/review.json` selects — use only this one |
 | `heat-map.md` | step 3: the heat map the README publishes at the base (its `## Risk Heat Map` block) |
 | `risk.json` | step 3: every touched module's band, overall and aspect scores and evidence at the base — authoritative, don't recompute |
 
@@ -26,7 +26,7 @@ completely and why; an unread patch is a gap in the review, not a pass.
 
 Then write two files to the agent directory named in the prompt, and nothing else:
 - `report.md` — your notes, the comment's *Notes* section in `comment.md`: one or two sentences on the change, then
-  **Strengths** and **Not checked / assumptions** as lists. No heading, verdict, findings or `clean-eval:` marker: the
+  **Strengths** and **Not checked / assumptions** as lists. No heading, verdict, findings or `fathom:` marker: the
   action renders the rest of the comment from `result.json`.
 - `result.json` — exactly:
   ```json
