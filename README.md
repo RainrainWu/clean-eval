@@ -125,11 +125,11 @@ PRs as before.
 ## Risk Heat Map
 
 <!-- atlas:start -->
-<!-- atlas:fingerprint=64f271a71644 -->
+<!-- atlas:fingerprint=483b90dacd4f -->
 
-![Risk heat map of fathom at 8c9258e](docs/risk-heatmap.svg)
+![Risk heat map of fathom at a317b28](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `master` at `8c9258e` (2026-11-23), not a verdict. Regenerate with the `atlas` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `refactor/rename-fathom` at `a317b28` (2026-12-17), not a verdict. Regenerate with the `atlas` skill.
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
 <!-- atlas:end -->
