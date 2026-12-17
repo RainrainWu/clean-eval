@@ -1048,7 +1048,7 @@ opened. The complete license is preserved in
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
           <path data-graph-role="automatic-crossover-underlay" d="M 620 492 L 620 600" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="usecases" data-edge-to="gateways" data-edge-label="git, post review" data-edge-key="5" data-edge-id="io" data-composition-points="620,492;620,600" data-composition-crossover="halo" data-composition-independent="true" d="M 620 492 L 620 600" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="usecases" data-edge-to="gateways" data-edge-label="git, files" data-edge-key="5" data-edge-id="io" data-composition-points="620,492;620,600" data-composition-crossover="halo" data-composition-independent="true" d="M 620 492 L 620 600" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
           <path data-graph-role="automatic-crossover-underlay" d="M 693 462 L 1171.5 462 Q 1179.5 462 1179.5 470 L 1179.5 590" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -1060,8 +1060,8 @@ opened. The complete license is preserved in
         </g>
 
         <!-- Components -->
-        <g id="node-workflow" data-node-id="workflow" data-node-label="GitHub workflow" tabindex="0" role="button" aria-label="Focus GitHub workflow, PR, schedule, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="PR, schedule" data-node-context="Architecture component">
-          <title>GitHub workflow · PR, schedule · Architecture component</title>
+        <g id="node-workflow" data-node-id="workflow" data-node-label="GitHub workflow" tabindex="0" role="button" aria-label="Focus GitHub workflow, schedule, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="schedule" data-node-context="Architecture component">
+          <title>GitHub workflow · schedule · Architecture component</title>
           <rect x="525" y="48" width="168" height="60" rx="8" class="c-mask"/>
           <rect x="525" y="48" width="168" height="60" rx="8" class="c-external" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(531 54) scale(0.6875)">
@@ -1094,8 +1094,8 @@ opened. The complete license is preserved in
         <text x="609" y="348" class="t-muted" font-size="10.5" text-anchor="middle">composition root</text>
         </g>
 
-        <g id="node-usecases" data-node-id="usecases" data-node-label="Use cases" tabindex="0" role="button" aria-label="Focus Use cases, heat map, review, retro, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="heat map, review, retro" data-node-context="Architecture component">
-          <title>Use cases · heat map, review, retro · Architecture component</title>
+        <g id="node-usecases" data-node-id="usecases" data-node-label="Use cases" tabindex="0" role="button" aria-label="Focus Use cases, heat map, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="heat map" data-node-context="Architecture component">
+          <title>Use cases · heat map · Architecture component</title>
           <rect x="525" y="432" width="168" height="60" rx="8" class="c-mask"/>
           <rect x="525" y="432" width="168" height="60" rx="8" class="c-backend" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(531 438) scale(0.6875)">
@@ -1116,8 +1116,8 @@ opened. The complete license is preserved in
         <text x="377" y="476" class="t-muted" font-size="10.5" text-anchor="middle">pydantic models, invariants</text>
         </g>
 
-        <g id="node-presenters" data-node-id="presenters" data-node-label="Presenters" tabindex="0" role="button" aria-label="Focus Presenters, SVG, Markdown, comment, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="SVG, Markdown, comment" data-node-context="Architecture component">
-          <title>Presenters · SVG, Markdown, comment · Architecture component</title>
+        <g id="node-presenters" data-node-id="presenters" data-node-label="Presenters" tabindex="0" role="button" aria-label="Focus Presenters, SVG, Markdown, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="SVG, Markdown" data-node-context="Architecture component">
+          <title>Presenters · SVG, Markdown · Architecture component</title>
           <rect x="284.5" y="600" width="160" height="60" rx="8" class="c-mask"/>
           <rect x="284.5" y="600" width="160" height="60" rx="8" class="c-frontend" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(290.5 606) scale(0.6875)">
@@ -1130,8 +1130,8 @@ opened. The complete license is preserved in
         <text x="364.5" y="644" class="t-muted" font-size="10.5" text-anchor="middle">SVG, Markdown</text>
         </g>
 
-        <g id="node-gateways" data-node-id="gateways" data-node-label="Git and GitHub gateways" tabindex="0" role="button" aria-label="Focus Git and GitHub gateways, one per tool, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="one per tool" data-node-context="Architecture component">
-          <title>Git and GitHub gateways · one per tool · Architecture component</title>
+        <g id="node-gateways" data-node-id="gateways" data-node-label="Git, coverage, language gateways" tabindex="0" role="button" aria-label="Focus Git, coverage, language gateways, one per tool, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="one per tool" data-node-context="Architecture component">
+          <title>Git, coverage, language gateways · one per tool · Architecture component</title>
           <rect x="502" y="600" width="214" height="60" rx="8" class="c-mask"/>
           <rect x="502" y="600" width="214" height="60" rx="8" class="c-cloud" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(508 606) scale(0.6875)">
@@ -1186,7 +1186,7 @@ opened. The complete license is preserved in
           <rect x="463.85" y="496" width="38.8" height="14" rx="3" class="c-mask"/>
           <text x="483.25" y="506" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">render</text>
         </g>
-        <g data-edge-from="usecases" data-edge-to="gateways" data-edge-label="git, post review" data-edge-key="5" data-edge-id="io">
+        <g data-edge-from="usecases" data-edge-to="gateways" data-edge-label="git, files" data-edge-key="5" data-edge-id="io">
           <rect x="527.2" y="539" width="86.8" height="14" rx="3" class="c-mask"/>
           <text x="570.6" y="549" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">git, files</text>
         </g>
