@@ -2,61 +2,61 @@
 
 The only code that touches anything outside the process.
 
-**Gateways:** one public `*Gateway` class per external dependency, which holds everything about it, so the use cases
-know none of it.
-- **Modules:**
-  - `git.py`: the git CLI, and the ids git gives contents;
-  - `github_actions.py`: the runner's step outputs and job summary;
-  - `claude_code.py`: the CI agent: the claude CLI, run sandboxed, its npm install, its prompt and the skills it
-    follows, and the job's OIDC token for keyless sign-in;
-  - `cobertura.py`: the coverage report, Cobertura XML or, through `coverprofile.py`, a Go coverprofile;
-  - `languages.py`: source code, read as text through its language's profile: lines, functions, test code, and how
-    imports resolve by path;
-  - `language_profiles.py` (no gateway): each language's profile, the regexes `languages.py` reads it with; a new
-    language is a new profile;
-  - `filesystem.py`;
-  - `environment.py`: environment variables, what a secret looks like in them and in text (secret-looking names,
-    well-known credential formats), and the clock.
-- **One interface each.** A gateway implements exactly one interface from `fathom/use_cases/interfaces.py` and
-  exposes nothing beyond it. `SourceLanguage`'s gateway is built once per language profile.
-- **Failures** map to the domain's errors, a `HeatmapError`.
-- **What a gateway reads** is validated into domain models.
+## Gateways
 
-**Drivers:** only they use the console (`print`, `sys.stdin`/`stdout`/`exit`).
-- `cli.py` is the command line, built on click, and the entry point of every utility: the user commands, and the
-  CI commands (`action`, which action.yml runs, and `guard`, the agent's hook). It is also the
-  composition root: it builds the gateways and presenters it hands to the use cases, and `action` builds the run's
-  `Settings` (`fathom/settings.py`) from the environment. A CI run's log (`RunLog`) is its console.
-  - A new utility is a new click command of the `fathom` group, with its options declared on it.
-  - A command that fails with a status calls `context.exit(<status>)`. A `HeatmapError` it raises reads
-    `fathom: <message>` with status 1, never a traceback.
-- `agent_guard.py` is the CI agent's PreToolUse hook: an allowlist that fails closed.
+One public `*Gateway` class per external dependency, holding all there is to know about it.
 
-**What `ExternalDependenciesStayInTheirGateways` enforces** (in `tests/test_architecture.py`)
-- Only a gateway module imports modules that reach outside (`subprocess`, `os`, `shutil`, `pathlib`, ...),
-  and only those its entry in `GATEWAYS` allows.
-- A gateway module holds exactly the gateway classes its `GATEWAYS` entry lists.
-- `open()` appears only in `filesystem.py`, and clock reads and `os.environ` only in `environment.py`.
-- `Settings` reads the environment too, through pydantic-settings, which only `fathom/settings.py` imports; only
-  the drivers build a `Settings` (`TestTheSettings`).
+| Module | Gateway to |
+|---|---|
+| `git.py` | the git CLI, and the ids git gives contents |
+| `github_actions.py` | the runner's step outputs and job summary |
+| `claude_code.py` | the CI agent: the sandboxed claude CLI, its npm install, prompt and skills, and the OIDC token for keyless sign-in |
+| `cobertura.py` | a coverage report: Cobertura XML, or a Go coverprofile through `coverprofile.py` |
+| `languages.py` | source code as text, through its language's profile: lines, functions, test code, imports by path |
+| `language_profiles.py` | (no gateway) each language's regexes; a new language is a new profile |
+| `filesystem.py` | files |
+| `environment.py` | environment variables, what a secret looks like, and the clock |
 
-**To add an external dependency**
+- **One interface each,** from `fathom/use_cases/interfaces.py`, and nothing public beyond it. `SourceLanguage`'s
+  gateway is built once per language profile.
+- **What a gateway reads** is validated into domain models; **failures** become a `HeatmapError`.
+
+## Drivers
+
+Only they use the console (`print`, `sys.stdin`/`stdout`/`exit`).
+
+- **`cli.py`:** the click command line, the entry point of every utility and the composition root. It builds the
+  gateways, presenters and, for `action`, the `Settings`. A CI run's `RunLog` is its console.
+  - A new utility is a new command of the `fathom` group, with its options on it.
+  - A failing command calls `context.exit(<status>)`; a `HeatmapError` prints `fathom: <message>` with status 1,
+    never a traceback.
+- **`agent_guard.py`:** the CI agent's PreToolUse hook, an allowlist that fails closed.
+
+## Rules
+
+`ExternalDependenciesStayInTheirGateways` (`tests/test_architecture.py`) checks them.
+
+- **Only a gateway module imports** what reaches outside (`subprocess`, `os`, `shutil`, `pathlib`, ...), and only
+  what its `GATEWAYS` entry allows; it holds exactly the gateway classes listed there.
+- **`open()`** only in `filesystem.py`; **clock reads and `os.environ`** only in `environment.py`; **pydantic-settings**
+  only in `fathom/settings.py`, built only by the drivers (`TestTheSettings`).
+- **Git takes paths literally** (`--literal-pathspecs`, NUL-delimited output).
+- **Pair any change to `agent_guard.py`** with a test in `tests/external/test_agent_guard.py`.
+
+## Extending: a new external dependency
+
 1. Define its interface in `use_cases/interfaces.py`.
-2. Write `<dependency>.py` here, with one `*Gateway(<Interface>)` class.
-3. Register the module's imports and gateway classes in `GATEWAYS`, and the pair in `IMPLEMENTATIONS`
-   (`tests/test_architecture.py`).
-4. Build it in `cli.py`, the composition root.
+2. Write `<dependency>.py` here with one `*Gateway(<Interface>)` class.
+3. Register its imports and class in `GATEWAYS`, and the pair in `IMPLEMENTATIONS` (`tests/test_architecture.py`).
+4. Build it in `cli.py`.
 
-**Safety rules** (the CI agent's trust model, `AGENTS.md`)
-- Git takes paths literally (`--literal-pathspecs`, NUL-delimited output).
-- Pair any change to `agent_guard.py` with a test in `tests/external/test_agent_guard.py`.
+## Tests
 
-**Tests** go in `tests/external/test_<module>.py`; their fixtures are in `tests/external/conftest.py`.
-- The git and file-system gateways run against real throwaway repositories and folders, in contract tests that the
-  in-memory fakes pass too.
-- The Claude Code gateway gets MagicMocks of `subprocess.Popen`, `subprocess.run` and `urlopen` (`claude_runs`,
-  `npm_installs`, `oidc_tokens`).
-- The guard resolves real paths; the command line runs in a subprocess (`run_cli`).
+`tests/external/test_<module>.py`, with fixtures in `tests/external/conftest.py`.
+- Git and the file system: real throwaway repositories and folders, in contract tests the in-memory fakes pass too.
+- Claude Code: MagicMocks of `subprocess.Popen`, `subprocess.run` and `urlopen` (`claude_runs`, `npm_installs`,
+  `oidc_tokens`).
+- The guard resolves real paths; the command line runs in a subprocess (`run_cli`) or in-process (`cli_runner`).
 
 <!-- fathom:agents:start -->
 The gateways to git, GitHub Actions, Claude Code, coverage reports, source languages, files, the environment and the clock, plus the click command line that wires them and the CI agent's guard hook.

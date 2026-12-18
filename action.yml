@@ -1,5 +1,5 @@
 name: fathom
-description: A repository atlas for people and agents, starting with a risk heat map of every module in the README (Python, Go, Rust).
+description: "A repository atlas for people and agents: a risk heat map, a card per module and a risk map in each folder's AGENTS.md (Python, Go, Rust)."
 author: RainrainWu
 branding:
   icon: shield
