@@ -11,13 +11,13 @@
 |---|---|---|---|---|
 | `untested` | 55.5 | Unverified 100.0 | 5 | 0 of 5 functions linked to tests |
 | `core-dependency` | 5.0 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `large-module` | 0.6 | Business Impact 1.1 | 65 | 1% of the repository's code |
+| `large-module` | 0.6 | Business Impact 1.0 | 60 | 1% of the repository's code |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/coverprofile.py` | 65 |
+| `fathom/external/coverprofile.py` | 60 |
 
 ## Depends on
 
@@ -36,18 +36,18 @@ Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `statements` | `fathom/external/coverprofile.py:51` | 14 | 5 |
-| `modules` | `fathom/external/coverprofile.py:26` | 12 | 5 |
-| `line_rates` | `fathom/external/coverprofile.py:67` | 12 | 5 |
-| `repository_file` | `fathom/external/coverprofile.py:40` | 9 | 3 |
-| `is_profile` | `fathom/external/coverprofile.py:20` | 4 | 1 |
+| `statements` | `fathom/external/coverprofile.py:46` | 15 | 5 |
+| `modules` | `fathom/external/coverprofile.py:21` | 12 | 5 |
+| `line_rates` | `fathom/external/coverprofile.py:63` | 12 | 5 |
+| `repository_file` | `fathom/external/coverprofile.py:35` | 9 | 3 |
+| `is_profile` | `fathom/external/coverprofile.py:15` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `statements` | `fathom/external/coverprofile.py:51` | 14 | 5 |
-| `modules` | `fathom/external/coverprofile.py:26` | 12 | 5 |
-| `line_rates` | `fathom/external/coverprofile.py:67` | 12 | 5 |
-| `repository_file` | `fathom/external/coverprofile.py:40` | 9 | 3 |
-| `is_profile` | `fathom/external/coverprofile.py:20` | 4 | 1 |
+| `statements` | `fathom/external/coverprofile.py:46` | 15 | 5 |
+| `modules` | `fathom/external/coverprofile.py:21` | 12 | 5 |
+| `line_rates` | `fathom/external/coverprofile.py:63` | 12 | 5 |
+| `repository_file` | `fathom/external/coverprofile.py:35` | 9 | 3 |
+| `is_profile` | `fathom/external/coverprofile.py:15` | 4 | 1 |

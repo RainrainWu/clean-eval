@@ -10,18 +10,18 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 26.3 | Unverified 42.3 | 22 | 4 of 26 functions linked to tests |
-| `single-scale-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.5 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
-| `deletes-files` | 2.4 | Side Effects & Reversibility 9.5 | 2 | fathom/external/filesystem.py:213 |
-| `writes-files` | 0.8 | Side Effects & Reversibility 3.2 | 2 | fathom/external/filesystem.py:168 |
+| `deletes-data` | 2.4 | Side Effects & Reversibility 9.5 | 2 | fathom/external/filesystem.py:202 |
+| `writes-files` | 0.8 | Side Effects & Reversibility 3.2 | 2 | fathom/external/filesystem.py:159 |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
-| `large-module` | 0.0 | Business Impact 2.9 | 179 | 3% of the repository's code |
+| `large-module` | 0.0 | Business Impact 3.1 | 178 | 3% of the repository's code |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/filesystem.py` | 179 |
+| `fathom/external/filesystem.py` | 178 |
 
 ## Depends on
 
@@ -36,33 +36,33 @@
 ## Tests
 
 - 4 of 26 functions are reached by a test (15%).
-- 1 linked test files, 202 lines (1.13 per source line).
+- 1 linked test files, 183 lines (1.03 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `glob` | `fathom/external/filesystem.py:119` | 14 | 2 |
-| `read_text` | `fathom/external/filesystem.py:144` | 12 | 2 |
-| `files_under` | `fathom/external/filesystem.py:109` | 9 | 4 |
-| `find_executable` | `fathom/external/filesystem.py:134` | 7 | 1 |
-| `append_text` | `fathom/external/filesystem.py:170` | 7 | 1 |
-| `copy_tree` | `fathom/external/filesystem.py:200` | 7 | 1 |
-| `relative` | `fathom/external/filesystem.py:37` | 6 | 1 |
-| `real_path` | `fathom/external/filesystem.py:52` | 6 | 1 |
-| `lexists` | `fathom/external/filesystem.py:78` | 6 | 1 |
-| `same_content` | `fathom/external/filesystem.py:178` | 6 | 1 |
-| `copy_file` | `fathom/external/filesystem.py:193` | 6 | 1 |
-| `remove` | `fathom/external/filesystem.py:208` | 6 | 1 |
-| `absolute` | `fathom/external/filesystem.py:46` | 5 | 1 |
-| `expand_user` | `fathom/external/filesystem.py:59` | 5 | 1 |
-| `exists` | `fathom/external/filesystem.py:72` | 5 | 1 |
-| `is_file` | `fathom/external/filesystem.py:85` | 5 | 1 |
-| `is_dir` | `fathom/external/filesystem.py:91` | 5 | 1 |
-| `is_link` | `fathom/external/filesystem.py:97` | 5 | 1 |
-| `size` | `fathom/external/filesystem.py:103` | 5 | 1 |
-| `make_dirs` | `fathom/external/filesystem.py:187` | 5 | 1 |
+| `glob` | `fathom/external/filesystem.py:112` | 14 | 2 |
+| `read_text` | `fathom/external/filesystem.py:135` | 12 | 2 |
+| `files_under` | `fathom/external/filesystem.py:102` | 9 | 4 |
+| `find_executable` | `fathom/external/filesystem.py:127` | 7 | 1 |
+| `append_text` | `fathom/external/filesystem.py:161` | 7 | 1 |
+| `copy_tree` | `fathom/external/filesystem.py:189` | 7 | 1 |
+| `relative` | `fathom/external/filesystem.py:34` | 6 | 1 |
+| `real_path` | `fathom/external/filesystem.py:47` | 6 | 1 |
+| `lexists` | `fathom/external/filesystem.py:71` | 6 | 1 |
+| `same_content` | `fathom/external/filesystem.py:169` | 6 | 1 |
+| `copy_file` | `fathom/external/filesystem.py:182` | 6 | 1 |
+| `remove` | `fathom/external/filesystem.py:197` | 6 | 1 |
+| `absolute` | `fathom/external/filesystem.py:41` | 5 | 1 |
+| `expand_user` | `fathom/external/filesystem.py:54` | 5 | 1 |
+| `exists` | `fathom/external/filesystem.py:65` | 5 | 1 |
+| `is_file` | `fathom/external/filesystem.py:78` | 5 | 1 |
+| `is_dir` | `fathom/external/filesystem.py:84` | 5 | 1 |
+| `is_link` | `fathom/external/filesystem.py:90` | 5 | 1 |
+| `size` | `fathom/external/filesystem.py:96` | 5 | 1 |
+| `make_dirs` | `fathom/external/filesystem.py:176` | 5 | 1 |
 
 _2 more._
 
@@ -70,8 +70,8 @@ _2 more._
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `files_under` | `fathom/external/filesystem.py:109` | 9 | 4 |
-| `glob` | `fathom/external/filesystem.py:119` | 14 | 2 |
-| `read_text` | `fathom/external/filesystem.py:144` | 12 | 2 |
-| `write_text` | `fathom/external/filesystem.py:157` | 12 | 1 |
-| `find_executable` | `fathom/external/filesystem.py:134` | 7 | 1 |
+| `files_under` | `fathom/external/filesystem.py:102` | 9 | 4 |
+| `glob` | `fathom/external/filesystem.py:112` | 14 | 2 |
+| `read_text` | `fathom/external/filesystem.py:135` | 12 | 2 |
+| `write_text` | `fathom/external/filesystem.py:148` | 12 | 1 |
+| `find_executable` | `fathom/external/filesystem.py:127` | 7 | 1 |

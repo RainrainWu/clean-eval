@@ -13,7 +13,7 @@ Nothing stands out.
 
 | File | Lines |
 |---|---|
-| `fathom/adaptor/__init__.py` | 2 |
+| `fathom/adaptor/__init__.py` | 1 |
 
 ## Depends on
 

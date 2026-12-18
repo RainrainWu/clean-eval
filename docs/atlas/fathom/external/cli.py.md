@@ -11,16 +11,16 @@
 |---|---|---|---|---|
 | `untested` | 42.7 | Unverified 73.8 | 24 | 3 of 27 functions linked to tests |
 | `core-dependency` | 3.6 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `large-module` | 3.0 | Business Impact 7.6 | 465 | 7% of the repository's code |
-| `single-scale-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `large-module` | 3.1 | Business Impact 7.8 | 457 | 7% of the repository's code |
+| `narrow-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.5 | Entropy 7.0 | 16 | depends on 16 modules |
-| `writes-files` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/cli.py:436 |
+| `writes-files` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/cli.py:417 |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/cli.py` | 465 |
+| `fathom/external/cli.py` | 457 |
 
 ## Depends on
 
@@ -48,33 +48,33 @@
 ## Tests
 
 - 3 of 27 functions are reached by a test (11%).
-- 1 linked test files, 154 lines (0.33 per source line).
+- 1 linked test files, 151 lines (0.33 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `rate` | `fathom/external/cli.py:321` | 48 | 5 |
-| `readme` | `fathom/external/cli.py:397` | 42 | 4 |
-| `run_atlas` | `fathom/external/cli.py:194` | 24 | 1 |
-| `action` | `fathom/external/cli.py:513` | 23 | 4 |
-| `agent_for` | `fathom/external/cli.py:145` | 16 | 1 |
-| `print_atlas_outcome` | `fathom/external/cli.py:453` | 16 | 5 |
-| `action_help` | `fathom/external/cli.py:171` | 12 | 7 |
-| `print_readme_outcome` | `fathom/external/cli.py:441` | 10 | 3 |
-| `runner_for` | `fathom/external/cli.py:134` | 9 | 1 |
-| `step` | `fathom/external/cli.py:232` | 8 | 2 |
-| `repository_options` | `fathom/external/cli.py:284` | 8 | 1 |
-| `heatmap_and_judgement` | `fathom/external/cli.py:185` | 7 | 2 |
-| `git` | `fathom/external/cli.py:108` | 6 | 1 |
-| `run_settings` | `fathom/external/cli.py:163` | 6 | 2 |
-| `heatmap_options` | `fathom/external/cli.py:294` | 6 | 1 |
-| `warning` | `fathom/external/cli.py:241` | 5 | 1 |
-| `show` | `fathom/external/cli.py:247` | 5 | 1 |
-| `show` | `fathom/external/cli.py:257` | 5 | 1 |
-| `main` | `fathom/external/cli.py:538` | 5 | 1 |
-| `coverage_report` | `fathom/external/cli.py:116` | 4 | 1 |
+| `rate` | `fathom/external/cli.py:302` | 48 | 5 |
+| `readme` | `fathom/external/cli.py:378` | 42 | 4 |
+| `run_atlas` | `fathom/external/cli.py:182` | 24 | 1 |
+| `action` | `fathom/external/cli.py:491` | 23 | 4 |
+| `print_atlas_outcome` | `fathom/external/cli.py:434` | 16 | 5 |
+| `agent_for` | `fathom/external/cli.py:135` | 15 | 1 |
+| `action_help` | `fathom/external/cli.py:160` | 11 | 7 |
+| `print_readme_outcome` | `fathom/external/cli.py:422` | 10 | 3 |
+| `runner_for` | `fathom/external/cli.py:124` | 9 | 1 |
+| `step` | `fathom/external/cli.py:216` | 8 | 2 |
+| `repository_options` | `fathom/external/cli.py:268` | 8 | 1 |
+| `heatmap_and_judgement` | `fathom/external/cli.py:173` | 7 | 2 |
+| `git` | `fathom/external/cli.py:98` | 6 | 1 |
+| `run_settings` | `fathom/external/cli.py:152` | 6 | 2 |
+| `heatmap_options` | `fathom/external/cli.py:278` | 6 | 1 |
+| `warning` | `fathom/external/cli.py:225` | 5 | 1 |
+| `show` | `fathom/external/cli.py:231` | 5 | 1 |
+| `show` | `fathom/external/cli.py:241` | 5 | 1 |
+| `main` | `fathom/external/cli.py:516` | 5 | 1 |
+| `coverage_report` | `fathom/external/cli.py:106` | 4 | 1 |
 
 _5 more._
 
@@ -82,8 +82,8 @@ _5 more._
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `rate` | `fathom/external/cli.py:321` | 48 | 5 |
-| `readme` | `fathom/external/cli.py:397` | 42 | 4 |
-| `action_help` | `fathom/external/cli.py:171` | 12 | 7 |
-| `action` | `fathom/external/cli.py:513` | 23 | 4 |
-| `print_atlas_outcome` | `fathom/external/cli.py:453` | 16 | 5 |
+| `rate` | `fathom/external/cli.py:302` | 48 | 5 |
+| `readme` | `fathom/external/cli.py:378` | 42 | 4 |
+| `action_help` | `fathom/external/cli.py:160` | 11 | 7 |
+| `action` | `fathom/external/cli.py:491` | 23 | 4 |
+| `print_atlas_outcome` | `fathom/external/cli.py:434` | 16 | 5 |

@@ -10,16 +10,16 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 19.0 | Unverified 31.2 | 20 | 12 of 32 functions linked to tests |
-| `single-scale-tests` | 3.0 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `narrow-tests` | 3.0 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.5 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `large-module` | 1.5 | Business Impact 5.4 | 331 | 5% of the repository's code |
+| `large-module` | 1.5 | Business Impact 5.5 | 321 | 5% of the repository's code |
 | `tangled` | 0.2 | Entropy 2.1 | 3 | depends on 3 modules |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/languages.py` | 331 |
+| `fathom/external/languages.py` | 321 |
 
 ## Depends on
 
@@ -34,40 +34,40 @@
 ## Tests
 
 - 12 of 32 functions are reached by a test (38%).
-- 2 linked test files, 480 lines (1.45 per source line).
+- 2 linked test files, 454 lines (1.41 per source line).
 - By scale: unit 2.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `function_end` | `fathom/external/languages.py:92` | 19 | 7 |
-| `expand` | `fathom/external/languages.py:157` | 17 | 10 |
-| `import_list` | `fathom/external/languages.py:176` | 16 | 9 |
-| `lookup` | `fathom/external/languages.py:258` | 14 | 5 |
-| `module_index` | `fathom/external/languages.py:207` | 12 | 5 |
-| `named` | `fathom/external/languages.py:244` | 12 | 6 |
-| `module_key` | `fathom/external/languages.py:194` | 11 | 5 |
-| `used_names` | `fathom/external/languages.py:145` | 10 | 4 |
-| `shared_folders` | `fathom/external/languages.py:221` | 10 | 3 |
-| `signature` | `fathom/external/languages.py:113` | 9 | 4 |
-| `closest` | `fathom/external/languages.py:233` | 9 | 6 |
-| `without_block_comments` | `fathom/external/languages.py:43` | 8 | 3 |
-| `code_of` | `fathom/external/languages.py:53` | 7 | 1 |
-| `lines_of_code` | `fathom/external/languages.py:62` | 7 | 1 |
-| `split_tests` | `fathom/external/languages.py:71` | 7 | 3 |
-| `is_typed` | `fathom/external/languages.py:124` | 6 | 4 |
-| `__init__` | `fathom/external/languages.py:296` | 5 | 1 |
-| `blank` | `fathom/external/languages.py:37` | 4 | 1 |
-| `count_lines` | `fathom/external/languages.py:80` | 4 | 3 |
-| `indent` | `fathom/external/languages.py:86` | 4 | 1 |
+| `function_end` | `fathom/external/languages.py:82` | 19 | 7 |
+| `expand` | `fathom/external/languages.py:147` | 17 | 10 |
+| `import_list` | `fathom/external/languages.py:166` | 16 | 9 |
+| `lookup` | `fathom/external/languages.py:247` | 14 | 5 |
+| `module_index` | `fathom/external/languages.py:196` | 12 | 5 |
+| `named` | `fathom/external/languages.py:233` | 12 | 6 |
+| `used_names` | `fathom/external/languages.py:135` | 10 | 4 |
+| `module_key` | `fathom/external/languages.py:184` | 10 | 5 |
+| `shared_folders` | `fathom/external/languages.py:210` | 10 | 3 |
+| `signature` | `fathom/external/languages.py:103` | 9 | 4 |
+| `closest` | `fathom/external/languages.py:222` | 9 | 6 |
+| `without_block_comments` | `fathom/external/languages.py:33` | 8 | 3 |
+| `code_of` | `fathom/external/languages.py:43` | 7 | 1 |
+| `lines_of_code` | `fathom/external/languages.py:52` | 7 | 1 |
+| `split_tests` | `fathom/external/languages.py:61` | 7 | 3 |
+| `is_typed` | `fathom/external/languages.py:114` | 6 | 4 |
+| `__init__` | `fathom/external/languages.py:285` | 5 | 1 |
+| `blank` | `fathom/external/languages.py:27` | 4 | 1 |
+| `count_lines` | `fathom/external/languages.py:70` | 4 | 3 |
+| `indent` | `fathom/external/languages.py:76` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `resolve` | `fathom/external/languages.py:274` | 19 | 10 |
-| `expand` | `fathom/external/languages.py:157` | 17 | 10 |
-| `import_list` | `fathom/external/languages.py:176` | 16 | 9 |
-| `function_end` | `fathom/external/languages.py:92` | 19 | 7 |
-| `links` | `fathom/external/languages.py:371` | 13 | 6 |
+| `resolve` | `fathom/external/languages.py:263` | 19 | 10 |
+| `expand` | `fathom/external/languages.py:147` | 17 | 10 |
+| `import_list` | `fathom/external/languages.py:166` | 16 | 9 |
+| `function_end` | `fathom/external/languages.py:82` | 19 | 7 |
+| `links` | `fathom/external/languages.py:360` | 13 | 6 |

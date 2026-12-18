@@ -11,19 +11,19 @@
 |---|---|---|---|---|
 | `untested` | 21.2 | Unverified 36.4 | 8 | 3 of 11 functions linked to tests |
 | `core-dependency` | 3.4 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `single-scale-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `large-module` | 2.0 | Business Impact 5.4 | 327 | 5% of the repository's code |
-| `swallowed-errors` | 1.6 | Entropy 20.0 | 1 | 0 broad and 1 swallowed exception handlers |
+| `narrow-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `large-module` | 1.9 | Business Impact 5.1 | 300 | 5% of the repository's code |
+| `hides-errors` | 1.6 | Entropy 20.0 | 1 | 0 broad and 1 swallowed exception handlers |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
-| `complex-functions` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
-| `runs-commands` | 0.0 | Side Effects & Reversibility 3.3 | 2 | fathom/external/claude_code.py:303 |
-| `writes-files` | 0.0 | Side Effects & Reversibility 4.9 | 3 | fathom/external/claude_code.py:157 |
+| `complex-logic` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
+| `spawns-processes` | 0.0 | Side Effects & Reversibility 3.3 | 2 | fathom/external/claude_code.py:269 |
+| `writes-files` | 0.0 | Side Effects & Reversibility 4.9 | 3 | fathom/external/claude_code.py:128 |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/claude_code.py` | 327 |
+| `fathom/external/claude_code.py` | 300 |
 
 ## Depends on
 
@@ -39,28 +39,28 @@
 ## Tests
 
 - 3 of 11 functions are reached by a test (27%).
-- 2 linked test files, 469 lines (1.44 per source line).
+- 2 linked test files, 447 lines (1.49 per source line).
 - By scale: unit 2.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `claude_command` | `fathom/external/claude_code.py:180` | 35 | 3 |
-| `wait_for_claude` | `fathom/external/claude_code.py:232` | 27 | 9 |
-| `__init__` | `fathom/external/claude_code.py:262` | 15 | 1 |
-| `task_prompt` | `fathom/external/claude_code.py:120` | 14 | 3 |
-| `write_claude_settings` | `fathom/external/claude_code.py:148` | 14 | 1 |
-| `agent_environment` | `fathom/external/claude_code.py:164` | 14 | 4 |
-| `identity_token_file` | `fathom/external/claude_code.py:217` | 13 | 2 |
-| `copy_skills` | `fathom/external/claude_code.py:136` | 10 | 1 |
+| `claude_command` | `fathom/external/claude_code.py:150` | 34 | 3 |
+| `wait_for_claude` | `fathom/external/claude_code.py:200` | 25 | 9 |
+| `__init__` | `fathom/external/claude_code.py:228` | 15 | 1 |
+| `task_prompt` | `fathom/external/claude_code.py:93` | 14 | 3 |
+| `write_claude_settings` | `fathom/external/claude_code.py:120` | 13 | 1 |
+| `agent_environment` | `fathom/external/claude_code.py:135` | 13 | 4 |
+| `identity_token_file` | `fathom/external/claude_code.py:186` | 12 | 2 |
+| `copy_skills` | `fathom/external/claude_code.py:109` | 9 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `require` | `fathom/external/claude_code.py:278` | 36 | 12 |
-| `run` | `fathom/external/claude_code.py:315` | 47 | 5 |
-| `wait_for_claude` | `fathom/external/claude_code.py:232` | 27 | 9 |
-| `github_oidc_token` | `fathom/external/claude_code.py:90` | 28 | 7 |
-| `claude_command` | `fathom/external/claude_code.py:180` | 35 | 3 |
+| `require` | `fathom/external/claude_code.py:244` | 36 | 12 |
+| `run` | `fathom/external/claude_code.py:281` | 47 | 5 |
+| `wait_for_claude` | `fathom/external/claude_code.py:200` | 25 | 9 |
+| `github_oidc_token` | `fathom/external/claude_code.py:64` | 27 | 7 |
+| `claude_command` | `fathom/external/claude_code.py:150` | 34 | 3 |
