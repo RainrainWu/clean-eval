@@ -37,9 +37,9 @@ The pydantic data models and enumerations of the risk model, the code read, the 
 
 | Module | Risk | What drives it |
 |---|---|---|
-| [`rating.py`](../../docs/atlas/fathom/domain/rating.py.md) | 🔴 Critical 80 | `untested`, `core-dependency`, `swallowed-errors` |
+| [`rating.py`](../../docs/atlas/fathom/domain/rating.py.md) | 🔴 Critical 80 | `untested`, `core-dependency`, `hides-errors` |
 | [`atlas.py`](../../docs/atlas/fathom/domain/atlas.py.md) | 🟠 High 69 | `untested`, `core-dependency` |
-| [`errors.py`](../../docs/atlas/fathom/domain/errors.py.md) | 🟡 Moderate 42 | `core-dependency`, `untested`, `complex-functions` |
+| [`errors.py`](../../docs/atlas/fathom/domain/errors.py.md) | 🟡 Moderate 42 | `core-dependency`, `untested`, `complex-logic` |
 | [`run.py`](../../docs/atlas/fathom/domain/run.py.md) | 🟡 Moderate 37 | `core-dependency` |
 | [`policy.py`](../../docs/atlas/fathom/domain/policy.py.md) | 🟡 Moderate 35 | `core-dependency`, `untested`, `large-module` |
 | [`__init__.py`](../../docs/atlas/fathom/domain/__init__.py.md) | 🟢 Low 10 |  |

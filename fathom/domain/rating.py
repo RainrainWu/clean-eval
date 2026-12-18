@@ -215,27 +215,27 @@ class Evidence(BaseModel):
 class Label(StrEnum):
     """What a module does that makes it risky to change, from the terms of an aspect's formula (TERM_LABELS)."""
 
-    WRITES_DATABASE = "writes-database"
-    WRITES_CLOUD = "writes-cloud"
-    WRITES_SEARCH_INDEX = "writes-search-index"
-    SENDS_HTTP_WRITES = "sends-http-writes"
-    DELETES_FILES = "deletes-files"
+    WRITES_STORAGE = "writes-storage"
+    MUTATES_RESOURCES = "mutates-resources"
+    UPDATES_INDEX = "updates-index"
+    CALLS_SERVICES = "calls-services"
+    DELETES_DATA = "deletes-data"
     WRITES_FILES = "writes-files"
-    RUNS_COMMANDS = "runs-commands"
-    UNSAFE_CODE = "unsafe-code"
-    SCHEMA_MIGRATIONS = "schema-migrations"
+    SPAWNS_PROCESSES = "spawns-processes"
+    BYPASSES_SAFETY = "bypasses-safety"
+    CHANGES_SCHEMA = "changes-schema"
     CORE_DEPENDENCY = "core-dependency"
-    BUSINESS_KEYWORD = "business-keyword"
+    BUSINESS_CRITICAL = "business-critical"
     LARGE_MODULE = "large-module"
     LONG_FUNCTIONS = "long-functions"
-    COMPLEX_FUNCTIONS = "complex-functions"
-    SWALLOWED_ERRORS = "swallowed-errors"
+    COMPLEX_LOGIC = "complex-logic"
+    HIDES_ERRORS = "hides-errors"
     UNTYPED = "untyped"
     TANGLED = "tangled"
     BIG_FILES = "big-files"
-    TODOS = "todos"
+    KNOWN_DEBT = "known-debt"
     UNTESTED = "untested"
-    SINGLE_SCALE_TESTS = "single-scale-tests"
+    NARROW_TESTS = "narrow-tests"
     NO_INTEGRATION_TESTS = "no-integration-tests"
 
 
@@ -243,31 +243,31 @@ class Label(StrEnum):
 TERM_LABELS = frozendict(
     {
         (Aspect.BUSINESS, "dependents"): Label.CORE_DEPENDENCY,
-        (Aspect.BUSINESS, "keyword"): Label.BUSINESS_KEYWORD,
+        (Aspect.BUSINESS, "keyword"): Label.BUSINESS_CRITICAL,
         (Aspect.BUSINESS, "size"): Label.LARGE_MODULE,
-        (Aspect.EFFECTS, "db_write"): Label.WRITES_DATABASE,
-        (Aspect.EFFECTS, "aws_write"): Label.WRITES_CLOUD,
-        (Aspect.EFFECTS, "es_write"): Label.WRITES_SEARCH_INDEX,
-        (Aspect.EFFECTS, "http_write"): Label.SENDS_HTTP_WRITES,
-        (Aspect.EFFECTS, "fs_destructive"): Label.DELETES_FILES,
+        (Aspect.EFFECTS, "db_write"): Label.WRITES_STORAGE,
+        (Aspect.EFFECTS, "aws_write"): Label.MUTATES_RESOURCES,
+        (Aspect.EFFECTS, "es_write"): Label.UPDATES_INDEX,
+        (Aspect.EFFECTS, "http_write"): Label.CALLS_SERVICES,
+        (Aspect.EFFECTS, "fs_destructive"): Label.DELETES_DATA,
         (Aspect.EFFECTS, "fs_write"): Label.WRITES_FILES,
-        (Aspect.EFFECTS, "subprocess"): Label.RUNS_COMMANDS,
-        (Aspect.EFFECTS, "unsafe"): Label.UNSAFE_CODE,
-        (Aspect.EFFECTS, "migrations"): Label.SCHEMA_MIGRATIONS,
+        (Aspect.EFFECTS, "subprocess"): Label.SPAWNS_PROCESSES,
+        (Aspect.EFFECTS, "unsafe"): Label.BYPASSES_SAFETY,
+        (Aspect.EFFECTS, "migrations"): Label.CHANGES_SCHEMA,
         (Aspect.EFFECTS, "dependents"): Label.CORE_DEPENDENCY,
         (Aspect.ENTROPY, "long_funcs"): Label.LONG_FUNCTIONS,
         (Aspect.ENTROPY, "longest_func"): Label.LONG_FUNCTIONS,
-        (Aspect.ENTROPY, "complex_funcs"): Label.COMPLEX_FUNCTIONS,
-        (Aspect.ENTROPY, "avg_complexity"): Label.COMPLEX_FUNCTIONS,
-        (Aspect.ENTROPY, "exceptions"): Label.SWALLOWED_ERRORS,
+        (Aspect.ENTROPY, "complex_funcs"): Label.COMPLEX_LOGIC,
+        (Aspect.ENTROPY, "avg_complexity"): Label.COMPLEX_LOGIC,
+        (Aspect.ENTROPY, "exceptions"): Label.HIDES_ERRORS,
         (Aspect.ENTROPY, "untyped"): Label.UNTYPED,
         (Aspect.ENTROPY, "coupling"): Label.TANGLED,
         (Aspect.ENTROPY, "big_files"): Label.BIG_FILES,
-        (Aspect.ENTROPY, "todo"): Label.TODOS,
+        (Aspect.ENTROPY, "todo"): Label.KNOWN_DEBT,
         (Aspect.UNVERIFIED, "links"): Label.UNTESTED,
         (Aspect.UNVERIFIED, "ratio"): Label.UNTESTED,
         (Aspect.UNVERIFIED, "line_rate"): Label.UNTESTED,
-        (Aspect.UNVERIFIED, "single_scale"): Label.SINGLE_SCALE_TESTS,
+        (Aspect.UNVERIFIED, "single_scale"): Label.NARROW_TESTS,
         (Aspect.UNVERIFIED, "no_integration"): Label.NO_INTEGRATION_TESTS,
     }
 )

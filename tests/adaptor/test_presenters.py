@@ -74,8 +74,8 @@ class TestSvgDiagramPresenter:
         heatmap,
     ):
         block = SvgDiagramPresenter().readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
-        assert "- 🔴 `src/api` 90: `writes-database`, `untested`, `core-dependency`" in block
-        assert "todos" not in block  # three labels per module, each worth an overall point
+        assert "- 🔴 `src/api` 90: `writes-storage`, `untested`, `core-dependency`" in block
+        assert "known-debt" not in block  # three labels per module, each worth an overall point
         assert "src/<x>" not in block  # Low modules are left out
 
     def test_a_tile_tooltip_says_what_drives_its_risk(
@@ -83,7 +83,7 @@ class TestSvgDiagramPresenter:
         heatmap,
     ):
         svg = SvgDiagramPresenter().svg(heatmap)
-        assert "Why: writes-database, untested, core-dependency</title>" in svg
+        assert "Why: writes-storage, untested, core-dependency</title>" in svg
 
 
 class TestMarkdownReportPresenter:
@@ -107,7 +107,7 @@ class TestMarkdownReportPresenter:
     ):
         text = MarkdownReportPresenter().report(heatmap)
         assert "| Lines | Why |" in text
-        assert text.count("`writes-database`, `untested`, `core-dependency` |") == 1
+        assert text.count("`writes-storage`, `untested`, `core-dependency` |") == 1
 
     @pytest.mark.parametrize("ratings", [[]], indirect=True, ids=["no modules"])
     def test_a_heat_map_without_modules(
@@ -147,7 +147,7 @@ class TestMarkdownAtlasPresenter:
         assert "[Atlas index](../README.md)" in text
         for heading in ("Why", "Files", "Depends on", "Depended on by", "Tests", "Hot spots"):
             assert "\n## %s\n" % heading in text
-        assert "| `writes-database` | 30.0 | Side Effects & Reversibility 60.0 |" in text
+        assert "| `writes-storage` | 30.0 | Side Effects & Reversibility 60.0 |" in text
         assert "- [`src/core`](core.md)" in text
         assert "- `scripts/run.py`\n" in text  # outside every module: no card
         assert "_2 more files._" in text
@@ -161,8 +161,8 @@ class TestMarkdownAtlasPresenter:
         text = MarkdownAtlasPresenter().index(atlas_index(heatmap, {}))
         assert text.startswith("<!-- fathom:atlas fingerprint=")
         assert "`main` at `abc1234`" in text
-        assert "| **`src/`** | 🔴 Critical · 2 modules | `untested` ×2, `writes-database` ×1 |" in text
-        assert "| &nbsp;&nbsp;[`api`](src/api.md) | 🔴 90 | `writes-database`, `untested` |" in text
+        assert "| **`src/`** | 🔴 Critical · 2 modules | `untested` ×2, `writes-storage` ×1 |" in text
+        assert "| &nbsp;&nbsp;[`api`](src/api.md) | 🔴 90 | `writes-storage`, `untested` |" in text
 
 
 @pytest.mark.parametrize(
@@ -182,7 +182,7 @@ class TestAgentsSection:
         assert text.endswith("\n" + AGENTS_MARKERS[1] + "\n")
         rows = [line for line in text.splitlines() if line.startswith("| [")]
         assert rows == [
-            "| [`src/`](src/AGENTS.md) | 🔴 Critical 90 · 3 modules | `untested` ×2, `writes-database` ×1 |",
+            "| [`src/`](src/AGENTS.md) | 🔴 Critical 90 · 3 modules | `untested` ×2, `writes-storage` ×1 |",
             "| [`tools`](docs/atlas/tools.md) | 🟢 Low 5 |  |",
         ]
 
@@ -191,7 +191,7 @@ class TestAgentsSection:
         heatmap,
     ):
         text = MarkdownAtlasPresenter().agents_section(agents_section("src", heatmap.modules, 1, ""))
-        assert "| `api` | 🔴 Critical 90 | `writes-database`, `untested` |" in text
+        assert "| `api` | 🔴 Critical 90 | `writes-storage`, `untested` |" in text
         assert "| `(files)` | 🟡 Moderate 40 |  |" in text
 
     def test_the_summary_comes_first_then_the_table(

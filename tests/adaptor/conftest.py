@@ -15,10 +15,10 @@ def mixed_ratings():
             "entropy": 30,
             "unverified": 70,
             "labels": (
-                {"label": "writes-database", "weight": 30.0, "points": {"effects": 60.0}},
+                {"label": "writes-storage", "weight": 30.0, "points": {"effects": 60.0}},
                 {"label": "untested", "weight": 20.0, "points": {"unverified": 70.0}},
                 {"label": "core-dependency", "weight": 10.0, "points": {"business": 50.0}},
-                {"label": "todos", "weight": 0.5, "points": {"entropy": 2.0}},
+                {"label": "known-debt", "weight": 0.5, "points": {"entropy": 2.0}},
             ),
         },
         {"name": "src/<x>&y|z", "loc": 500, "biz": 10, "effects": 5, "entropy": 5, "unverified": 20},

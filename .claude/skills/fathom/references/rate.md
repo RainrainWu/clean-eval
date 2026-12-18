@@ -84,20 +84,20 @@ Each label gathers terms of the four static formulas above:
 | Aspect | Term | Label |
 |---|---|---|
 | Business Impact | dependents | `core-dependency` |
-| Business Impact | core-flow name | `business-keyword` |
+| Business Impact | core-flow name | `business-critical` |
 | Business Impact | size | `large-module` |
-| Side Effects | each kind of write call | `writes-database`, `writes-cloud`, `writes-search-index`, `sends-http-writes`, `deletes-files`, `writes-files`, `runs-commands`, `unsafe-code` |
-| Side Effects | migrations | `schema-migrations` |
+| Side Effects | each kind of write call | `writes-storage`, `mutates-resources`, `updates-index`, `calls-services`, `deletes-data`, `writes-files`, `spawns-processes`, `bypasses-safety` |
+| Side Effects | migrations | `changes-schema` |
 | Side Effects | dependents | `core-dependency` |
 | Entropy | long functions, longest function | `long-functions` |
-| Entropy | complex functions, mean complexity | `complex-functions` |
-| Entropy | exceptions | `swallowed-errors` |
+| Entropy | complex functions, mean complexity | `complex-logic` |
+| Entropy | exceptions | `hides-errors` |
 | Entropy | untyped | `untyped` |
 | Entropy | coupling | `tangled` |
 | Entropy | big files | `big-files` |
-| Entropy | TODOs | `todos` |
+| Entropy | TODOs | `known-debt` |
 | Unverified | links, ratio, line rate | `untested` |
-| Unverified | one scale | `single-scale-tests` |
+| Unverified | one scale | `narrow-tests` |
 | Unverified | no integration test | `no-integration-tests` |
 
 **Points.** A label's `points` are what its terms add to each aspect's static score. The terms of an aspect add up to

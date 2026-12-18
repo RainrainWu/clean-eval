@@ -110,9 +110,9 @@ def structure_detail(
     n, longest, long_share, cx_share, avg_cx = function_shape(facts, policy)
     details = {
         Label.CORE_DEPENDENCY: (facts.fan_in, ["%d modules depend on it" % facts.fan_in]),
-        Label.BUSINESS_KEYWORD: (None, ["its name matches a core-flow keyword"]),
+        Label.BUSINESS_CRITICAL: (None, ["its name matches a core-flow keyword"]),
         Label.LARGE_MODULE: (facts.loc, ["%d%% of the repository's code" % round(facts.share * 100)]),
-        Label.SCHEMA_MIGRATIONS: (facts.migrations, ["%d migration files" % facts.migrations]),
+        Label.CHANGES_SCHEMA: (facts.migrations, ["%d migration files" % facts.migrations]),
         Label.LONG_FUNCTIONS: (
             round(long_share * n),
             [
@@ -120,21 +120,21 @@ def structure_detail(
                 % (round(long_share * n), n, policy.long_func_lines, longest)
             ],
         ),
-        Label.COMPLEX_FUNCTIONS: (
+        Label.COMPLEX_LOGIC: (
             round(cx_share * n),
             [
                 "%d of %d functions over complexity %d, mean %.1f"
                 % (round(cx_share * n), n, policy.complex_func, avg_cx)
             ],
         ),
-        Label.SWALLOWED_ERRORS: (
+        Label.HIDES_ERRORS: (
             facts.broad + facts.swallow,
             ["%d broad and %d swallowed exception handlers" % (facts.broad, facts.swallow)],
         ),
         Label.UNTYPED: (None, ["%d%% of functions fully typed" % round((facts.typed_share or 0) * 100)]),
         Label.TANGLED: (facts.fan_out, ["depends on %d modules" % facts.fan_out]),
         Label.BIG_FILES: (facts.big_files, ["%d files over %d lines" % (facts.big_files, policy.big_file_lines)]),
-        Label.TODOS: (facts.todo, ["%d TODO markers" % facts.todo]),
+        Label.KNOWN_DEBT: (facts.todo, ["%d TODO markers" % facts.todo]),
     }
     return details.get(label, (None, []))
 
@@ -151,7 +151,7 @@ def test_detail(
         evidence.append("%d%% line rate" % round(facts.line_rate * 100))
     details = {
         Label.UNTESTED: (untested if coverage is not None else None, evidence),
-        Label.SINGLE_SCALE_TESTS: (None, ["its linked tests reach one scale at most"]),
+        Label.NARROW_TESTS: (None, ["its linked tests reach one scale at most"]),
         Label.NO_INTEGRATION_TESTS: (None, ["it writes or is widely depended on, with no integration or e2e test"]),
     }
     return details.get(label, (None, []))

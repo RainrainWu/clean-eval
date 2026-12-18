@@ -122,14 +122,14 @@ class TestIndexRows:
     ):
         folder = index_rows(heatmap)[0]
         assert (folder.band, folder.modules, folder.overall) == (band(90), 2, None)
-        assert folder.labels == [(Label.UNTESTED, 2), (Label.WRITES_DATABASE, 1)]
+        assert folder.labels == [(Label.UNTESTED, 2), (Label.WRITES_STORAGE, 1)]
 
     def test_a_module_shows_the_labels_that_drive_it(
         self,
         heatmap,
     ):
         api = index_rows(heatmap)[1]
-        assert (api.overall, api.labels) == (90, [(Label.WRITES_DATABASE, 1), (Label.UNTESTED, 1)])
+        assert (api.overall, api.labels) == (90, [(Label.WRITES_STORAGE, 1), (Label.UNTESTED, 1)])
 
 
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)

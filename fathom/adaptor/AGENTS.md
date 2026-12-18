@@ -31,6 +31,6 @@ The presenters, which render a rated heat map as the SVG treemap, the Markdown s
 
 | Module | Risk | What drives it |
 |---|---|---|
-| [`presenters.py`](../../docs/atlas/fathom/adaptor/presenters.py.md) | 🟠 High 51 | `untested`, `core-dependency`, `single-scale-tests` |
+| [`presenters.py`](../../docs/atlas/fathom/adaptor/presenters.py.md) | 🟠 High 51 | `untested`, `core-dependency`, `narrow-tests` |
 | [`__init__.py`](../../docs/atlas/fathom/adaptor/__init__.py.md) | 🟢 Low 10 |  |
 <!-- fathom:agents:end -->

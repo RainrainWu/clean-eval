@@ -285,7 +285,7 @@ def billing_ratings():
             "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
             "src/users": (2, {"biz": 1, "effects": 0, "entropy": 12, "unverified": 100, "overall": 54}),
         },
-        "d149fc768a01",
+        "59178a21c18c",
     )
 
 
@@ -298,7 +298,7 @@ def billing_first_ratings():
             "src/users": (90, {"biz": 27, "effects": 0, "entropy": 13, "unverified": 100, "overall": 70}),
             "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
         },
-        "6c70b8cf9289",
+        "dd826557393d",
     )
 
 

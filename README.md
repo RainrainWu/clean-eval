@@ -13,7 +13,7 @@ Rates **Python**, **Go** and **Rust** code; other files are not rated.
 | Risk maps | each folder's `AGENTS.md`, two levels deep | one sentence on what the folder does, then its modules, riskiest first, with their labels |
 
 Every module is rated on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and labelled
-with what drives its risk (`writes-database`, `untested`, `core-dependency`, ...).
+with what drives its risk (`writes-storage`, `untested`, `core-dependency`, ...).
 
 ## Quick start
 
@@ -87,12 +87,12 @@ Tile area is module size (lines of code, tests excluded); colour is the overall 
 
 What drives the riskiest modules:
 
-- 🔴 `fathom/domain/rating.py` 80: `untested`, `core-dependency`, `swallowed-errors`
+- 🔴 `fathom/domain/rating.py` 80: `untested`, `core-dependency`, `hides-errors`
 - 🟠 `fathom/domain/atlas.py` 69: `untested`, `core-dependency`
 - 🟠 `fathom/use_cases` 64: `core-dependency`, `large-module`, `untested`
 - 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`
 - 🟠 `fathom/external/cli.py` 53: `untested`, `core-dependency`, `large-module`
-- 🟠 `fathom/adaptor/presenters.py` 51: `untested`, `core-dependency`, `single-scale-tests`
+- 🟠 `fathom/adaptor/presenters.py` 51: `untested`, `core-dependency`, `narrow-tests`
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
 <!-- fathom:end -->

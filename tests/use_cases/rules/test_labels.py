@@ -70,7 +70,7 @@ class TestEveryLabel:
     ):
         rating = rate_module(facts, [], policy)
         labels = {label.label: label for label in module_labels(facts, policy, rating.baseline)}
-        assert (labels[Label.WRITES_DATABASE].count, labels[Label.WRITES_DATABASE].evidence) == (
+        assert (labels[Label.WRITES_STORAGE].count, labels[Label.WRITES_STORAGE].evidence) == (
             3,
             ["src/x/repo.py:88"],
         )
@@ -98,7 +98,7 @@ class TestUntestedModule:
         policy,
     ):
         rating = rate_module(facts, [], policy)
-        assert Label.TODOS not in {label.label for label in module_labels(facts, policy, rating.baseline)}
+        assert Label.KNOWN_DEBT not in {label.label for label in module_labels(facts, policy, rating.baseline)}
 
 
 class TestNeutralTerms:
@@ -117,7 +117,7 @@ class TestNeutralTerms:
     ):
         rating = rate_module(facts, [], policy)
         given = {label.label for label in module_labels(facts, policy, rating.baseline)}
-        assert given.isdisjoint({Label.LONG_FUNCTIONS, Label.COMPLEX_FUNCTIONS, Label.UNTYPED, Label.UNTESTED})
+        assert given.isdisjoint({Label.LONG_FUNCTIONS, Label.COMPLEX_LOGIC, Label.UNTYPED, Label.UNTESTED})
 
     @pytest.mark.parametrize(
         "facts",
