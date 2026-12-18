@@ -7,6 +7,7 @@ from unittest.mock import call
 import pytest
 from pytest_lazy_fixtures import (
     lf,
+    lfc,
 )
 
 from fathom.domain.errors import NoSourceFiles
@@ -19,6 +20,7 @@ from fathom.use_cases.heatmap import (
     agent_judgement,
     build_graph,
     coverage_note,
+    publish_agents_md,
     publish_atlas,
     rate,
     rate_revision,
@@ -29,6 +31,7 @@ from fathom.use_cases.heatmap import (
     summarize_heatmap,
     update_readme,
 )
+from fathom.use_cases.rules.agents import AGENTS_MARKERS
 from fathom.use_cases.rules.atlas import CARD_MARKER
 from tests.use_cases.fakes import MemoryGit
 
@@ -530,6 +533,167 @@ class TestPublishAtlas:
         assert not memory_fs.is_file(atlas_folder + "/src/gone.md")
         assert memory_fs.is_file(atlas_folder + "/notes.md")
         assert memory_fs.is_file(atlas_folder + "/src/old.txt")
+
+
+@pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
+class TestPublishAgentsMd:
+    """Each folder's risk map in its AGENTS.md, down to the depth: written when it changes, taken out when a folder no
+    longer gets one, and nothing else of the file touched."""
+
+    @pytest.mark.parametrize(
+        ("depth", "written"),
+        [
+            (None, []),
+            (0, ["AGENTS.md"]),
+            (1, ["AGENTS.md", "src/AGENTS.md"]),
+            (2, ["AGENTS.md", "src/AGENTS.md"]),
+        ],
+        ids=["off", "0", "1", "2"],
+    )
+    def test_the_folders_within_the_depth_get_a_map(
+        self,
+        fs,
+        atlas_presenter,
+        heatmap,
+        depth,
+        written,
+    ):
+        update, skipped = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, depth, "docs/atlas", {})
+        assert (update.written, update.removed, skipped) == (written, [], [])
+
+    def test_a_map_links_to_the_cards_and_the_maps_below(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+    ):
+        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
+        root = memory_fs.read_text("/repo/AGENTS.md")
+        assert root == "%s\nsrc/=src/AGENTS.md tools=docs/atlas/tools.md\n%s\n" % AGENTS_MARKERS
+        src = memory_fs.read_text("/repo/src/AGENTS.md")
+        assert "api=../docs/atlas/src/api.md core=../docs/atlas/src/core.md" in src
+
+    def test_the_same_ratings_write_nothing(
+        self,
+        fs,
+        atlas_presenter,
+        heatmap,
+    ):
+        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 2, "docs/atlas", {})
+        again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 2, "docs/atlas", {})
+        assert not again.changed
+        assert fs.write_text.call_count == 2  # by the first refresh only
+
+    @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
+    def test_a_section_is_replaced_in_place(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+    ):
+        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 0, "docs/atlas", {})
+        text = memory_fs.read_text("/repo/AGENTS.md")
+        assert text.startswith("# Rules\n\nKeep it  tidy.\n\n%s\nsrc/=" % AGENTS_MARKERS[0])
+        assert text.endswith("%s\n\n## After\n" % AGENTS_MARKERS[1])
+
+    @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
+    def test_a_summary_goes_first_and_bytes_outside_the_markers_stay(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+        folder_summaries,
+    ):
+        update, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", folder_summaries)
+        assert update.written == ["AGENTS.md", "src/AGENTS.md"]
+        text = memory_fs.read_text("/repo/AGENTS.md")
+        assert (
+            text
+            == "# Rules\n\nKeep it  tidy.\n\n%s\nRates the shop.\n\nsrc/=src/AGENTS.md tools=docs/atlas/tools.md\n%s\n\n## After\n"
+            % AGENTS_MARKERS
+        )
+        assert memory_fs.read_text("/repo/src/AGENTS.md").startswith(AGENTS_MARKERS[0] + "\nServes the shop.\n\n")
+        assert not memory_fs.exists("/repo/src/core/AGENTS.md")
+        assert memory_fs.read_text("/repo/src/api/AGENTS.md") == "# The API\n"
+
+    def test_a_static_run_keeps_the_summaries_and_writes_nothing(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+        folder_summaries,
+    ):
+        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", folder_summaries)
+        before = memory_fs.read_text("/repo/AGENTS.md")
+        again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
+        assert not again.changed
+        assert memory_fs.read_text("/repo/AGENTS.md") == before
+
+    def test_a_new_summary_replaces_the_one_kept(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+        folder_summaries,
+    ):
+        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", folder_summaries)
+        again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {".": "Sells things."})
+        assert again.written == ["AGENTS.md"]
+        assert "\nSells things.\n\n" in memory_fs.read_text("/repo/AGENTS.md")
+        assert "\nServes the shop.\n\n" in memory_fs.read_text("/repo/src/AGENTS.md")
+
+    @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
+    def test_a_folder_beyond_the_depth_loses_its_section_and_only_fathom_files_go(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+    ):
+        update, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, None, "docs/atlas", {})
+        assert (update.written, update.removed) == (["AGENTS.md"], ["src/core/AGENTS.md"])
+        assert memory_fs.read_text("/repo/AGENTS.md") == "# Rules\n\nKeep it  tidy.\n\n\n## After\n"
+        assert memory_fs.read_text("/repo/src/api/AGENTS.md") == "# The API\n"
+
+    @pytest.mark.parametrize("links", [{"/repo/src/AGENTS.md": "/elsewhere/AGENTS.md"}], indirect=True)
+    def test_a_symlinked_agents_md_is_left_alone(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+    ):
+        update, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
+        assert update.written == ["AGENTS.md"]
+        assert not memory_fs.exists("/elsewhere/AGENTS.md")
+
+
+@pytest.mark.parametrize(
+    "ratings",
+    [lfc(lambda specs: [*specs, {"name": "src/[x](http://evil)"}, {"name": "../up"}], lf("atlas_ratings"))],
+    indirect=True,
+)
+class TestAgentsMdLeavesOutUnsafePaths:
+    """A module whose path could carry instructions to an agent never reaches an AGENTS.md."""
+
+    def test_a_path_that_could_carry_instructions_is_left_out_and_named(
+        self,
+        fs,
+        memory_fs,
+        atlas_presenter,
+        heatmap,
+    ):
+        _, skipped = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
+        assert skipped == ["../up", "src/[x](http://evil)"]
+        written = memory_fs.read_text("/repo/AGENTS.md") + memory_fs.read_text("/repo/src/AGENTS.md")
+        assert "evil" not in written
+        assert "../up" not in written
+        assert not memory_fs.exists("/AGENTS.md")
 
 
 class TestAgentJudgement:

@@ -6,6 +6,8 @@ from typing import Optional
 from xml.sax.saxutils import escape
 
 from fathom.domain.atlas import (
+    AgentsRow,
+    AgentsSection,
     AtlasIndex,
     CardLink,
     IndexRow,
@@ -28,6 +30,7 @@ from fathom.use_cases.interfaces import (
     DiagramPresenter,
     ReportPresenter,
 )
+from fathom.use_cases.rules.agents import AGENTS_MARKERS
 from fathom.use_cases.rules.atlas import (
     CARD_MARKER,
     INDEX,
@@ -423,6 +426,21 @@ def index_line(
     return "| %s | %s | %s |" % (index_cell(row), risk, labels)
 
 
+def agents_line(
+    row: AgentsRow,
+) -> str:
+    """A row of a folder's risk map: only its name, band, score, module count and labels, all of them checked."""
+    name = markdown_name(row.name)
+    shown = "[%s](%s)" % (name, link_target(row.link)) if row.link else name
+    risk = "%s %s %d" % (BAND_STYLE[row.band][1], row.band, row.overall)
+    if row.name.endswith("/"):
+        risk += " · %d modules" % row.modules
+        labels = ", ".join("`%s` ×%d" % (label.value, count) for label, count in row.labels)
+    else:
+        labels = ", ".join("`%s`" % label.value for label, _ in row.labels)
+    return "| %s | %s | %s |" % (shown, risk, labels)
+
+
 class MarkdownAtlasPresenter(AtlasPresenter):
     def card(
         self,
@@ -449,3 +467,14 @@ class MarkdownAtlasPresenter(AtlasPresenter):
         lines += ["", "| Module | Risk | What drives it |", "|---|---|---|"]
         lines += [index_line(row) for row in index.rows]
         return "\n".join(lines + ["", legend()]) + "\n"
+
+    def agents_section(
+        self,
+        section: AgentsSection,
+    ) -> str:
+        lines = [AGENTS_MARKERS[0]]
+        if section.summary:
+            lines += [section.summary, ""]
+        lines += ["| Module | Risk | What drives it |", "|---|---|---|"]
+        lines += [agents_line(row) for row in section.rows]
+        return "\n".join(lines + [AGENTS_MARKERS[1]]) + "\n"

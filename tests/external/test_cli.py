@@ -225,7 +225,26 @@ class TestRateTwoLanguages:
 @pytest.mark.parametrize("history", [lf("app_with_readme_history")], indirect=True)
 class TestReadme:
     """`readme` writes the heat map into the README's section and the diagram once, then leaves them alone while the
-    ratings stay the same."""
+    ratings stay the same; an AGENTS.md keeps the summary a judgement gave it."""
+
+    def test_a_summary_is_kept_by_a_run_without_a_judgement(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        data, judgement = str(tmp_path / "data.json"), tmp_path / "judgement.json"
+        judgement.write_text(json.dumps({"summaries": {".": "An app."}}))
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        assert run_cli("readme", data, "--judgement", str(judgement), cwd=repo.path).returncode == 0
+        agents = Path(
+            repo.path,
+            "AGENTS.md",
+        )
+        first = agents.read_text()
+        assert first.startswith("<!-- fathom:agents:start -->\nAn app.\n\n| Module |")
+        assert run_cli("readme", data, cwd=repo.path).returncode == 0
+        assert agents.read_text() == first
 
     def test_readme_is_written_once_then_left_alone(
         self,
@@ -239,6 +258,15 @@ class TestReadme:
         assert first.returncode == 0, first.stderr
         assert json.loads(status.read_text())["readme_changed"]
         assert json.loads(status.read_text())["atlas_changed"]
+        assert json.loads(status.read_text())["agents_changed"]
+        assert json.loads((tmp_path / "folders.json").read_text()) == ["."]
+        assert (
+            "| Module | Risk | What drives it |"
+            in Path(
+                repo.path,
+                "AGENTS.md",
+            ).read_text()
+        )
         text = Path(
             repo.path,
             "README.md",
@@ -254,6 +282,7 @@ class TestReadme:
         assert "unchanged" in again.stdout
         assert not json.loads(status.read_text())["readme_changed"]
         assert not json.loads(status.read_text())["atlas_changed"]
+        assert not json.loads(status.read_text())["agents_changed"]
         assert Path(
             repo.path,
             "docs",
@@ -274,6 +303,31 @@ class TestReadme:
             "docs",
             "atlas",
         ).exists()
+
+    def test_agents_md_depth_off_writes_no_risk_map(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        result = run_cli("readme", str(tmp_path / "data.json"), "--agents-md-depth", "off", cwd=repo.path)
+        assert result.returncode == 0, result.stderr
+        assert not Path(
+            repo.path,
+            "AGENTS.md",
+        ).exists()
+
+    def test_an_invalid_agents_md_depth_fails(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        result = run_cli("readme", str(tmp_path / "data.json"), "--agents-md-depth", "deep", cwd=repo.path)
+        assert result.returncode == 1
+        assert "fathom: agents-md-depth takes a whole number or off" in result.stderr
 
 
 @pytest.mark.parametrize("history", [lf("v1_policy_history")], indirect=True)

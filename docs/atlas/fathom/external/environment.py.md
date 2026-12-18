@@ -12,7 +12,7 @@
 | `untested` | 16.0 | Unverified 25.2 | 2 | 4 of 6 functions linked to tests |
 | `core-dependency` | 4.1 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
 | `single-scale-tests` | 3.2 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `large-module` | 0.2 | Business Impact 1.1 | 61 | 1% of the repository's code |
+| `large-module` | 0.2 | Business Impact 1.0 | 61 | 1% of the repository's code |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 
 ## Files

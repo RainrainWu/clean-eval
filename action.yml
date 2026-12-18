@@ -44,6 +44,12 @@ inputs:
     description: "Where the atlas (a Markdown card per module and its index) is written, relative to the repo root. Empty: no atlas"
     required: false
     default: docs/atlas
+  agents-md-depth:
+    description: >-
+      How many folder levels below the repo root get a risk map (each module or subfolder there, riskiest first, and the labels that drive it)
+      in their AGENTS.md, between fathom's markers: a whole number (0: the root only), or off. Empty: the risk model's agents_md_depth, else 2
+    required: false
+    default: ""
   coverage-report:
     description: >-
       The coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
@@ -89,7 +95,7 @@ outputs:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
   changed:
-    description: "Whether the README section, the diagram or the atlas changed (true|false)"
+    description: "Whether the README section, the diagram, the atlas or an AGENTS.md risk map changed (true|false)"
     value: ${{ steps.run.outputs.changed }}
 
 runs:
@@ -126,6 +132,7 @@ runs:
         FATHOM_README: ${{ inputs.readme }}
         FATHOM_DIAGRAM: ${{ inputs.diagram }}
         FATHOM_ATLAS: ${{ inputs.atlas }}
+        FATHOM_AGENTS_MD_DEPTH: ${{ inputs.agents-md-depth }}
         FATHOM_USE_CLAUDE: ${{ inputs.use-claude }}
         FATHOM_INCLUDE: ${{ inputs.include }}
         FATHOM_COVERAGE_REPORT: ${{ inputs.coverage-report }}

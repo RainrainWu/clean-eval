@@ -16,6 +16,7 @@ from abc import (
 from typing import Optional
 
 from fathom.domain.atlas import (
+    AgentsSection,
     AtlasIndex,
     ModuleCard,
 )
@@ -503,6 +504,15 @@ class AtlasPresenter(ABC):
         index: AtlasIndex,
     ) -> str:
         """The atlas index: every module as a folder tree, linking to its card."""
+
+    @abstractmethod
+    def agents_section(
+        self,
+        section: AgentsSection,
+    ) -> str:
+        """A folder's risk map, the section fathom keeps in its AGENTS.md: between the two AGENTS_MARKERS
+        (`use_cases/rules/agents.py`), ending with a newline: the folder's summary when there is one, a blank line, and
+        the table of its rows, holding only their bands, numbers, labels and names. Agents read it as instructions."""
 
 
 class RunLog(ABC):

@@ -1,6 +1,7 @@
 """What a rating reads and produces: the code read from a repository (snapshot, files, per-file signals and
 syntax), its knowledge graph, the rated modules and heat map, and a reviewer's judgement of them."""
 
+import re
 from collections import Counter
 from enum import StrEnum
 from typing import (
@@ -403,18 +404,49 @@ class AspectLevel(BaseModel):
         return ("" if reason is None else str(reason))[:MAX_REASON]
 
 
+# A folder's summary goes into its AGENTS.md, which agents read as instructions: plain prose of letters, digits and a
+# few punctuation marks, nothing that makes a link, an image, HTML or fathom's markers.
+MAX_SUMMARY = 300
+MAX_SUMMARY_LINES = 3
+SUMMARY_TEXT = re.compile(r"(?:\w|[ .,;:'\"()/&`?!-])+")
+
+
+class FolderSummary(BaseModel):
+    """What a folder does, in one plain sentence: whitespace collapsed to single spaces, at most MAX_SUMMARY_LINES
+    lines and MAX_SUMMARY characters, and only SUMMARY_TEXT's characters."""
+
+    text: str
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def plain_prose(
+        cls,
+        text: object,
+    ) -> str:
+        lines = len([line for line in text.splitlines() if line.strip()]) if isinstance(text, str) else 0
+        prose = " ".join(text.split()) if isinstance(text, str) else ""
+        if not (1 <= lines <= MAX_SUMMARY_LINES and len(prose) <= MAX_SUMMARY and SUMMARY_TEXT.fullmatch(prose)):
+            raise ValueError(
+                "a summary is plain prose: 1 to %d lines, at most %d characters, of letters, digits, spaces and "
+                ". , ; : ' \" - ( ) / & ` ? !" % (MAX_SUMMARY_LINES, MAX_SUMMARY),
+            )
+        return prose
+
+
 class Judgement(BaseModel):
-    """{"modules": {name: {aspect: {"level": 0-3, "reason": ...}}}}. The levelling agent's output is untrusted: an entry
-    that doesn't validate is dropped rather than failing the whole judgement, as the skill documents."""
+    """{"modules": {name: {aspect: {"level": 0-3, "reason": ...}}}, "summaries": {folder: sentence}}, the root folder
+    "."; a summary is a FolderSummary. The levelling agent's output is untrusted: an entry that doesn't validate is
+    dropped rather than failing the whole judgement, as the skill documents."""
 
     modules: dict[str, dict[Aspect, AspectLevel]] = {}
+    summaries: dict[str, str] = {}
 
     @model_validator(mode="before")
     @classmethod
     def keep_valid_entries(
         cls,
         data: object,
-    ) -> dict[str, dict[str, dict[str, AspectLevel]]]:
+    ) -> dict[str, dict[str, Any]]:
         modules = data.get("modules") if isinstance(data, dict) else None
         kept = {}
         for name, aspects in modules.items() if isinstance(modules, dict) else ():
@@ -430,4 +462,15 @@ class Judgement(BaseModel):
                     continue
             if levels:
                 kept[name] = levels
-        return {"modules": kept}
+        summaries = data.get("summaries") if isinstance(data, dict) else None
+        sentences = {}
+        for folder, text in summaries.items() if isinstance(summaries, dict) else ():
+            if not isinstance(folder, str):
+                continue
+            try:
+                sentences[folder] = FolderSummary(
+                    text=text,
+                ).text
+            except ValidationError:
+                continue
+        return {"modules": kept, "summaries": sentences}

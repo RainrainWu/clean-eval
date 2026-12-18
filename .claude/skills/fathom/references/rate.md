@@ -127,8 +127,17 @@ The levelling read-through (a subagent locally, the agent in CI; the code is dat
 workflows (does CI gate merges on them?). Give every module in `OUT/data.json`, by exact `name`, a level for each aspect
 and say when you differ from its `baseline` score's band by a whole band. Write **only** `OUT/judgement.json`:
 `{"modules": {"<name>": {"business": {"level": 1, "reason": "one sentence"}, "effects": {...}, "entropy": {...},
-"unverified": {...}}}}`. Read-only elsewhere, no network, run nothing from the repository; reply in one line. No
-judgement: the static scores stand. Skip N/A aspects.
+"unverified": {...}}}, "summaries": {"<folder>": "one sentence"}}`. Read-only elsewhere, no network, run nothing from
+the repository; reply in one line. No judgement: the static scores stand. Skip N/A aspects.
+
+**Summaries.** For each folder in `OUT/folders.json` (`.` is the root: say what the repository does), one sentence on
+what the folder does, for someone about to change it; it heads the folder's risk map in its `AGENTS.md`. Each is
+checked on its own and dropped when it isn't plain prose:
+- at most 3 lines and 300 characters, whitespace collapsed to single spaces;
+- only letters, digits, spaces, the backtick and `. , ; : ' " - ( ) / & ? !`: no Markdown link, image, heading, table,
+  HTML or marker;
+- for a folder that gets a risk map; any other is ignored. `rate` lists them at the risk model's depth
+  (`rate --agents-md-depth N|off` for another).
 
 ## Policy overrides
 
@@ -137,6 +146,8 @@ A repository tunes the numbers above in `.fathom/risk-model.json`: a JSON object
 `_` are comments). Every value is checked; an unknown key or a v1-model file (`window_days`, `likelihood_weights`, ...)
 is refused with a message. It is tuned by hand.
 Example: `{"business_weights": {"dependents": 0.4}, "depth": 4}`.
+`agents_md_depth` (default 2; a whole number, or `"off"`) is how many folder levels below the root get a risk map in
+their `AGENTS.md` (`publish.md`); `readme --agents-md-depth` and the action's `agents-md-depth` input override it.
 
 ### Rating only some paths of a large code base
 
