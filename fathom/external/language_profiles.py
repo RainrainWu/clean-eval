@@ -71,11 +71,23 @@ PYTHON = Profile(
         ("db_write", SQL_WRITES, None),
         ("db_write", re.compile(r"\bsession\.(add|delete|merge)\(|\.commit\(\)|bulk_insert"), None),
         (
+            "aws_data_write",
+            re.compile(
+                r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|batch_write_item"
+                r"|put_record|put_records)\("
+            ),
+            re.compile(r"boto3|botocore"),
+        ),
+        (
+            "aws_call",
+            re.compile(r"\.(send_message|send_message_batch|publish|start_execution|invoke)\("),
+            re.compile(r"boto3|botocore"),
+        ),
+        (
             "aws_write",
             re.compile(
-                r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|send_message"
-                r"|send_message_batch|publish|start_execution|invoke|put_parameter|delete_parameter|put_record"
-                r"|terminate_\w+|create_\w+|delete_\w+|update_\w+)\("
+                r"\.(put_parameter|delete_parameter|terminate_\w+|create_\w+"
+                r"|delete_(?!objects?\(|item\(|parameter\()\w+|update_(?!item\()\w+)\("
             ),
             re.compile(r"boto3|botocore"),
         ),
@@ -121,11 +133,20 @@ GO = Profile(
         ("db_write", SQL_WRITES, None),
         ("db_write", re.compile(r"\.(Exec|ExecContext)\("), re.compile(r'"database/sql"')),
         (
-            "aws_write",
+            "aws_data_write",
             re.compile(
-                r"\.(PutObject|DeleteObject|DeleteObjects|PutItem|UpdateItem|DeleteItem|BatchWriteItem|SendMessage"
-                r"|SendMessageBatch|Publish|StartExecution|Invoke|PutParameter|DeleteParameter|PutRecord|PutRecords)\("
+                r"\.(PutObject|DeleteObject|DeleteObjects|PutItem|UpdateItem|DeleteItem|BatchWriteItem|PutRecords?)\("
             ),
+            re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
+        ),
+        (
+            "aws_call",
+            re.compile(r"\.(SendMessage|SendMessageBatch|Publish|StartExecution|Invoke)\("),
+            re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
+        ),
+        (
+            "aws_write",
+            re.compile(r"\.(PutParameter|DeleteParameter)\("),
             re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
         ),
         (
@@ -168,12 +189,21 @@ RUST = Profile(
         ("db_write", SQL_WRITES, None),
         ("db_write", re.compile(r"\.execute\("), re.compile(r"\b(sqlx|diesel)::")),
         (
-            "aws_write",
+            "aws_data_write",
             re.compile(
                 r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|batch_write_item"
-                r"|send_message|send_message_batch|publish|start_execution|invoke|put_parameter|delete_parameter"
                 r"|put_record|put_records)\(\)"
             ),
+            re.compile(r"\baws_sdk_\w+"),
+        ),
+        (
+            "aws_call",
+            re.compile(r"\.(send_message|send_message_batch|publish|start_execution|invoke)\(\)"),
+            re.compile(r"\baws_sdk_\w+"),
+        ),
+        (
+            "aws_write",
+            re.compile(r"\.(put_parameter|delete_parameter)\(\)"),
             re.compile(r"\baws_sdk_\w+"),
         ),
         ("http_write", re.compile(r"\.(post|put|patch|delete)\("), re.compile(r"\breqwest\b")),

@@ -13,7 +13,7 @@ Rates **Python**, **Go** and **Rust** code; other files are not rated.
 | Risk maps | each folder's `AGENTS.md`, two levels deep | one sentence on what the folder does, then its modules, riskiest first, with their labels |
 
 Every module is rated on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and labelled
-with what drives its risk (`mutates-data`, `untested`, `core-dependency`, ...).
+with what drives its risk (`writes-data`, `untested`, `core-dependency`, ...).
 
 ## Quick start
 

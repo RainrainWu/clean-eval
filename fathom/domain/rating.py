@@ -215,7 +215,7 @@ class Evidence(BaseModel):
 class Label(StrEnum):
     """What a module does that makes it risky to change, from the terms of an aspect's formula (TERM_LABELS)."""
 
-    MUTATES_DATA = "mutates-data"
+    WRITES_DATA = "writes-data"
     MUTATES_RESOURCES = "mutates-resources"
     CALLS_SERVICES = "calls-services"
     SPAWNS_PROCESSES = "spawns-processes"
@@ -242,12 +242,14 @@ TERM_LABELS = frozendict(
         (Aspect.BUSINESS, "dependents"): Label.CORE_DEPENDENCY,
         (Aspect.BUSINESS, "keyword"): Label.BUSINESS_CRITICAL,
         (Aspect.BUSINESS, "size"): Label.LARGE_MODULE,
-        (Aspect.EFFECTS, "db_write"): Label.MUTATES_DATA,
+        (Aspect.EFFECTS, "db_write"): Label.WRITES_DATA,
         (Aspect.EFFECTS, "aws_write"): Label.MUTATES_RESOURCES,
-        (Aspect.EFFECTS, "es_write"): Label.MUTATES_DATA,
+        (Aspect.EFFECTS, "aws_data_write"): Label.WRITES_DATA,
+        (Aspect.EFFECTS, "aws_call"): Label.CALLS_SERVICES,
+        (Aspect.EFFECTS, "es_write"): Label.WRITES_DATA,
         (Aspect.EFFECTS, "http_write"): Label.CALLS_SERVICES,
-        (Aspect.EFFECTS, "fs_destructive"): Label.MUTATES_DATA,
-        (Aspect.EFFECTS, "fs_write"): Label.MUTATES_DATA,
+        (Aspect.EFFECTS, "fs_destructive"): Label.WRITES_DATA,
+        (Aspect.EFFECTS, "fs_write"): Label.WRITES_DATA,
         (Aspect.EFFECTS, "subprocess"): Label.SPAWNS_PROCESSES,
         (Aspect.EFFECTS, "unsafe"): Label.BYPASSES_SAFETY,
         (Aspect.EFFECTS, "migrations"): Label.CHANGES_SCHEMA,

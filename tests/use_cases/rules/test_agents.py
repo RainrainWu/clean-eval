@@ -152,9 +152,9 @@ class TestAgentsSection:
         ratings,
     ):
         rows = {row.name: row for row in agents_section("", ratings, 0, "docs/atlas").rows}
-        assert rows["src/"].labels == [(Label.UNTESTED, 2), (Label.MUTATES_DATA, 1)]
+        assert rows["src/"].labels == [(Label.UNTESTED, 2), (Label.WRITES_DATA, 1)]
         section = agents_section("src", ratings, 0, "docs/atlas")
-        assert section.rows[0].labels == [(Label.MUTATES_DATA, 1), (Label.UNTESTED, 1)]
+        assert section.rows[0].labels == [(Label.WRITES_DATA, 1), (Label.UNTESTED, 1)]
 
 
 class TestMergeSection:

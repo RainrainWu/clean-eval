@@ -153,6 +153,20 @@ def python_language(
 
 
 @pytest.fixture
+def aws_clients():
+    """A Python file that writes S3 objects twice, publishes once and creates then deletes a bucket."""
+    return (
+        "import boto3\n"
+        "s3 = boto3.client('s3')\n"
+        "s3.put_object(Bucket='b')\n"
+        "s3.delete_object(Bucket='b')\n"
+        "sns.publish(TopicArn='t')\n"
+        "s3.create_bucket(Bucket='b')\n"
+        "s3.delete_bucket(Bucket='b')\n"
+    )
+
+
+@pytest.fixture
 def flat_package():
     """A package that re-exports its core, with imports by full dotted name or relative, and a test."""
     return {
