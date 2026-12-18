@@ -107,6 +107,8 @@ proposes; deterministic code decides:
 | One home per constant | bound in one module, imported elsewhere (`TestEachConstantHasOneHome`) |
 | `StrEnum` for named values | never a `Literal` of two or more strings, or a tuple of them (`Band.HIGH` is `"High"`) |
 | Descriptive parameter names | no single-character names, lambdas included (`lambda module: -module.loc`) |
+| One-line docstrings | a docstring says what the thing is or does in one line, at most 120 columns |
+| No comments by default | write one only for what the code can't say: a reason, a constraint, a tool's quirk |
 
 ## Releases
 

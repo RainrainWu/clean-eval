@@ -1,14 +1,4 @@
-"""The coverage report: the line coverage a working tree's tests measured. It is the use cases' CoverageReport
-interface, and reads through the FileSystem gateway: the report is read as text, from the path it is given or found at
-the working tree's root or one level below it (coverage.xml, then Go's coverage.out and cover.out), never through a
-symlink. A report is Cobertura's XML (as coverage.py, pytest-cov, cargo-llvm-cov and cargo-tarpaulin write it), or Go's coverage profile, told apart by
-its content: coverprofile.py reads the profile.
-
-In Cobertura's report, a class's `filename` is relative to one of the report's `<source>` folders, not to the repository: `--cov=src` names
-src/pkg/x.py `pkg/x.py` under the source `<repo>/src`. And a `<source>` is an absolute path of the machine that ran the
-tests, which may not be this one. So each file is mapped to the first repository path that holds it: the source's
-place in the working tree, else the source's trailing folders (the report came from another machine), else the
-filename as it is. An absolute `filename` is mapped the same way, its folder taken as its source."""
+"""The coverage report, Cobertura XML or a Go profile: the line rate of each file of the working tree."""
 
 import posixpath
 import re
@@ -22,8 +12,8 @@ from fathom.use_cases.interfaces import (
     FileSystem,
 )
 
-CLASS = re.compile(r'<class [^>]*filename="([^"]+)"[^>]*line-rate="([0-9.]+)"')  # a source file's line rate
-SOURCE = re.compile(r"<source>([^<]*)</source>")  # a folder the report's filenames are relative to
+CLASS = re.compile(r'<class [^>]*filename="([^"]+)"[^>]*line-rate="([0-9.]+)"')
+SOURCE = re.compile(r"<source>([^<]*)</source>")
 REPORT_NAMES = ("coverage.xml", "coverage.out", "cover.out")
 
 
@@ -37,8 +27,7 @@ def found_report(
     fs: FileSystem,
     root: str,
 ) -> Optional[str]:
-    """The first report of REPORT_NAMES at `root`, else one level below it; never a symlink, which could point outside
-    the working tree."""
+    """The first report of REPORT_NAMES at `root`, else one level below it, never a symlink."""
     for name in REPORT_NAMES:
         for report in fs.glob(root, name) + fs.glob(root, "*/" + name):
             if not fs.is_link(report):
@@ -77,8 +66,8 @@ def candidates(
     sources: list[str],
     filename: str,
 ) -> list[str]:
-    """The repository paths `filename` may be, most likely first: under each source's place in the tree, else under
-    the source's trailing folders, longest first; then `filename` itself. None leaves the tree."""
+    """The repository paths `filename` may be, most likely first; none leaves the tree."""
+    # A <source> is an absolute path on the machine that ran the tests, which may not be this one.
     out = []
     for source in sources:
         place = source_in_tree(root, source)
@@ -131,7 +120,7 @@ class CoberturaGateway(CoverageReport):
         self,
         fs: FileSystem,
     ) -> None:
-        self.fs = fs  # finds and reads the report, and checks which files it names
+        self.fs = fs
 
     def line_rates(
         self,

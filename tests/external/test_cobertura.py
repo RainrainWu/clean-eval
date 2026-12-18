@@ -1,7 +1,4 @@
-"""The coverage report's gateway (external/cobertura.py, with external/coverprofile.py), over real files (`fs`, the
-file-system gateway): the line rates of a working tree's coverage report, given or found (at its root or one level
-below), never through a symlink, with each file mapped to its repository path: through a Cobertura report's sources, or
-through go.mod for Go's coverage profile."""
+"""The coverage report's gateway (external/cobertura.py, external/coverprofile.py) over real files."""
 
 import pytest
 from pytest_lazy_fixtures import (
@@ -103,9 +100,7 @@ class TestAGivenReport:
 
 
 class TestRepositoryPaths:
-    """Each file the report names is mapped to its repository path through the report's sources: the source's place
-    in the tree, else its trailing folders (another machine's), else the name as it is; a file the tree doesn't hold
-    is left out."""
+    """Each file the report names maps to its repository path through the report's sources."""
 
     @pytest.mark.parametrize(
         ("files", "rates"),
@@ -134,9 +129,7 @@ class TestRepositoryPaths:
 
 
 class TestGoCoverageProfile:
-    """Go's coverage profile, told apart from Cobertura by its content: each file's covered statements over its
-    statements, its import path mapped back to the repository through go.mod; coverage.out is found when no
-    coverage.xml is."""
+    """Go's coverage profile: covered statements per file, import paths mapped through go.mod."""
 
     @pytest.mark.parametrize(
         "files",
@@ -186,8 +179,7 @@ class TestGoCoverageProfile:
 
 
 class TestCargoCoverage:
-    """A Cobertura report of a Cargo workspace, as cargo-llvm-cov writes it with absolute filenames of the machine that
-    ran the tests: each file maps onto the repository by its trailing folders, and a dependency's file is left out."""
+    """cargo-llvm-cov's report: absolute filenames map by trailing folders; a dependency's is left out."""
 
     @pytest.mark.parametrize(
         "files",

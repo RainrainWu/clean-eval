@@ -1,5 +1,4 @@
-"""The file system: every file and folder fathom reads, writes, copies, compares or resolves, and the path strings
-it builds. Text is read with undecodable bytes replaced; a read that fails raises HeatmapError."""
+"""The file system: every file and folder fathom reads, writes or resolves, and the paths it builds."""
 
 import filecmp
 import os
@@ -13,8 +12,6 @@ from fathom.use_cases.interfaces import FileSystem
 
 class FileSystemGateway(FileSystem):
     sep = os.sep
-
-    # ---------------------------------------------------------------- paths (strings only, nothing is touched)
 
     def join(
         self,
@@ -41,8 +38,6 @@ class FileSystemGateway(FileSystem):
     ) -> str:
         return os.path.relpath(path, start)
 
-    # ---------------------------------------------------------------- paths resolved against the system
-
     def absolute(
         self,
         path: str,
@@ -66,8 +61,6 @@ class FileSystemGateway(FileSystem):
         self,
     ) -> str:
         return os.getcwd()
-
-    # ---------------------------------------------------------------- what is there
 
     def exists(
         self,
@@ -139,8 +132,6 @@ class FileSystemGateway(FileSystem):
         """Where `name` runs from: the first match on `search_path` (os.pathsep-separated), or None."""
         return shutil.which(name, path=search_path)
 
-    # ---------------------------------------------------------------- reading and writing
-
     def read_text(
         self,
         path: str,
@@ -181,8 +172,6 @@ class FileSystemGateway(FileSystem):
         second_path: str,
     ) -> bool:
         return filecmp.cmp(first_path, second_path, shallow=False)
-
-    # ---------------------------------------------------------------- creating, copying and removing
 
     def make_dirs(
         self,

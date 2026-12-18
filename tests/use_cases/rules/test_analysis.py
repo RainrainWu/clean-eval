@@ -1,5 +1,4 @@
-"""Reading code (use_cases/rules/analysis.py): classifying paths, splitting modules, graph queries, per-file
-signals, and the built-in knowledge graph."""
+"""Reading code (use_cases/rules/analysis.py): paths, modules, graph queries, signals and the knowledge graph."""
 
 import re
 
@@ -21,8 +20,7 @@ from tests.use_cases.fakes import MemoryLanguage
 
 
 class TestClassifyPaths:
-    """What a path is: a test and its scale, code not rated for Unverified (manifests, test code), a core-flow name,
-    tooling, a migration."""
+    """What a path is: a test and its scale, unrated code, a core-flow name, tooling, a migration."""
 
     @pytest.mark.parametrize(
         ("path", "expected"),
@@ -101,8 +99,7 @@ class TestExcludedPaths:
 
 
 class TestSplitModules:
-    """A repository split into modules: its top-level folders, then each large module into its sub-folders (or files),
-    level by level down to a depth, and never past a cap on the number of modules."""
+    """A repository split into modules, level by level down to a depth, never past a cap."""
 
     @pytest.mark.parametrize("source_files", [lf("large_and_small_module_files")], indirect=True)
     @pytest.mark.parametrize("depth", [2])
@@ -166,8 +163,7 @@ class TestSplitModules:
 
 @pytest.mark.parametrize("graph", [lf("three_files_graph")], indirect=True)
 class TestGraphQueries:
-    """What the knowledge graph says about modules: who depends on whom, their functions, and the test files linked to
-    them."""
+    """What the knowledge graph says about modules: dependencies, functions and linked test files."""
 
     def test_dependents(
         self,
@@ -203,8 +199,7 @@ class TestGraphQueries:
 
 
 class TestWriteCalls:
-    """The write calls a language's patterns find in a file, by kind, with their count and first line; a kind counts
-    only in its context, and the patterns of one kind add up."""
+    """The write calls a language's patterns find in a file, by kind, counted only in their context."""
 
     def test_writes_are_counted_with_their_first_line(
         self,
@@ -215,7 +210,7 @@ class TestWriteCalls:
     def test_a_call_outside_its_context_is_not_a_write(
         self,
     ):
-        assert "aws_write" not in write_calls("x.put_object(1)\n", MemoryLanguage.WRITES)  # no boto import
+        assert "aws_write" not in write_calls("x.put_object(1)\n", MemoryLanguage.WRITES)
 
     def test_the_patterns_of_one_kind_add_up(
         self,
@@ -240,8 +235,7 @@ class TestFileSignals:
 
 @pytest.mark.parametrize("source_files", [lf("package_repository_files")], indirect=True)
 class TestKnowledgeGraph:
-    """The built-in knowledge graph, from what each file's language read: functions as nodes, imports as links, and
-    tests linked to the functions they reach and name, also through a file that re-exports what it imports."""
+    """The built-in knowledge graph: functions as nodes, imports as links, tests linked to what they reach."""
 
     def test_functions_are_nodes_and_imports_are_links(
         self,
@@ -251,7 +245,7 @@ class TestKnowledgeGraph:
         syntax = {f.path: language.syntax(f.text) for f in source_files}
         links = {"src/pkg/core.py": {"src/pkg/util.py"}, "tools/json.py": set()}
         built = knowledge_graph(source_files, syntax, links, set())
-        assert built.links == {"src/pkg/core.py": {"src/pkg/util.py"}}  # no empty entry
+        assert built.links == {"src/pkg/core.py": {"src/pkg/util.py"}}
         assert built.nodes["src/pkg/core.py::Svc.go"] == ("Function", "src/pkg/core.py", False)
         assert built.nodes["tests/test_core.py::test_run"] == ("Function", "tests/test_core.py", True)
         assert (built.stats["source"], built.stats["edges"]) == ("built-in", 1)
@@ -277,8 +271,7 @@ class TestKnowledgeGraph:
 
 @pytest.mark.parametrize("source_files", [[{"path": "src/util.rs", "loc": 10}]], indirect=True)
 class TestInlineTests:
-    """A source file whose own test code (Rust's `#[cfg(test)]` module) names one of its functions is that function's
-    test file."""
+    """A file whose own test code names one of its functions is that function's test file."""
 
     def test_a_file_whose_test_code_names_its_function_tests_it(
         self,

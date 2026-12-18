@@ -1,6 +1,4 @@
-"""The file-system gateway (external/filesystem.py) on real temporary folders; and the contract it shares with the use
-cases' MemoryFileSystem (tests/use_cases/fakes.py): the contract checks run on both. `fs` holds `files` and `links`
-under `root`."""
+"""The file-system gateway (external/filesystem.py) on real folders, and its contract with MemoryFileSystem."""
 
 from pathlib import Path
 
@@ -11,8 +9,7 @@ from tests.helpers import FakeBin
 
 
 class TestFileSystemGateway:
-    """What the real file system adds: undecodable bytes, appending to a file, a symlinked folder neither followed nor
-    listed, links resolved and removed, and executables found on a search path."""
+    """What the real file system adds: undecodable bytes, appends, symlinks and executables."""
 
     def test_writing_makes_the_folders(
         self,
@@ -78,7 +75,7 @@ class TestFileSystemGateway:
         ]  # not the linked one
         assert fs.files_under(fs.join(root, "nope")) == []
         fs.copy_tree(fs.join(root, "t"), fs.join(root, "copy"))
-        assert fs.is_link(fs.join(root, "copy", "linked"))  # links stay links
+        assert fs.is_link(fs.join(root, "copy", "linked"))
         assert fs.same_content(fs.join(root, "t", "x.py"), fs.join(root, "copy", "x.py"))
         assert fs.glob(fs.join(root, "t"), "*.py") == [fs.join(root, "t", "x.py")]
         fs.remove_tree(fs.join(root, "copy"))
@@ -112,8 +109,7 @@ class TestFileSystemGateway:
 
 @pytest.mark.parametrize("fs", ["MemoryFileSystem", "FileSystemGateway"], indirect=True)
 class TestMemoryFileSystemAgreesWithTheGateway:
-    """The contract: every check runs on the in-memory MemoryFileSystem and on FileSystemGateway, so the use cases'
-    tests run on a fake that behaves like the real thing."""
+    """The contract: each check runs on MemoryFileSystem and FileSystemGateway."""
 
     def test_reading_and_writing(
         self,
@@ -193,7 +189,7 @@ class TestMemoryFileSystemAgreesWithTheGateway:
         root,
     ):
         fs.copy_tree(fs.join(root, "t"), fs.join(root, "copy"))
-        assert fs.is_link(fs.join(root, "copy", "l.txt"))  # links stay links
+        assert fs.is_link(fs.join(root, "copy", "l.txt"))
         assert fs.read_text(fs.join(root, "copy", "x.txt")) == "x"
         fs.remove_tree(fs.join(root, "copy"))
         assert not fs.lexists(fs.join(root, "copy"))

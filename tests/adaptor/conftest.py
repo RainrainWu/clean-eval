@@ -1,17 +1,11 @@
-"""Fixtures for the presenters' tests (fathom/adaptor/): the heat maps they present, as `ratings` specs for the
-`heatmap` of tests/conftest.py. A static asset takes no param; a decorator names it
-with pytest-lazy-fixtures' `lf`, as the param of `ratings`: `@pytest.mark.parametrize("ratings", [lf("mixed_ratings")],
-indirect=True)`."""
+"""Fixtures for the presenters' tests: the heat maps they present, as `ratings` specs."""
 
 import pytest
-
-# The heat maps the presenters draw and summarise.
 
 
 @pytest.fixture
 def mixed_ratings():
-    """The `ratings` specs of a heat map with three kinds of module: a risky one (src/api, Critical, with four labels),
-    one whose name must be escaped (src/<x>&y|z), and one whose Unverified aspect is N/A (terraform/lambda)."""
+    """The `ratings` specs of a Critical module, one whose name needs escaping, and one with Unverified N/A."""
     return [
         {
             "name": "src/api",

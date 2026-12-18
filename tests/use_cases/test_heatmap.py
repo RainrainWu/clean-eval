@@ -1,6 +1,4 @@
-"""The heat map's use cases (use_cases/heatmap.py), with their dependencies mocked: the sources a rating reads, rating
-a snapshot, a working tree (with its coverage) or a revision, the agent's levels, summarizing, and refreshing the
-README."""
+"""The heat map's use cases (use_cases/heatmap.py), with their dependencies mocked."""
 
 from unittest.mock import call
 
@@ -62,7 +60,7 @@ class TestSources:
         assert by_path["tests/test_a.py"].is_test
         assert {source.language for source in sources.files} == {"python"}
         assert (snapshot.repo, snapshot.ref, snapshot.sha, snapshot.root) == ("demo", "main", shas[-1][:7], "/repo")
-        assert fs.read_text.call_args_list == [call("/repo/src/a.py"), call("/repo/tests/test_a.py")]  # nothing else
+        assert fs.read_text.call_args_list == [call("/repo/src/a.py"), call("/repo/tests/test_a.py")]
 
     def test_a_revision_is_read_from_git_objects_sharing_their_contents(
         self,
@@ -78,9 +76,7 @@ class TestSources:
         assert {source.path: source.text for source in old.files} == first_commit_files
         assert (old.snapshot.ref, old.snapshot.sha, len(blobs)) == (shas[0], shas[0][:7], 2)
         head = read_revision(git, [language], "HEAD", policy, blobs).files
-        # not generated or huge
         assert sorted(source.path for source in head) == ["src/a.py", "src/gone.py", "tests/test_a.py"]
-        # the unchanged test file is read once
         assert len(blobs) == 4
         assert git.read_blobs.call_args_list == [
             call(
@@ -112,17 +108,16 @@ class TestRate:
         policy,
         today,
     ):
-        rated = rate(demo_sources, graph, [language], policy, today, None, None, 2)  # no coverage or cache; depth 2
+        rated = rate(demo_sources, graph, [language], policy, today, None, None, 2)
         assert (rated.repo, rated.ref, rated.sha, rated.generated_at) == ("demo", "main", "abc1234", today)
         assert rated.policy_version == 2
-        # largest first; tests are not modules
         assert [module.name for module in rated.modules] == ["src/api", "src/core"]
         api, core = rated.modules
         assert api.facts is not None
         assert core.facts is not None
         assert (api.loc, api.tests.functions, api.tests.tested, api.tests.scales) == (600, 1, 1, {"unit": 1})
         assert api.baseline.model_dump() == api.scores.model_dump(exclude={"overall"})
-        assert (api.facts.funcs, api.facts.typed_share) == ([(2, 1)], 1.0)  # read from the source text
+        assert (api.facts.funcs, api.facts.typed_share) == ([(2, 1)], 1.0)
         assert core.facts.effect_counts == {"db_write": 2}
         assert core.facts.effect_examples == {"db_write": "src/core/c.py:2"}
         assert core.facts.fan_in == 1
@@ -230,8 +225,7 @@ class TestCoverageNote:
 
 
 class TestRateWorkingTree:
-    """A working tree is read through Git and the FileSystem, and rated with the built-in graph and the line coverage of
-    its CoverageReport."""
+    """A working tree is read through Git and the FileSystem, and rated with its line coverage."""
 
     @pytest.mark.parametrize(
         ("history", "files", "coverage"),
@@ -293,7 +287,6 @@ class TestRateRevision:
         assert (old.ref, old.sha, old.generated_at, old.modules[0].files) == (first, first[:7], today, 1)
         assert len(rating_cache.blobs) == 2
         rate_revision(git, [language], clock, second, policy, rating_cache)
-        # the unchanged files are read and parsed once
         assert (len(rating_cache.blobs), len(rating_cache.syntax)) == (3, 3)
         assert language.syntax.call_count == 3
         assert git.read_blobs.call_args_list == [
@@ -315,8 +308,7 @@ class TestRateRevision:
 
 
 class TestAnalysis:
-    """What each file's language reads in it, cached by language and content: its syntax, for the knowledge graph, and
-    its signals."""
+    """What each file's language reads in it, cached by language and content."""
 
     @pytest.mark.parametrize("source_files", [lf("package_repository_files")], indirect=True)
     def test_the_graph_is_built_from_what_the_language_reads(
@@ -337,7 +329,7 @@ class TestAnalysis:
         assert language.reexports.call_count == len(source_files)
         assert all(key.startswith("python:") for key in rating_cache.syntax)
         build_graph(sources, [language], rating_cache.syntax)
-        assert language.syntax.call_count == len(source_files)  # each content read once
+        assert language.syntax.call_count == len(source_files)
 
     @pytest.mark.parametrize("source_files", [[lf("todo_file")]], indirect=True)
     def test_signals_are_cached_per_language_and_content(
@@ -349,7 +341,7 @@ class TestAnalysis:
         (source_file,) = source_files
         signals = signals_of(source_files, [language], rating_cache.signals)[source_file.path]
         assert signals.todo == 2
-        renamed = source_file.model_copy(update={"path": "renamed.py", "text": "ignored"})  # the same content id
+        renamed = source_file.model_copy(update={"path": "renamed.py", "text": "ignored"})
         assert signals_of([renamed], [language], rating_cache.signals)["renamed.py"] is signals
         language.stats.assert_called_once_with(source_file.text)
 
@@ -413,7 +405,7 @@ class TestUpdateReadme:
         again = update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
         assert not again.changed
         assert again.fingerprint == first.fingerprint
-        assert fs.write_text.call_count == 2  # the diagram and the README, by the first update only
+        assert fs.write_text.call_count == 2
 
     def test_a_deleted_diagram_is_rewritten_though_the_ratings_match(
         self,
@@ -490,7 +482,7 @@ class TestPublishAtlas:
         publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
         again = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
         assert not again.changed
-        assert fs.write_text.call_count == 4  # by the first refresh only
+        assert fs.write_text.call_count == 4
         fs.remove.assert_not_called()
 
     def test_a_new_commit_rewrites_nothing(
@@ -537,8 +529,7 @@ class TestPublishAtlas:
 
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
 class TestPublishAgentsMd:
-    """Each folder's risk map in its AGENTS.md, down to the depth: written when it changes, taken out when a folder no
-    longer gets one, and nothing else of the file touched."""
+    """Each folder's risk map in its AGENTS.md: written on change, removed when gone, the rest of the file kept."""
 
     @pytest.mark.parametrize(
         ("depth", "written"),
@@ -583,7 +574,7 @@ class TestPublishAgentsMd:
         publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 2, "docs/atlas", {})
         again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 2, "docs/atlas", {})
         assert not again.changed
-        assert fs.write_text.call_count == 2  # by the first refresh only
+        assert fs.write_text.call_count == 2
 
     @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
     def test_a_section_is_replaced_in_place(
@@ -712,7 +703,7 @@ class TestAgentJudgement:
     ):
         judgement = agent_judgement(fs, env, run_log, run_folders)
         assert judgement is not None
-        assert list(judgement.modules["m"]) == [Aspect.BUSINESS]  # the invalid entry is dropped
+        assert list(judgement.modules["m"]) == [Aspect.BUSINESS]
         assert judgement.modules["m"][Aspect.BUSINESS].reason == "read [REDACTED]"
         assert gh_token not in memory_fs.read_text("/out/agent/judgement.json")
         run_log.warning.assert_not_called()

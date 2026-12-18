@@ -1,5 +1,4 @@
-"""The GitHub Actions gateway (external/github_actions.py), over real files (`fs`, the file-system gateway): the step
-outputs as `name=value` lines and the job summary's sections, each appended to the file the runner names."""
+"""The GitHub Actions gateway (external/github_actions.py): step outputs and job summary, over real files."""
 
 import os
 

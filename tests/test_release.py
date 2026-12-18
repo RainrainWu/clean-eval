@@ -1,6 +1,4 @@
-"""The release check (.github/scripts/check_release.py) the release workflow runs on a pushed tag: which tags may be
-released, and the step outputs the workflow publishes from. Run against throwaway repositories, as the workflow runs it
-(the `released` and `release_check` fixtures)."""
+"""The release check (.github/scripts/check_release.py) on throwaway repositories, as the workflow runs it."""
 
 import pytest
 from pytest_lazy_fixtures import lf

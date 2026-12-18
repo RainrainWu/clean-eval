@@ -1,6 +1,4 @@
-"""The git gateway (external/git.py) on real throwaway repositories; and the contract it shares with the use cases'
-MemoryGit (tests/use_cases/fakes.py): the contract checks run on both, over the same history. `git` holds the commits
-of `history`, and `shas` are theirs."""
+"""The git gateway (external/git.py) on real repositories, and its contract with MemoryGit."""
 
 import subprocess
 
@@ -16,8 +14,7 @@ from tests.use_cases.fakes import MemoryGit
 
 @pytest.mark.parametrize("history", [lf("odd_names_history")], indirect=True)
 class TestNamesAndRevisions:
-    """Paths are taken literally, whatever their names; a bad revision is an error; and the repository is named after
-    its origin."""
+    """Paths are taken literally; a bad revision is an error; the repository is named by origin."""
 
     def test_odd_names_are_taken_literally(
         self,
@@ -63,8 +60,7 @@ class TestGitGateway:
 @pytest.mark.parametrize("history", [lf("contract_history")], indirect=True)
 @pytest.mark.parametrize("git", ["MemoryGit", "GitGateway"], indirect=True)
 class TestMemoryGitAgreesWithTheGateway:
-    """The contract: every check runs on the in-memory MemoryGit and on GitGateway over the same history, so the use
-    cases' tests run on a fake that behaves like the real thing."""
+    """The contract: each check runs on MemoryGit and GitGateway over one history."""
 
     def test_revisions(
         self,

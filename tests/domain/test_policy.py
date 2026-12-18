@@ -1,5 +1,4 @@
-"""The risk policy (domain/policy.py): overrides merge into the defaults and are validated, the knobs split into
-tunable and structural ones, and the band type names the bands."""
+"""The risk policy (domain/policy.py): overrides, tunable and structural knobs, and the bands."""
 
 import pytest
 from pydantic import ValidationError
@@ -17,8 +16,7 @@ from fathom.domain.policy import (
 
 
 class TestFromOverrides:
-    """Overrides merge into the defaults: a dictionary knob keeps the defaults of the keys it doesn't name, and comments
-    are dropped."""
+    """Overrides merge into the defaults: a dictionary knob keeps the keys it doesn't name; comments are dropped."""
 
     @pytest.mark.parametrize(
         "policy",
@@ -32,7 +30,7 @@ class TestFromOverrides:
         default_policy,
     ):
         assert policy.business_weights["dependents"] == 0.4
-        assert policy.business_weights["size"] == default_policy.business_weights["size"]  # other keys keep defaults
+        assert policy.business_weights["size"] == default_policy.business_weights["size"]
         assert policy.depth == 4
 
     @pytest.mark.parametrize("policy", [{"business_weights": {"keyword": 0}}], indirect=True, ids=["keyword 0"])

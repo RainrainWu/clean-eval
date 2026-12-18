@@ -1,6 +1,4 @@
-"""The languages the heat map reads, each as a profile: what its source files are and the regexes that find what the
-aspects read in them. Nothing is parsed, so the signals are approximate: they need only place a module in its band.
-A new language is a new profile in PROFILES."""
+"""Each language the heat map reads, as a profile of regexes: approximate signals, nothing parsed."""
 
 import re
 import sys

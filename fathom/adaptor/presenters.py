@@ -1,5 +1,4 @@
-"""The presenters: the README's SVG treemap and the block around it (a DiagramPresenter), and the Markdown summary (a
-ReportPresenter). Rendering only, never I/O."""
+"""The presenters: the SVG treemap and README block, the Markdown summary, and the atlas; rendering only."""
 
 from collections.abc import Sequence
 from typing import Optional
@@ -45,13 +44,7 @@ from fathom.use_cases.rules.labels import (
     driving_labels,
 )
 
-# Presenters: adaptors that turn a heatmap into the SVG diagram, the README block and a Markdown summary.
-
-
-# How bands look: the status palette, emoji and glyphs shared by the SVG and the Markdown summary.
-
-# band -> (colour, emoji, glyph). Tiles are drawn translucent: a tint of the colour behind theme-coloured text, with a
-# solid border.
+# Tiles are translucent, a tint behind theme-coloured text, so they read in both themes.
 BAND_STYLE = frozendict(
     {
         Band.LOW: ("#0ca30c", "🟢", "✓"),
@@ -69,15 +62,11 @@ DIAGRAM_BACKING, DIAGRAM_TEXT = (
 MIN_TILE_SHARE = 0.015  # tiles under this share of the code are drawn larger so they stay readable
 
 
-# Squarified treemap layout.
-
-
 def worst_aspect_ratio[T](
     row: list[tuple[T, float]],
     side: float,
 ) -> float:
-    """The worst (largest) aspect ratio of `row`'s tiles, [(payload, area)], laid along a side of length `side`:
-    squarify adds a tile to a row only while this doesn't get worse."""
+    """The worst aspect ratio of `row`'s (payload, area) tiles along a side of length `side`."""
     s, mx, mn = sum(a for _, a in row), max(a for _, a in row), min(a for _, a in row)
     return max(side * side * mx / (s * s), s * s / (side * side * mn))
 
@@ -112,8 +101,6 @@ def squarify[T](
         rest = rest[len(row) :]
     return out
 
-
-# DiagramPresenter: a static SVG treemap, and the README block that shows it.
 
 WIDTH, HEIGHT = 960, 540
 TEXT_MIN_W, TEXT_MIN_H = 96, 44
@@ -251,8 +238,6 @@ class SvgDiagramPresenter(DiagramPresenter):
         )
 
 
-# ReportPresenter: a short Markdown summary of a heatmap, for job summaries and chat.
-
 TOP = 10
 
 
@@ -309,8 +294,6 @@ class MarkdownReportPresenter(ReportPresenter):
         notes = ["", "Notes: " + "; ".join(heatmap.notes) + "."] if heatmap.notes else []
         return "\n".join(head + rows + tail + notes) + "\n"
 
-
-# AtlasPresenter: the atlas as Markdown pages, a card per module and the index.
 
 LINK_ESCAPES = (("%", "%25"), (" ", "%20"), ("(", "%28"), (")", "%29"), ("<", "%3C"), (">", "%3E"), ("|", "%7C"))
 

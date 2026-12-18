@@ -1,11 +1,4 @@
-"""Fixtures for every layer's tests: the hermetic git config, throwaway repositories, a fake `claude`, a run's
-environment and the settings it reads from it, and the domain models the tests feed the code under test; and at the
-end, those of the top-level tests: the codebase the architecture rules read, the GitHub Action's command run end to
-end, and the release check.
-
-A fixture that builds data reads `request.param` for its customisation and has a default without one. A test sets the
-param with `@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)`, on the test or on its whole class; the
-fixtures that are built from it (a `heatmap` from its `ratings`) follow."""
+"""Fixtures for every layer's tests, and for the top-level tests."""
 
 import importlib.util
 import subprocess
@@ -58,7 +51,6 @@ GITCONFIG = """[user]
 \tallow = always
 """
 
-# A typical module's facts: 1000 lines in 5 files, 20 small typed functions, all linked to tests (unit and integration).
 FACTS: frozendict[str, Any] = frozendict(
     {
         "name": "src/x",
@@ -86,10 +78,8 @@ FACTS: frozendict[str, Any] = frozendict(
         "line_rate": None,
     }
 )
-# A source file's defaults: a spec of `source_files` adds at least `path` and `loc`.
 SOURCE_FILE: frozendict[str, Any] = frozendict({"text": "", "is_test": False, "language": "python", "blob": ""})
-# A rated module: its aspect scores, overall score (None: the worst aspect), facts (None, or Facts overrides) and
-# labels (ModuleLabel fields, most weight first).
+# A rated module: overall None is the worst aspect; facts None or Facts overrides.
 RATING: frozendict[str, Any] = frozendict(
     {
         "name": "m",
@@ -107,17 +97,14 @@ RATING: frozendict[str, Any] = frozendict(
         "functions": (),
     }
 )
-# A README that publishes the heat map: its `## Risk Heat Map` section, the block between the markers as `readme`
-# writes it.
 PUBLISHED_README = (
     "# Demo\n\n## Risk Heat Map\n\n<!-- fathom:start -->\n<!-- fathom:fingerprint=0123456789ab -->\n\n"
     "![Risk heat map](docs/risk-heatmap.svg)\n<!-- fathom:end -->\n"
 )
-# The repository the action runs on, by default: one commit of one module, with a README that publishes its heat map.
 WORKSPACE: tuple[dict[str, Any], ...] = (
     {"message": "init", "files": {"src/a/x.py": "1\n", "README.md": PUBLISHED_README}},
 )
-# What a PR plants at the root of a checkout: modules named after the standard library's and the dependencies'.
+# Named after the standard library's and the dependencies' modules, to catch shadowing.
 PLANTED = ("json", "sys", "datetime", "shlex", "argparse", "os", "re", "pydantic", "typing_extensions", "click")
 RELEASE_SCRIPT = (
     Path(
@@ -127,10 +114,7 @@ RELEASE_SCRIPT = (
     / "scripts"
     / "check_release.py"
 )
-PYPROJECT = '[project]\nname = "x"\nversion = "%s"\n'  # % the version
-
-
-# The machine: git config, throwaway repositories, fake executables.
+PYPROJECT = '[project]\nname = "x"\nversion = "%s"\n'
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -170,16 +154,11 @@ def fake_bin(
     return fake
 
 
-# A run's environment, and the settings it reads from it.
-
-
 @pytest.fixture
 def environ(
     request,
 ):
-    """Environment variables: {name: value} from `request.param`, a value of None for a variable that must not be set;
-    none when not parametrized. `settings` reads them, and so do the use cases' `env` and the external layer's
-    `process_env`."""
+    """Environment variables from `request.param`, {name: value or None for unset}; none by default."""
     return dict(getattr(request, "param", {}))
 
 
@@ -188,8 +167,7 @@ def settings_environment(
     environ,
     monkeypatch,
 ):
-    """This process's environment as a run's, for the test: the variables of `environ` set (its None ones unset), and
-    every other variable Settings reads unset, so the developer's or the runner's never leak in."""
+    """This process's environment made exactly `environ` for the test, every other Settings variable unset."""
     for names in Settings.group_variables().values():
         for name in names:
             monkeypatch.delenv(name, raising=False)
@@ -202,8 +180,7 @@ def settings_environment(
 def settings(
     settings_environment,
 ):
-    """The Settings a run reads from its environment when that holds the variables of `environ`: the defaults when
-    `environ` is empty. Built the way the command line builds them, from the environment."""
+    """The Settings read from an environment holding `environ`, built as the command line builds them."""
     return Settings()
 
 
@@ -246,9 +223,6 @@ def action_yml(
     ).read_text()
 
 
-# The domain models the code under test reads.
-
-
 @pytest.fixture
 def today(
     request,
@@ -277,18 +251,13 @@ def facts(
 def source_files(
     request,
 ):
-    """SourceFiles, one per spec in `request.param` (dicts of SourceFile fields: `path` and `loc`, plus `text`,
-    `is_test` and `blob` when they matter); none when not parametrized."""
+    """SourceFiles, one per SourceFile-fields spec in `request.param`; none by default."""
     return [SourceFile.model_validate({**SOURCE_FILE, **spec}) for spec in getattr(request, "param", [])]
-
-
-# Source files to read: a typed and an untyped function, TODO markers, and a package's repository.
 
 
 @pytest.fixture
 def typed_and_loose_functions():
-    """The text of a Python file: a typed function with an if and a boolean operator, and an untyped one that swallows
-    a broad exception."""
+    """A Python file: a typed function with branches, and an untyped one that swallows a broad exception."""
     return """
 def typed(a: int) -> int:
     if a and a > 1:
@@ -312,8 +281,7 @@ def todo_file():
 
 @pytest.fixture
 def package_repository():
-    """A repository's files, {path: text}: a package in a src layout, a lambda that imports its sibling utils (another
-    utils lives elsewhere), a tool named like a stdlib module, and a test of the package."""
+    """A repository's {path: text}: a src-layout package, a lambda importing a sibling, a stdlib-named tool, a test."""
     return {
         "src/pkg/__init__.py": "from .core import run\n",
         "src/pkg/core.py": (
@@ -336,8 +304,7 @@ def package_repository():
 def package_repository_files(
     package_repository,
 ):
-    """The files of `package_repository` as `source_files` specs: one line each, those under tests/ test code, and each
-    content's id made from its path."""
+    """The files of `package_repository` as `source_files` specs, one line each."""
     return [
         {"path": path, "loc": 1, "text": text, "is_test": path.startswith("tests/"), "blob": "blob-" + path}
         for path, text in package_repository.items()
@@ -348,10 +315,7 @@ def package_repository_files(
 def ratings(
     request,
 ):
-    """ModuleRatings, one per spec in `request.param` (dicts over RATING's keys; `source_files` and `functions` hold
-    ModuleFile and ModuleFunction fields); one module "m" when not parametrized.
-    A rating's overall score is the rules' to compute (use_cases/rules/heatmap.py); here it is the spec's `overall`, by
-    default the worst aspect, and its baseline is its aspect scores."""
+    """ModuleRatings, one per RATING spec in `request.param`; one module "m" by default."""
     built = []
     for spec in getattr(request, "param", [{}]):
         s = {**RATING, **spec}
@@ -407,8 +371,7 @@ def rating(
 
 @pytest.fixture
 def atlas_ratings():
-    """The `ratings` specs of an atlas: src/api (Critical; 22 files, 30 functions of which 24 untested; depends on
-    src/core, and a script outside every module depends on it), src/core (on which src/api depends) and tools."""
+    """The `ratings` specs of an atlas: src/api (Critical, depends on src/core), src/core and tools."""
     return [
         {
             "name": "src/api",
@@ -472,8 +435,7 @@ def heatmap(
 def judgement(
     request,
 ):
-    """A reviewer's Judgement, validated from `request.param` ({"modules": {name: {aspect: {"level", "reason"}}}});
-    no levels when not parametrized."""
+    """A Judgement validated from `request.param`; no levels by default."""
     return Judgement.model_validate(getattr(request, "param", {"modules": {}}))
 
 
@@ -481,8 +443,7 @@ def judgement(
 def agent_task(
     request,
 ):
-    """The task a CI run gives its agent (an AgentTask): "Level it.", reading context.json and writing result.json; or
-    validated from the fields in `request.param`."""
+    """A CI run's AgentTask: "Level it.", context.json to result.json, or the fields in `request.param`."""
     return AgentTask.model_validate(
         {
             "goal": "Level it.",
@@ -493,10 +454,6 @@ def agent_task(
     )
 
 
-# The top-level tests: the codebase the architecture rules read (test_architecture.py), the action's command run end
-# to end with a fake `claude` (test_action.py), and the release check on throwaway repos (test_release.py).
-
-
 @pytest.fixture
 def codebase():
     """This checkout, read as code (tests.architecture.Codebase): the package and its tests."""
@@ -505,15 +462,11 @@ def codebase():
     )
 
 
-# The action: the workspace it runs on, what the fakes do, and its runs.
-
-
 @pytest.fixture
 def workspace_links(
     request,
 ):
-    """The symlinks `workspace` gets after its commits, untracked: {path: target}, from `request.param`; none when not
-    parametrized."""
+    """Untracked symlinks {path: target} for `workspace`, from `request.param`; none by default."""
     return dict(getattr(request, "param", {}))
 
 
@@ -523,9 +476,7 @@ def workspace(
     repo,
     workspace_links,
 ):
-    """The repository the action runs on: `repo` with the commits in `request.param` (by default WORKSPACE), oldest
-    first, each a dict of `message` and `files` ({path: text}), and optionally `days_ago` (its date; 1 when left out)
-    and `branch` (a new branch to commit it on, from the current one); then `workspace_links`."""
+    """The action's repository: `repo` with the commits in `request.param` (WORKSPACE by default), then its links."""
     for commit in getattr(request, "param", WORKSPACE):
         if "branch" in commit:
             repo.git("checkout", "-q", "-b", commit["branch"])
@@ -544,9 +495,7 @@ def workspace(
 def claude_plan(
     request,
 ):
-    """What the fake `claude` does, as tests.helpers.FAKE_CLAUDE reads it: the files it writes to the agent's folder
-    (`agent_files`) and to the workspace (`workspace_files`), what it says and its exit status, from `request.param`;
-    when not parametrized it writes nothing."""
+    """What the fake `claude` writes, says and exits with, from `request.param`; nothing by default."""
     return dict(getattr(request, "param", {}))
 
 
@@ -557,9 +506,7 @@ def action(
     workspace,
     claude_plan,
 ):
-    """The action's command, ready to run on `workspace` as a GitHub runner runs it (tests.action.Action), with its
-    output folder, step outputs and step summary in the temporary folder. Each run first gives the fake `claude` its
-    `claude_plan`."""
+    """The action's command, ready to run on `workspace` as a GitHub runner runs it."""
     return Action(
         tmp_path,
         fake_bin,
@@ -573,9 +520,7 @@ def action_run(
     request,
     action,
 ):
-    """The run of the action by `action` (a subprocess.CompletedProcess) with the inputs in `request.param`: {input:
-    value}, so {"use_claude": "true"} sets FATHOM_USE_CLAUDE; none when not parametrized. A test that runs it again, or
-    after changing the workspace, calls `action.run`."""
+    """The action's run with the inputs in `request.param` ({input: value}); none by default."""
     return action.run(**getattr(request, "param", {}))
 
 
@@ -585,8 +530,7 @@ def shallow_clone(
     workspace,
     tmp_path,
 ):
-    """A shallow clone of `workspace`, holding its last `request.param` commits (1 when not parametrized), as
-    actions/checkout makes one by default."""
+    """A shallow clone of `workspace` with its last `request.param` commits (1 by default)."""
     clone = tmp_path / "shallow"
     depth = str(getattr(request, "param", 1))
     subprocess.run(["git", "clone", "-q", "--depth", depth, "file://" + workspace.path, str(clone)], check=True)
@@ -598,8 +542,7 @@ def crashing_package(
     request,
     tmp_path,
 ):
-    """A folder that Python runs as a program (`python <folder>`), its __main__.py being `request.param`; by default
-    one that raises, so the program exits with status 1."""
+    """A folder Python runs as a program, its __main__.py `request.param`; by default one that raises."""
     folder = tmp_path / "crashing"
     folder.mkdir()
     (folder / "__main__.py").write_text(getattr(request, "param", "raise RuntimeError('boom')\n"))
@@ -612,9 +555,7 @@ def planted_modules(
     workspace,
     tmp_path,
 ):
-    """Modules a pull request plants at the root of `workspace`, committed on its current branch: one per name in
-    `request.param` (PLANTED when not parametrized), each appending its name to a marker file if it is ever imported.
-    Returns the marker's path."""
+    """Modules planted at the root of `workspace` that mark a file when imported; the marker's path."""
     marker = tmp_path / "planted-module-ran"
     planted = {
         name + ".py": "open(%r, 'a').write(%r)\n" % (str(marker), name + "\n")
@@ -622,9 +563,6 @@ def planted_modules(
     }
     workspace.commit("feat: plant", planted)
     return marker
-
-
-# The release check.
 
 
 @pytest.fixture(scope="session")
@@ -643,11 +581,7 @@ def released(
     request,
     repo,
 ):
-    """`repo` with release 1.0.0 made five days ago (pyproject.toml saying 1.0.0, tagged v1.0.0), then the steps in
-    `request.param` four days ago, in order; none when not parametrized. A step is a dict of, in the order they apply:
-    `branch` (a new branch to switch to); `version` (commit release <version>: pyproject.toml saying it) or `message`
-    and `files` (commit them); and `tag` (tag the new commit, or the revision `at`; `annotated` for an annotated tag).
-    A version is tagged v<version> unless `tag` says otherwise."""
+    """`repo` released as 1.0.0, then the steps in `request.param` (branch, version or files, tag)."""
     first = repo.commit("release 1.0.0", {"pyproject.toml": PYPROJECT % "1.0.0"}, when=Dates.days_ago(5))
     repo.git("tag", "v1.0.0", first)
     for step in getattr(request, "param", []):
@@ -671,38 +605,28 @@ def release_check(
     request,
     released,
 ):
-    """The release check run on `released` as the release workflow runs it (`--branch main`), for the tag in
-    `request.param` (v1.0.0 when not parametrized): the finished process, with the step outputs on stdout and any
-    ::error:: on stderr."""
+    """The release check run on `released` for the tag in `request.param` (v1.0.0 by default)."""
     tag = getattr(request, "param", "v1.0.0")
     command = [sys.executable, "-I", str(RELEASE_SCRIPT), tag, "--branch", "main"]
     return subprocess.run(command, cwd=released.path, capture_output=True, text=True)
 
 
-# test_architecture.py: the architecture its rules hold the code to, and the code their able-to-fail checks plant.
-
-
 @pytest.fixture
 def layer_rules():
-    """The layers the rules hold the package to (a SimpleNamespace): the `layers`, each with the layers it may import,
-    and the inner, `pure_layers`, with what they may take from sys (`pure_sys`); the `root_modules` beside the layers,
-    among them the `settings_module` (allowed `settings_reach`) and the `bootstrap`; and the `test_support` among the
-    tests' files."""
+    """The layers, what each may import, and the modules and test support beside them."""
     return SimpleNamespace(
-        layers={  # layer -> the layers it may import from
+        layers={
             "domain": {"domain"},
             "use_cases": {"domain", "use_cases"},
             "adaptor": {"domain", "use_cases", "adaptor"},
             "external": {"domain", "use_cases", "adaptor", "external"},
         },
-        pure_layers={"domain", "use_cases"},  # they do no I/O
-        pure_sys={"stdlib_module_names"},  # all the inner layers may take from sys: a constant
-        # Modules at the top of the package, beside the layers: the package, its launcher, and a run's settings.
+        pure_layers={"domain", "use_cases"},
+        pure_sys={"stdlib_module_names"},
         root_modules={"__init__.py", "__main__.py", "settings.py"},
-        settings_module="settings.py",  # the run's settings: they read the environment, through pydantic-settings
+        settings_module="settings.py",
         settings_reach={"pydantic_settings"},
         bootstrap={"__main__.py"},  # puts the checkout on sys.path before any of the package can be imported
-        # A layer's test infrastructure, not tests: any test folder's __init__.py and conftest.py, and fakes.py.
         test_support={"__init__.py", "conftest.py", "fakes.py"},
     )
 
@@ -735,8 +659,7 @@ def pure_imports():
 
 @pytest.fixture
 def reaching_out():
-    """The standard modules that reach outside the process (processes, files, databases, the network, the
-    environment), and pydantic-settings, which reads the environment (and with python-dotenv, files)."""
+    """The standard modules that reach outside the process, and pydantic-settings."""
     return {
         "subprocess",
         "sqlite3",
@@ -763,25 +686,22 @@ def reaching_out():
 
 @pytest.fixture
 def gateway_rules():
-    """How the package reaches outside the process (a SimpleNamespace): the `gateways` that alone may, each module with
-    what it may import that reaches outside and its gateway classes; the `interfaces_module` and the `implementations`
-    of its interfaces (one or more modules each); and the `drivers`, whose the console is."""
+    """The gateways and what each may import, the interfaces' implementations, and the drivers."""
     return SimpleNamespace(
         gateways={
-            "external/git.py": ({"subprocess"}, {"GitGateway"}),  # the git CLI
-            "external/github_actions.py": (set(), {"GitHubActionsGateway"}),  # the runner's outputs and summary
-            "external/cobertura.py": (set(), {"CoberturaGateway"}),  # the coverage report
-            "external/languages.py": (set(), {"LanguageGateway"}),  # source code, by its language's profile
-            "external/filesystem.py": ({"os", "shutil", "filecmp", "pathlib"}, {"FileSystemGateway"}),  # files, folders
-            # variables, today's date
+            "external/git.py": ({"subprocess"}, {"GitGateway"}),
+            "external/github_actions.py": (set(), {"GitHubActionsGateway"}),
+            "external/cobertura.py": (set(), {"CoberturaGateway"}),
+            "external/languages.py": (set(), {"LanguageGateway"}),
+            "external/filesystem.py": ({"os", "shutil", "filecmp", "pathlib"}, {"FileSystemGateway"}),
             "external/environment.py": ({"os", "datetime"}, {"EnvironmentGateway", "ClockGateway"}),
             "external/claude_code.py": (
                 {"subprocess", "shutil", "os", "urllib"},
                 {"ClaudeCodeGateway"},
-            ),  # the CI agent
+            ),
         },
         interfaces_module="use_cases/interfaces.py",
-        implementations={  # each interface's implementations: gateways or presenters
+        implementations={
             "Git": ("external/git.py",),
             "FileSystem": ("external/filesystem.py",),
             "Environment": ("external/environment.py",),
@@ -789,13 +709,13 @@ def gateway_rules():
             "Agent": ("external/claude_code.py",),
             "Runner": ("external/github_actions.py",),
             "CoverageReport": ("external/cobertura.py",),
-            "SourceLanguage": ("external/languages.py",),  # one per language
+            "SourceLanguage": ("external/languages.py",),
             "DiagramPresenter": ("adaptor/presenters.py",),
             "ReportPresenter": ("adaptor/presenters.py",),
             "AtlasPresenter": ("adaptor/presenters.py",),
             "RunLog": ("external/cli.py",),  # a CI run's log is the console, the driver's
         },
-        drivers={"__main__.py", "external/cli.py", "external/agent_guard.py"},  # the console is theirs
+        drivers={"__main__.py", "external/cli.py", "external/agent_guard.py"},
     )
 
 
@@ -806,8 +726,7 @@ def architecture(
     reaching_out,
     gateway_rules,
 ):
-    """The architecture the rules hold the code to, table by table (a SimpleNamespace): `layer_rules`, `pure_imports`,
-    `reaching_out` and `gateway_rules` together. The package itself is the codebase's `top`."""
+    """The architecture's tables: `layer_rules`, `pure_imports`, `reaching_out` and `gateway_rules`."""
     return SimpleNamespace(
         **vars(layer_rules),
         **vars(gateway_rules),
@@ -818,8 +737,7 @@ def architecture(
 
 @pytest.fixture
 def planted_test_module():
-    """A test module, as source text, that breaks every convention: module-level values (`pytestmark` aside), a helper,
-    a fixture, a test outside a class, a non-test class, and a helper and a fixture in its test class."""
+    """A test module, as source text, that breaks every convention of a test module."""
     return """\"\"\"A test module.\"\"\"
 import pytest
 
@@ -871,8 +789,7 @@ class TestThing:
 
 @pytest.fixture
 def planted_conftest():
-    """A conftest.py, as source text, holding besides a constant, a fixture and a pytest hook what a conftest must not:
-    a helper function and a class."""
+    """A conftest.py, as source text, holding a helper function and a class beside what it may hold."""
     return """import pytest
 
 CONSTANT = 1
@@ -924,18 +841,13 @@ class Support:
 
 @pytest.fixture
 def max_function_lines():
-    """The most lines a function may take, from its `def` to its last line: past that, it reads as more than one step,
-    and its steps belong in functions of their own."""
+    """The most lines a function may take, from its `def` to its last line."""
     return 50
 
 
 @pytest.fixture
 def planted_style():
-    """A module, as source text, against the code style: protected methods (`_protected`, `__private`), a function
-    defined inside a method (`one_line`), parameters on their `def`'s line or sharing one, single-character parameter
-    names (a lambda's too), class constructors with arguments on the call's line (`Thing(1, key=2)`, a nested
-    `Path("a", "b")`), an import of several names on one line (`from os import path, sep`), a set of names spelled as
-    a Literal (`Kind`) and a mutable constant (`TABLE`); beside them, code that complies, and a builtin's call."""
+    """A module, as source text, breaking each code style rule once, beside code that complies."""
     return """class Thing:
     def _protected(self, x):
         return x
@@ -969,10 +881,10 @@ Kind = Literal["fix", "revert"]
 Side = Literal["RIGHT"]
 TABLE = {"a": 1}
 NAMES = frozenset({"a"})
+class Documented:
+    '''One line,
+    then another.'''
 """
-
-
-# test_action.py: the workspaces the action runs on, and what the fake `claude` writes.
 
 
 @pytest.fixture
@@ -989,8 +901,7 @@ def two_modules_workspace():
 
 @pytest.fixture
 def covered_workspace():
-    """A workspace's commits: one, of modules billing and users, ten lines each, and a coverage report another machine
-    made with --cov=src, in reports/: it names src/billing/a.py billing/a.py (80% covered)."""
+    """Commits of billing and users with a coverage report made elsewhere with --cov=src, in reports/."""
     report = (
         "<coverage><sources><source>/elsewhere/app/src</source></sources><packages><package><classes>"
         '<class name="a.py" filename="billing/a.py" line-rate="0.8"/></classes></package></packages></coverage>'
@@ -1016,9 +927,7 @@ def billing_and_users_workspace():
 
 @pytest.fixture
 def levels_plan():
-    """What the fake `claude` writes for atlas (see `claude_plan`): a judgement.json that levels module src's
-    business impact at 0, with the GitHub token in its reason, and its unverified aspect at 9, out of range; and says
-    what the root does, while src's summary tries to close fathom's section."""
+    """A fake `claude` judgement with an out-of-range level, a leaked token and a summary closing fathom's section."""
     return {
         "agent_files": {
             "judgement.json": {
@@ -1037,13 +946,9 @@ def levels_plan():
     }
 
 
-# test_release.py: release tags in precedence order, and the steps the `released` repository takes after release 1.0.0.
-
-
 @pytest.fixture
 def release_tags_by_precedence():
-    """Release tags in semver precedence, lowest first: a pre-release before its release, and numbers compared as
-    numbers."""
+    """Release tags in semver precedence, lowest first."""
     return [
         "v1.0.0-alpha.1",
         "v1.0.0-alpha.2",

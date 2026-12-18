@@ -1,8 +1,4 @@
-"""End-to-end tests of the GitHub Action's command, `fathom action` (what action.yml runs), with a fake `claude`
-executable (no network, no tokens). The fixtures build the workspace the action runs on, tell the fake what to do, and
-run it: `action_run` once with the inputs it is parametrized with, `action.run` again from a test
-(tests.action.Action). What they are parametrized with (the workspaces' commits and the fake's plans) are fixtures too,
-in tests/conftest.py."""
+"""End-to-end tests of the GitHub Action's command, `fathom action`, with a fake `claude`."""
 
 import json
 import os
@@ -18,7 +14,7 @@ from pytest_lazy_fixtures import (
 from tests.action import GH_TOKEN
 from tests.helpers import ROOT
 
-pytestmark = pytest.mark.e2e  # every test runs the action's command in a subprocess
+pytestmark = pytest.mark.e2e
 
 
 class TestInputsAndCheckout:
@@ -48,7 +44,7 @@ class TestInputsAndCheckout:
     ):
         assert action_run.returncode != 0
         assert error in action_run.stderr
-        assert fake_bin.claude_invocation() is None  # rejected before anything ran
+        assert fake_bin.claude_invocation() is None
         assert not action.out.exists()
 
     def test_a_shallow_clone_is_refused(
@@ -73,7 +69,7 @@ class TestRiskHeatMap:
         fake_bin,
     ):
         assert action_run.returncode == 0, action_run.stderr
-        assert action.outputs()["changed"] == "true"  # README and diagram created
+        assert action.outputs()["changed"] == "true"
         readme = (
             Path(
                 workspace.path,
@@ -112,7 +108,7 @@ class TestRiskHeatMap:
         workspace.commit("docs: heat map")
         action.run()
         assert action.outputs()["changed"] == "false"
-        assert fake_bin.claude_invocation() is None  # no agent unless use-claude
+        assert fake_bin.claude_invocation() is None
 
 
 @pytest.mark.parametrize("action_run", [{"include": "\n src/billing/*\n"}], indirect=True)
@@ -174,8 +170,7 @@ class TestRiskHeatMapAgentsMdDepth:
 
 @pytest.mark.parametrize("workspace", [lf("covered_workspace")], indirect=True)
 class TestRiskHeatMapCoverage:
-    """The atlas with coverage-report: the report it names is read, its paths mapped to the repository's, and the
-    notes say how much it covered; a report that isn't there fails the run."""
+    """The atlas with coverage-report: the report is read and mapped, and a missing one fails the run."""
 
     @pytest.mark.parametrize("action_run", [{"coverage_report": "reports/coverage.xml"}], indirect=True)
     def test_the_named_report_is_read(
@@ -202,9 +197,7 @@ class TestRiskHeatMapCoverage:
 
 @pytest.mark.parametrize("action_run", [{"use_claude": "true"}], indirect=True)
 class TestRiskHeatMapWithClaude:
-    """The atlas with use-claude: the agent levels the aspects, sandboxed and taking no instructions from the
-    checkout; its levels are validated and its reasons redacted, and without a valid judgement.json the static levels
-    are published."""
+    """The atlas with use-claude: the sandboxed agent's levels are validated and redacted, or the static ones stand."""
 
     @pytest.mark.parametrize("workspace", [lf("billing_and_users_workspace")], indirect=True)
     @pytest.mark.parametrize("claude_plan", [lf("levels_plan")], indirect=True)
@@ -227,8 +220,8 @@ class TestRiskHeatMapWithClaude:
         src = [module for module in final["modules"] if module["name"] == "src"][0]
         assert final["judged_modules"] == 1
         assert src["scores"]["biz"] >= 75  # level 0 -> Critical band
-        assert src["scores"]["unverified"] == src["baseline"]["unverified"]  # invalid level ignored
-        assert GH_TOKEN not in json.dumps(final)  # redacted before use
+        assert src["scores"]["unverified"] == src["baseline"]["unverified"]  # the out-of-range level is ignored
+        assert GH_TOKEN not in json.dumps(final)
         assert "[REDACTED]" in src["evidence"]["biz"][0]
         assert action.outputs()["changed"] == "true"
 
@@ -260,7 +253,6 @@ class TestRiskHeatMapWithClaude:
         workspace,
         fake_bin,
     ):
-        # restricted mode, our settings, read tools only, no GitHub or runner token, no stdin, in the checkout
         invocation = fake_bin.claude_invocation()
         for flag in ("--restricted", "--strict-mcp-config", "--settings", "--add-dir"):
             assert flag in invocation["argv"]
@@ -281,7 +273,6 @@ class TestRiskHeatMapWithClaude:
         workspace,
         crashing_package,
     ):
-        # the hook, run by a shell as Claude Code runs it
         settings = json.loads((action.out / "context" / "claude-settings.json").read_text())
         hook = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
         inside = os.path.join(workspace.path, "src", "billing", "a.py")
@@ -303,7 +294,6 @@ class TestRiskHeatMapWithClaude:
         action,
         fake_bin,
     ):
-        # no memory files, AGENTS.md, rules or skills
         assert "CLAUDE_CODE_DISABLE_CLAUDE_MDS" in fake_bin.claude_invocation()["env"]
         settings = json.loads((action.out / "context" / "claude-settings.json").read_text())
         assert {"**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md", "**/.claude/rules/**"} <= set(

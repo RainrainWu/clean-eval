@@ -1,5 +1,4 @@
-"""The heat map's rules (use_cases/rules/heatmap.py): scores and bands, the four aspects, rating a module, a
-reviewer's levels, and the README convention."""
+"""The heat map's rules (use_cases/rules/heatmap.py): scores, bands, aspects, levels and the README."""
 
 from collections import Counter
 
@@ -34,8 +33,7 @@ from fathom.use_cases.rules.heatmap import (
 
 
 class TestOverall:
-    """The overall score: the geometric mean of impact and weakness and, by the peak share, the worst single aspect;
-    an aspect that doesn't apply is left out."""
+    """The overall score: impact and weakness, and the worst aspect by the peak share; inapplicable ones left out."""
 
     @pytest.mark.parametrize(
         ("aspect_scores", "expected"),
@@ -75,7 +73,7 @@ class TestOverall:
 class TestBands:
     """Scores map to bands, and a reviewer's levels to the score ranges of the bands, most severe first."""
 
-    @pytest.mark.parametrize(  # a reviewer's levels, most severe first: the score range of its band, and the band
+    @pytest.mark.parametrize(
         ("level", "score_range", "name"),
         [(0, (75, 100), "Critical"), (1, (50, 74), "High"), (2, (25, 49), "Moderate"), (3, (0, 24), "Low")],
         ids=["level 0", "level 1", "level 2", "level 3"],
@@ -90,7 +88,7 @@ class TestBands:
         assert (place_in_level(level, 0), place_in_level(level, 100)) == score_range
         assert band(place_in_level(level, 55)) == name
 
-    @pytest.mark.parametrize(  # the bands, ascending: their lowest and highest scores
+    @pytest.mark.parametrize(
         ("name", "floor", "ceiling"),
         [("Low", 0, 24), ("Moderate", 25, 49), ("High", 50, 74), ("Critical", 75, 100)],
         ids=["Low", "Moderate", "High", "Critical"],
@@ -125,7 +123,7 @@ class TestBusiness:
         policy,
     ):
         score, evidence = business(facts, policy)
-        assert score == pytest.approx(100.0)  # the weighted mean of three terms, each at full strength
+        assert score == pytest.approx(100.0)
         assert evidence[0] == "6 modules depend on it; 25% of repo code"
 
     @pytest.mark.parametrize("facts", [{"fan_in": 3, "share": 0.1}], indirect=True)
@@ -137,7 +135,7 @@ class TestBusiness:
         facts,
         policy,
     ):
-        assert business(facts, policy)[0] == pytest.approx(business(facts, Policy())[0])  # each weight doubled
+        assert business(facts, policy)[0] == pytest.approx(business(facts, Policy())[0])
 
 
 class TestEffects:
@@ -181,8 +179,7 @@ class TestEntropy:
 
 
 class TestUnverified:
-    """Unverified: the functions linked to tests and the lines of those tests, plus a penalty for writes without an
-    integration test; not applicable to manifests and test code."""
+    """Unverified: tested functions and test lines, a penalty for untested writes; not for manifests or tests."""
 
     @pytest.mark.parametrize(
         "facts",
@@ -248,7 +245,7 @@ class TestRateModule:
     ):
         rated = rate_module(facts, [], policy)
         assert rated.facts is not None
-        stored = Facts.model_validate_json(rated.facts.model_dump_json())  # as data.json or a history keeps them
+        stored = Facts.model_validate_json(rated.facts.model_dump_json())
         assert stored == facts
         assert rated.baseline.model_dump() == rated.scores.model_dump(exclude={"overall"})
 
@@ -267,10 +264,9 @@ class TestRateModule:
 
 
 class TestApplyLevels:
-    """A reviewer's levels: each fixes an aspect's band, and the static score places the module inside it. A level
-    that isn't one, a malformed judgement or a level for an aspect that doesn't apply changes nothing."""
+    """A reviewer's level fixes an aspect's band; an invalid level or judgement changes nothing."""
 
-    @pytest.mark.parametrize(  # each aspect at each level, for the `heatmap` fixture's module "m"
+    @pytest.mark.parametrize(
         ("judgement", "key", "level", "score_range"),
         [
             ({"modules": {"m": {aspect.value: {"level": level, "reason": "r"}}}}, aspect.score_key, level, score_range)
@@ -306,7 +302,6 @@ class TestApplyLevels:
         levelled = apply_levels(heatmap, judgement).modules[0]
         assert (levelled.scores.biz, band(levelled.scores.biz)) == (60, "High")
 
-    # levels that aren't one, each given to module "m" next to a valid level for a module the heat map doesn't have
     @pytest.mark.parametrize(
         "judgement",
         [
@@ -361,8 +356,7 @@ class TestRefreshOverall:
 
 
 class TestMergeReadme:
-    """The heat map's block goes between its markers in the README, else under the section's heading (replacing the
-    section's body), else into a new section at the end."""
+    """The block goes between its markers, else under the section's heading, else into a new section."""
 
     def test_a_readme_without_the_section_gets_it_added(
         self,

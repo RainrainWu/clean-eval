@@ -1,25 +1,4 @@
-"""PreToolUse hook for the CI agent (`fathom guard`): an allowlist that fails closed.
-
-Second layer behind `claude --restricted` (which already removes code-running tools and confines file tools). This
-hook doesn't depend on how permission rules are interpreted: it resolves real paths (so a symlink in the checkout can't
-point the agent at /proc/self/environ or ~/.ssh) and allows only:
-
-  Read / Grep / Glob / LS        real path under a read root (or a write root), never inside .git
-  Write / Edit / MultiEdit       real path under a write root
-  TodoWrite / ToolSearch         no file access
-  everything else (Bash, WebFetch, Task, NotebookEdit, Skill, MCP tools, ...)   denied
-
-Skill is denied because a skill is instructions, and the checkout's skills are as untrusted as the rest of it (the
-agent reads fathom's own skills from the precomputed context, with Read).
-
-Roots come from the environment the Claude Code gateway gives the agent (read through the environment gateway; paths
-resolve through the file-system gateway):
-  FATHOM_GUARD_READ_ROOTS   os.pathsep-separated absolute directories
-  FATHOM_GUARD_WRITE_ROOTS  os.pathsep-separated absolute directories
-
-Protocol: the tool call as JSON on stdin; exit 0 = allow, exit 2 = deny (stderr is shown to the agent). Anything
-unexpected denies; the hook command the gateway sets also turns any other exit status into a denial (`|| exit 2`).
-"""
+"""The CI agent's PreToolUse hook (`fathom guard`): an allowlist of tools and real paths that fails closed."""
 
 import sys
 from typing import (
@@ -74,8 +53,7 @@ def roots(
     paths: list[str],
     fs: FileSystem,
 ) -> list[str]:
-    """The real paths of the given roots. A symlinked root would make its target reachable, so it is dropped (fail
-    closed)."""
+    """The real paths of the given roots, dropping a symlinked root, whose target it would make reachable."""
     return [fs.real_path(p) for p in paths if not fs.is_link(p.rstrip(fs.sep))]
 
 
@@ -108,9 +86,7 @@ def decide(
             return "%s: %s is inside a .git directory" % (tool, raw)
         for k in ("pattern", "glob") if tool in ("Glob", "Grep") else ():
             v = tool_input.get(k)
-            # a glob is resolved relative to `path`: absolute, parent-relative or brace-expanded globs could escape it,
-            # and a .git segment would target the token actions/checkout may persist there.
-            # (Recursive Grep/Glob from the checkout root skip .git — verified with Claude Code 2.1.328.)
+            # Absolute, parent or brace globs could escape `path`; .git may hold the token actions/checkout persists.
             if (tool == "Glob" or k == "glob") and isinstance(v, str):
                 if v.startswith(("/", "~")) or ".." in v or "{" in v:
                     return "%s: %s must be a plain relative glob (no '/', '~', '..' or braces)" % (tool, k)
@@ -130,8 +106,7 @@ def hook(
     env: Optional[Environment] = None,
     fs: Optional[FileSystem] = None,
 ) -> int:
-    """Decide one tool call (default: the hook protocol on this process's stdin and stderr, with its environment and
-    file system); the exit status."""
+    """Decide one tool call read from stdin, and return the hook's exit status: 0 allows it, 2 denies it."""
     stdin, stderr = stdin or sys.stdin, stderr or sys.stderr
     env, fs = env or EnvironmentGateway(), fs or FileSystemGateway()
     try:
@@ -144,7 +119,7 @@ def hook(
             roots(env.paths("FATHOM_GUARD_WRITE_ROOTS"), fs),
             fs,
         )
-    except Exception as e:  # fail closed on anything unexpected, a ToolCall that doesn't validate included
+    except Exception as e:  # fail closed
         reason = "unreadable hook input (%s)" % str(e).splitlines()[0]
     if reason:
         print("fathom guard: %s" % reason, file=stderr)

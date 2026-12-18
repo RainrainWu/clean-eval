@@ -1,5 +1,4 @@
-"""What a rating reads and produces: the code read from a repository (snapshot, files, per-file signals and
-syntax), its knowledge graph, the rated modules and heat map, and a reviewer's judgement of them."""
+"""The code read from a repository, its knowledge graph, the rated modules and heat map, and a judgement."""
 
 import re
 from collections import Counter
@@ -26,8 +25,6 @@ from fathom.domain.policy import (
     Level,
     Score,
 )
-
-# What is read from the code: a snapshot of a repository, its source files, and the signals one file gives.
 
 
 class Scale(StrEnum):
@@ -82,8 +79,8 @@ class SourceFile(BaseModel):
     loc: Count  # lines of code, test code inside it aside
     is_test: bool
     language: Language
-    test_loc: Count = 0  # lines of test code inside it
-    blob: str = ""  # content id (git blob sha) when known, so per-file analysis can be reused across revisions
+    test_loc: Count = 0
+    blob: str = ""  # when known, to reuse per-file analysis across revisions
 
 
 class Sources(BaseModel):
@@ -94,8 +91,7 @@ class Sources(BaseModel):
 
 
 class FunctionStat(BaseModel):
-    """One function of a source file: its name, the line it starts on (from 1), its length in lines and its
-    complexity."""
+    """One function of a source file: name, first line (from 1), length in lines and complexity."""
 
     name: str
     line: Count
@@ -128,19 +124,14 @@ class FileSyntax(BaseModel):
     )
 
     defs: tuple[str, ...] = ()  # functions and methods: "f", "Class.method"
-    # (what it imports, how many levels up from the file's own package a relative import starts (0: not relative), the
-    # names it takes from it), as the file's language writes them
+    # (module, levels up for a relative import (0: absolute), names taken), as the file's language writes them
     imports: tuple[tuple[str, int, tuple[str, ...]], ...] = ()
     refs: frozenset[str] = frozenset()  # identifiers, attribute names and imported names used
     test_refs: frozenset[str] = frozenset()  # the names its own test code uses, when it holds any
 
 
-# The knowledge graph as the business rules see it: relationships between files, functions and tests.
-
-
 class LineCoverage(BaseModel):
-    """What a working tree's coverage report says: the report read (its path relative to the tree, None when there is
-    none) and each file's share of lines covered, by its path relative to the tree."""
+    """A working tree's coverage report: its path (None without one) and each file's share of lines covered."""
 
     report: Optional[str] = None
     line_rates: dict[str, Fraction] = Field(
@@ -155,8 +146,7 @@ class Graph(BaseModel):
     stats: dict[str, Any]
 
 
-# A rating: the facts the four aspect rules read about one module, the scores they give, and a repository's heat map.
-# Scores are 0-100 wherever they appear, and assignments are validated too, so no rule can push one out of range.
+# Assignments are validated too, so no rule can push a score out of 0-100.
 
 
 class Facts(BaseModel):
@@ -223,8 +213,7 @@ class Evidence(BaseModel):
 
 
 class Label(StrEnum):
-    """What a module does that makes it risky to change: a closed vocabulary, so labels compare across modules and
-    repositories. Each comes from one or more terms of an aspect's formula (TERM_LABELS)."""
+    """What a module does that makes it risky to change, from the terms of an aspect's formula (TERM_LABELS)."""
 
     WRITES_DATABASE = "writes-database"
     WRITES_CLOUD = "writes-cloud"
@@ -250,7 +239,7 @@ class Label(StrEnum):
     NO_INTEGRATION_TESTS = "no-integration-tests"
 
 
-# The label of each term of the aspect rules (use_cases/rules/heatmap.py): an effect kind, or a policy weight's key.
+# Each aspect-rule term (an effect kind, or a policy weight's key) and its label.
 TERM_LABELS = frozendict(
     {
         (Aspect.BUSINESS, "dependents"): Label.CORE_DEPENDENCY,
@@ -285,8 +274,7 @@ TERM_LABELS = frozendict(
 
 
 class ModuleLabel(BaseModel):
-    """One label of a module: the points it adds to each aspect, the points of the overall score it accounts for
-    (`weight`, what a module's labels are ranked by), how many times it occurs, and where."""
+    """One label of a module: its points per aspect, its share of the overall score (`weight`), count and places."""
 
     label: Label
     weight: float
@@ -341,7 +329,7 @@ class ModuleRating(BaseModel):
     evidence: Evidence
     top_files: list[TopFile] = []
     labels: list[ModuleLabel] = []  # most weight first
-    depends_on: list[str] = []  # the modules it imports or calls, by name
+    depends_on: list[str] = []
     dependents: list[str] = []  # the modules and outside files that import or call it, by name
     source_files: list[ModuleFile] = []  # largest first
     functions: list[ModuleFunction] = []  # by file, in source order
@@ -378,15 +366,14 @@ class ReadmeUpdate(BaseModel):
 
 
 class RatingCache(BaseModel):
-    """What rating many revisions of one repository shares, so each version of a file is read and analysed once: blob
-    texts by id, and the syntax and signals of each file content in its language."""
+    """What rating many revisions shares, so each file version is read once: blob texts and per-content analysis."""
 
     blobs: dict[str, str] = {}
     syntax: dict[str, FileSyntax] = {}
     signals: dict[str, FileSignals] = {}
 
 
-# A reviewer's judgement of a heat map: one level (0 most severe ... 3 least) per module and aspect, with a reason.
+# A level runs from 0, the most severe, to 3, the least.
 
 MAX_REASON = 240
 
@@ -404,16 +391,14 @@ class AspectLevel(BaseModel):
         return ("" if reason is None else str(reason))[:MAX_REASON]
 
 
-# A folder's summary goes into its AGENTS.md, which agents read as instructions: plain prose of letters, digits and a
-# few punctuation marks, nothing that makes a link, an image, HTML or fathom's markers.
+# Agents read AGENTS.md as instructions: a summary can't make a link, an image, HTML or fathom's markers.
 MAX_SUMMARY = 300
 MAX_SUMMARY_LINES = 3
 SUMMARY_TEXT = re.compile(r"(?:\w|[ .,;:'\"()/&`?!-])+")
 
 
 class FolderSummary(BaseModel):
-    """What a folder does, in one plain sentence: whitespace collapsed to single spaces, at most MAX_SUMMARY_LINES
-    lines and MAX_SUMMARY characters, and only SUMMARY_TEXT's characters."""
+    """What a folder does: one plain sentence of SUMMARY_TEXT's characters, within MAX_SUMMARY(_LINES)."""
 
     text: str
 
@@ -434,9 +419,7 @@ class FolderSummary(BaseModel):
 
 
 class Judgement(BaseModel):
-    """{"modules": {name: {aspect: {"level": 0-3, "reason": ...}}}, "summaries": {folder: sentence}}, the root folder
-    "."; a summary is a FolderSummary. The levelling agent's output is untrusted: an entry that doesn't validate is
-    dropped rather than failing the whole judgement, as the skill documents."""
+    """An agent's levels per module and aspect, and a sentence per folder; an invalid entry is dropped, not fatal."""
 
     modules: dict[str, dict[Aspect, AspectLevel]] = {}
     summaries: dict[str, str] = {}

@@ -1,5 +1,4 @@
-"""The command line (external/cli.py): its usage, in-process through click (`cli_runner`); and `python -I fathom
-<command>` end to end, in a subprocess (`run_cli`), on throwaway repositories (`repo`, holding `history`)."""
+"""The command line (external/cli.py): in-process through click, and `python -I fathom` in a subprocess."""
 
 import json
 import os
@@ -13,7 +12,7 @@ from pytest_lazy_fixtures import (
 from fathom.external import cli
 from fathom.settings import Settings
 
-pytestmark = pytest.mark.e2e  # the command line's tests: most run `python -I fathom ...` in a subprocess
+pytestmark = pytest.mark.e2e
 
 
 class TestCommands:
@@ -79,8 +78,7 @@ class TestGuardCommand:
 
 @pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)
 class TestRate:
-    """`rate` rates the working tree, or a past revision read from git objects, into data.json; `report` summarizes
-    it."""
+    """`rate` rates the working tree or a past revision into data.json; `report` summarizes it."""
 
     def test_rate_and_report(
         self,
@@ -134,8 +132,7 @@ class TestRate:
 
 @pytest.mark.parametrize("history", [lf("go_shop_history")], indirect=True)
 class TestRateGo:
-    """`rate` on a Go repository: its packages are modules, read without the generated files; an import is a
-    dependency; tests link in either style; and Go's coverage profile is read."""
+    """`rate` on a Go repository: packages, generated files, imports, test links and the coverage profile."""
 
     def test_a_go_repository_is_rated(
         self,
@@ -170,8 +167,7 @@ class TestRateGo:
 
 @pytest.mark.parametrize("history", [lf("rust_workspace_history")], indirect=True)
 class TestRateRust:
-    """`rate` on a Cargo workspace: test code, inline or under tests/, is kept out of the size and linked to the
-    functions it names; a `use` across crates is a dependency; and cargo-llvm-cov's report is read."""
+    """`rate` on a Cargo workspace: test code, cross-crate `use` and cargo-llvm-cov's report."""
 
     def test_a_cargo_workspace_is_rated(
         self,
@@ -224,8 +220,7 @@ class TestRateTwoLanguages:
 
 @pytest.mark.parametrize("history", [lf("app_with_readme_history")], indirect=True)
 class TestReadme:
-    """`readme` writes the heat map into the README's section and the diagram once, then leaves them alone while the
-    ratings stay the same; an AGENTS.md keeps the summary a judgement gave it."""
+    """`readme` writes the heat map once, then leaves it while the ratings hold; summaries are kept."""
 
     def test_a_summary_is_kept_by_a_run_without_a_judgement(
         self,

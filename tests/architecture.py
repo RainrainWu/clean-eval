@@ -1,25 +1,16 @@
-"""The architecture analysis behind tests/test_architecture.py: a checkout of fathom, read as code. Classes and
-constants only; the `codebase` fixture in tests/conftest.py hands it out.
-
-A rule asks the analysis what the code holds (a module's imports, calls and definitions; the files of the package and
-of its tests) and asserts on the answer. A check that is more than a question is a method that returns what it finds,
-empty when the rule holds (`data_model_violations`, `unittest_beyond_mock`). Every method that reads a module takes it
-as a Path or as source text, so an able-to-fail check can plant the code a rule must reject."""
+"""The code of a fathom checkout, as tests/test_architecture.py reads it; classes and constants only."""
 
 import ast
 import importlib
 import inspect
 from pathlib import Path
 
-CLOCK_CALLS = frozenset(
-    {"now", "today", "utcnow"}
-)  # datetime's clock reads (the time module isn't importable here at all)
+CLOCK_CALLS = frozenset({"now", "today", "utcnow"})  # the time module isn't importable here at all
 MODEL_METHOD_DECORATORS = frozenset({"field_validator", "model_validator", "computed_field", "property", "classmethod"})
 
 
 class Codebase:
-    """The checkout at `root`, read as code: the files of its package `top` and of its tests, what a module holds, the
-    package's classes (imported: only this checkout's package is importable)."""
+    """The checkout at `root`, read as code: its package `top`, its tests, and the package's classes."""
 
     def __init__(
         self,
@@ -32,8 +23,6 @@ class Codebase:
         self.top = top
         self.package = self.root / top
         self.tests = self.root / "tests"
-
-    # The files.
 
     def package_files(
         self,
@@ -73,8 +62,6 @@ class Codebase:
         """The module the test module tests/<layer>/.../test_<name>.py is about: fathom/<layer>/.../<name>.py."""
         return self.package / path.relative_to(self.tests).parent / path.name[len("test_") :]
 
-    # What a module holds: `module` is a Path, read from disk, or source text.
-
     def source(
         self,
         module,
@@ -101,8 +88,7 @@ class Codebase:
         self,
         module,
     ):
-        """The names of the modules `module` imports. All absolute: relative imports are not allowed (see
-        relative_imports). `from fathom import external` gives fathom.external: the layer is in the name."""
+        """The absolute names of the modules `module` imports (`from fathom import external` gives fathom.external)."""
         found = []
         for node in self.nodes(module, ast.Import, ast.ImportFrom):
             if isinstance(node, ast.Import):
@@ -119,8 +105,7 @@ class Codebase:
         self,
         module,
     ):
-        """Everything `module` imports (absolutely), dotted: `import a.b` gives a.b; `from a import b, c` gives a.b and
-        a.c."""
+        """Everything `module` imports, dotted: `from a import b, c` gives a.b and a.c."""
         found = []
         for node in self.nodes(module, ast.Import, ast.ImportFrom):
             if isinstance(node, ast.Import):
@@ -133,8 +118,7 @@ class Codebase:
         self,
         module,
     ):
-        """The lines where `module` builds a Settings, which reads the environment: a call of Settings itself, or of one
-        of its class methods that make one (model_validate, model_validate_json, model_construct)."""
+        """The lines where `module` builds a Settings, by calling it or one of its constructors."""
         makers = {"model_validate", "model_validate_json", "model_construct"}
         found = []
         for node in self.nodes(module, ast.Call):
@@ -150,8 +134,7 @@ class Codebase:
         self,
         module,
     ):
-        """What `module` takes from unittest besides unittest.mock: `unittest` for `import unittest`,
-        `unittest.TestCase` for `from unittest import TestCase`."""
+        """What `module` takes from unittest besides unittest.mock."""
         return [
             name
             for name in self.imported_names(module)
@@ -179,8 +162,7 @@ class Codebase:
         self,
         module,
     ):
-        """The lines of `module` that read the clock: `today()`, `now()` or `utcnow()` called on `date` or `datetime`
-        (the time module isn't importable outside the gateways at all)."""
+        """The lines of `module` that call `today()`, `now()` or `utcnow()` on `date` or `datetime`."""
         lines = []
         for node in self.nodes(module, ast.Call):
             if isinstance(node.func, ast.Attribute) and node.func.attr in CLOCK_CALLS:
@@ -215,8 +197,7 @@ class Codebase:
         self,
         module,
     ):
-        """What, in `module`, is not a data model: top-level functions, and model methods that are neither validators,
-        computed fields, properties nor constructors (an exception's dunder methods aside)."""
+        """What, in `module`, is not a data model: top-level functions, and methods beyond validators and the like."""
         found = []
         for node in self.parse(module).body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -235,9 +216,6 @@ class Codebase:
             ):  # a docstring
                 found.append("statement on line %d" % node.lineno)
         return found
-
-    # The code style, in the package, the tests and the scripts: no protected-level functions or methods, each
-    # parameter on a line of its own, no single-character parameter names (AGENTS.md, "Code style").
 
     def code_files(
         self,
@@ -282,8 +260,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of every function of `module` with a parameter on its `def` line or two parameters on one line.
-        Lambdas can't span lines, so they are left out."""
+        """`line name` of every function of `module` with a parameter on its `def` line or sharing one."""
         found = []
         for function in self.functions(module):
             lines = [parameter.lineno for parameter in self.parameters(function)]
@@ -295,9 +272,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of every class-constructor call of `module` with an argument on the call's line or two arguments
-        on one line. A constructor is a callee named in CapWords, as PEP 8 names classes (`RunFolders`, `Path`,
-        `HeatmapError`, pydantic's `Field`), not a builtin's lowercase name (`dict`, `str`)."""
+        """`line name` of every CapWords call of `module` with an argument on the call's line or sharing one."""
         found = []
         for call in self.nodes(module, ast.Call):
             name = call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
@@ -312,8 +287,7 @@ class Codebase:
         module,
         limit,
     ):
-        """`line name (lines)` of every function of `module` that takes more than `limit` lines, from its `def` to its
-        last line, its signature and docstring included."""
+        """`line name (lines)` of every function of `module` longer than `limit` lines, `def` to last line."""
         found = []
         for function in self.functions(module):
             size = function.end_lineno - function.lineno + 1
@@ -325,8 +299,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of every function of `module` defined inside another function: a helper is a module-level
-        function, or a method. (Lambdas are expressions, not definitions, and are left out.)"""
+        """`line name` of every function of `module` defined inside another function."""
         found = []
         for function in self.functions(module):
             for statement in function.body:
@@ -339,8 +312,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line module` of every import of several names in `module` with a name on the import's line, or two names
-        on one line."""
+        """`line module` of every multi-name import of `module` with a name on its line or sharing one."""
         found = []
         for node in self.nodes(module, ast.ImportFrom):
             lines = [alias.lineno for alias in node.names]
@@ -352,8 +324,7 @@ class Codebase:
         self,
         module,
     ):
-        """The names `module` binds at its top level by assignment or as a `type` alias: its constants and type
-        aliases (its functions and classes aside)."""
+        """The names `module` binds at its top level by assignment or as a `type` alias."""
         names = []
         for node in self.parse(module).body:
             if isinstance(node, (ast.Assign, ast.AnnAssign)):
@@ -368,8 +339,7 @@ class Codebase:
         self,
         modules,
     ):
-        """{name: the positions in `modules` of the modules that bind it} of every top-level name that more than one
-        of `modules` binds."""
+        """{name: positions in `modules` of the modules that bind it}, for names more than one binds."""
         found = {}
         for position, module in enumerate(modules):
             for name in sorted(set(self.module_level_names(module))):
@@ -380,9 +350,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of every value at the top of `module` bound to a list, set or dict (a display, a comprehension,
-        or a list(), set() or dict() call), which any importer could change: a constant is a tuple, a frozenset or a
-        frozendict. (`pytestmark` aside.)"""
+        """`line name` of every top-level list, set or dict of `module` (`pytestmark` aside)."""
         mutable = (ast.List, ast.Set, ast.Dict, ast.ListComp, ast.SetComp, ast.DictComp)
         found = []
         for node in self.parse(module).body:
@@ -398,8 +366,7 @@ class Codebase:
         self,
         module,
     ):
-        """The lines of `module` that spell a closed set of names as a `Literal` of two or more strings, where a StrEnum
-        belongs (a Literal of one value, or of booleans, is no set of names)."""
+        """The lines of `module` that spell a `Literal` of two or more strings."""
         found = []
         for node in self.nodes(module, ast.Subscript):
             if isinstance(node.value, ast.Name) and node.value.id == "Literal":
@@ -410,6 +377,18 @@ class Codebase:
                 if len(strings) > 1:
                     found.append(node.lineno)
         return sorted(found)
+
+    def multi_line_docstrings(
+        self,
+        module,
+    ):
+        """`line name` of every module, class or function of `module` whose docstring spans more than one line."""
+        owners = self.nodes(module, ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        return [
+            "%d %s" % (getattr(owner, "lineno", 1), getattr(owner, "name", "module"))
+            for owner in owners
+            if "\n" in (ast.get_docstring(owner, clean=False) or "").strip()
+        ]
 
     def single_character_parameters(
         self,
@@ -422,8 +401,6 @@ class Codebase:
             for parameter in self.parameters(function)
             if len(parameter.arg) == 1
         ]
-
-    # The shape of the tests (tests/AGENTS.md, "Writing tests").
 
     def test_modules(
         self,
@@ -480,9 +457,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of what, in a test module, is not a test. Its top level holds only imports, Test* classes and
-        `pytestmark`: no value (its static assets are fixtures, in a conftest.py), and a Test* class only its docstring
-        and test methods (no helper, no fixture)."""
+        """`line name` of what, in a test module, is not an import, a Test* class of tests, or `pytestmark`."""
         found = []
         for position, node in enumerate(self.parse(module).body):
             if self.is_docstring(node, position) or isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -505,8 +480,7 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of what, in a conftest.py, is neither a fixture, a pytest hook (`pytest_*`) nor a constant: other
-        functions, and classes (support classes belong in support modules)."""
+        """`line name` of what, in a conftest.py, is neither a fixture, a pytest hook nor a constant."""
         return [
             "%d %s" % (node.lineno, node.name)
             for node in self.parse(module).body
@@ -519,14 +493,11 @@ class Codebase:
         self,
         module,
     ):
-        """`line name` of the functions at the top level of a support module, and of any fixture in it: support holds
-        classes and constants only, and fixtures live in conftest.py."""
+        """`line name` of the top-level functions and the fixtures of a support module."""
         top = [node for node in self.parse(module).body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
         fixtures = [function for function in self.functions(module) if self.is_fixture(function)]
         found = {(function.lineno, function.name) for function in top + fixtures}
         return ["%d %s" % (line, name) for line, name in sorted(found)]
-
-    # The package's classes, imported.
 
     def module_name(
         self,

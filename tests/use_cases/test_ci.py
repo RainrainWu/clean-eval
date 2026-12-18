@@ -1,5 +1,4 @@
-"""The steps every CI run shares (use_cases/ci.py), with their dependencies mocked: the run's folders, the agent's run
-and its transcript, and what the run reports to its runner."""
+"""The steps every CI run shares (use_cases/ci.py), with their dependencies mocked."""
 
 import pytest
 from pytest_lazy_fixtures import (
@@ -27,8 +26,7 @@ from fathom.use_cases.ci import (
 @pytest.mark.parametrize("environ", [lf("run_environment")], indirect=True)
 @pytest.mark.parametrize("files", [lf("files_before_a_run")], indirect=True)
 class TestStartRun:
-    """A run starts in fresh folders, named in the step outputs; it refuses a folder that is no git checkout, or a
-    shallow one, before it touches anything."""
+    """A run starts in fresh folders, and refuses a folder that is no git checkout, or a shallow one."""
 
     def test_the_folders_are_made_afresh(
         self,
@@ -155,8 +153,7 @@ class TestRunAgent:
 
 @pytest.mark.parametrize("files", [{"/out/report.md": "## Heat map\n"}], indirect=True)
 class TestReportRun:
-    """The run reports its step outputs to the runner, and its report goes into the job summary under the run's
-    title."""
+    """The run reports its step outputs to the runner, and its report into the job summary."""
 
     def test_the_outputs_and_the_report_go_to_the_runner(
         self,

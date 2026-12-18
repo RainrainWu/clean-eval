@@ -1,5 +1,4 @@
-"""The risk policy: the risk model's defaults, the overrides a repository keeps in .fathom/risk-model.json,
-and the value types and score bands every model uses."""
+"""The risk model's defaults and a repository's overrides, and the value types and score bands every model uses."""
 
 import json
 import re
@@ -21,8 +20,6 @@ from pydantic import (
 )
 
 from fathom.domain.errors import InvalidPolicy
-
-# Value types shared by the data models: constrained scalars whose rules pydantic enforces wherever they are used.
 
 
 class Band(StrEnum):
@@ -91,7 +88,7 @@ OneLine = Annotated[
     ),
 ]
 
-# Numbers of the policy: JSON numbers only (a bool or a string is refused), finite.
+# JSON numbers only: a bool or a string is refused.
 Number = Annotated[
     float,
     Field(
@@ -124,17 +121,12 @@ AtLeastOne = Annotated[
 ]
 
 
-# Business policy of the risk heat map: standards, weights, thresholds and level definitions, as one validated model.
-#
-# the fathom skill's `references/rate.md` documents these numbers; change both together. A repository overrides
-# tunable numbers in `.fathom/risk-model.json`; `Policy.from_overrides` checks every override with the validators
-# below (types and ranges on the fields, the cross-field rules on the model).
+# The skill's references/rate.md documents these numbers: change both together.
 
-# Where a repository keeps its own tuning (git paths, so always "/"-separated).
 REPO_DIR = ".fathom"
 REPO_POLICY = REPO_DIR + "/risk-model.json"
 
-# Level texts, most severe first (the wording of references/rate.md).
+# Most severe first.
 BUSINESS_LEVELS = frozendict(
     {
         0: "root-level dependencies that can change how the whole service behaves, or critical logic with hard-to-reverse side effects",
@@ -170,8 +162,7 @@ UNVERIFIED_LEVELS = frozendict(
 
 
 class Aspect(StrEnum):
-    """The four aspects a module is rated on, each by the key a judgement levels it under; the presenters and the
-    judgement rule read their score key, label and level texts."""
+    """The four aspects a module is rated on, keyed as a judgement levels them."""
 
     BUSINESS = "business"
     EFFECTS = "effects"
@@ -249,16 +240,15 @@ class Policy(BaseModel):
     )
 
     version: Whole = 2
-    # Modules: levels of splitting, and when a module is too small or too crowded to split.
     depth: AtLeastOne = 3
     max_modules: AtLeastOne = 60
     split_min_loc: AtLeastOne = 200
     split_max_files: AtLeastOne = 25
     include: tuple[str, ...] = ()
     exclude: tuple[str, ...] = ()
-    # The AGENTS.md risk maps: how many folder levels below the root get one (0: the root only; None or "off": none).
+    # 0: the root only; None ("off"): no risk maps.
     agents_md_depth: Optional[Whole] = 2
-    # Path conventions (regular expressions over repo-relative paths).
+    # Regular expressions over repo-relative paths.
     test_dirs: tuple[str, ...] = ("tests", "test", "spec", "specs", "e2e")
     test_file: str = r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$|.*_test\.go$)"
     tooling: str = r"(^|/)(scripts?|docs?|examples?|tools?|benchmarks?|notebooks?|fixtures?)(/|$)"
@@ -285,7 +275,6 @@ class Policy(BaseModel):
         strict=True,
         allow_inf_nan=False,
     )
-    # Business Impact.
     business_weights: dict[str, Number] = Field(
         default_factory=lambda: dict(dependents=0.30, keyword=0.10, size=0.15),
     )
@@ -293,7 +282,6 @@ class Policy(BaseModel):
         default_factory=lambda: dict(dependents=6, size=0.25),
     )
     tooling_factor: Number = 0.5
-    # Side Effects & Reversibility.
     effect_points: dict[str, Number] = Field(
         default_factory=lambda: dict(
             db_write=3, aws_write=2, es_write=2, http_write=1.5, fs_destructive=3, fs_write=1, subprocess=1, unsafe=1
@@ -305,7 +293,6 @@ class Policy(BaseModel):
         default_factory=lambda: dict(points=0.7, dependents=0.3),
     )
     effects_dependents_saturation: Divisor = 6
-    # Entropy.
     entropy_weights: dict[str, Number] = Field(
         default_factory=lambda: dict(
             long_funcs=0.20,
@@ -333,7 +320,6 @@ class Policy(BaseModel):
     avg_complexity_range: Divisor = 9.0
     neutral_no_functions: Number = 0.3
     neutral_untyped: Number = 0.5
-    # Unverified.
     unverified_mix: dict[str, Number] = Field(
         default_factory=lambda: dict(links=0.5, ratio=0.5),
     )
@@ -349,8 +335,7 @@ class Policy(BaseModel):
         cls,
         data: object,
     ) -> dict[str, Any]:
-        """Overrides are partial: comments (`_*`, `notes`) are dropped, v1 keys are refused with a migration hint, and a
-        dictionary knob keeps the defaults of the keys it doesn't name; naming a key it doesn't have is an error."""
+        """Merge partial overrides: drop comments, refuse v1 keys, keep a dictionary's unnamed defaults."""
         if not isinstance(data, dict):
             raise ValueError(
                 "the risk model must be a JSON object",

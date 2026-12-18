@@ -1,16 +1,4 @@
-"""Fixtures for the external layer's tests (fathom/external/): the real things the gateways wrap, made in temporary
-folders (throwaway repositories, files and links, the CI agent's folders), and MagicMocks of what the gateways call
-out to.
-
-- `git` and `fs` are the real gateways, holding `history` and `files` / `links`. The contract tests parametrize them
-  with the in-memory fakes of tests/use_cases/fakes.py too, so each check runs on each.
-- For the Claude Code gateway, `claude_runs` replaces subprocess.Popen (claude), `npm_installs` subprocess.run (npm)
-  and `oidc_tokens` urllib's urlopen (the job's OIDC token). `guard_env` is the Environment the guard's hook reads.
-- `run_cli` runs `python -I <checkout>/fathom ...` in a subprocess, for the end-to-end tests.
-
-A fixture reads its customisation from `request.param` and has a default without one. A test sets the param with
-`@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)`, on the test or on its whole class. The fixtures built
-from it follow: `repo`, `git` and `shas` from `history`; `fs` from `files` and `links`."""
+"""Fixtures of tests/external: real gateways over temporary folders, and mocks of what they call out to."""
 
 import base64
 import datetime as dt
@@ -56,11 +44,7 @@ from tests.use_cases.fakes import (
 )
 
 PACKAGE = os.path.join(ROOT, "fathom")  # what `python -I` runs: the checkout's package, as the skills and the action
-# The CI agent's folders a tool call names: "<ws>" in it stands for the sandbox's workspace, and so on.
 SANDBOX_FOLDERS = ("base", "ws", "ctx", "agent")
-
-
-# The process environment.
 
 
 @pytest.fixture
@@ -68,8 +52,7 @@ def process_env(
     environ,
     monkeypatch,
 ):
-    """This process's environment (os.environ), with the variables of `environ` set and its None ones unset, for the
-    test."""
+    """This process's environment, with `environ`'s variables set and its None ones unset."""
     for name, value in environ.items():
         if value is None:
             monkeypatch.delenv(name, raising=False)
@@ -88,16 +71,13 @@ def github_app_token():
 def github_app_token_basic(
     github_app_token,
 ):
-    """The base64 of the authorization header's value that actions/checkout persists in .git/config for
-    `github_app_token`."""
+    """The base64 authorization value actions/checkout persists in .git/config for the app token."""
     return base64.b64encode(("x-access-token:" + github_app_token).encode()).decode()
 
 
 @pytest.fixture
 def variables_of_each_kind():
-    """Variables of each kind the environment gateway reads ({name: value}, for `environ`): a path list with an empty
-    entry (FATHOM_ROOTS), an empty one (FATHOM_EMPTY, how the guard gets no roots), a plain one (FATHOM_X) and one that is not set
-    (FATHOM_UNSET)."""
+    """Variables of each kind the environment gateway reads: a path list, empty, plain and unset."""
     return {
         "FATHOM_ROOTS": os.pathsep.join(["/a", "", "/b c"]),
         "FATHOM_EMPTY": "",
@@ -106,16 +86,11 @@ def variables_of_each_kind():
     }
 
 
-# Repositories: real throwaway ones, and the in-memory fake.
-
-
 @pytest.fixture
 def history(
     request,
 ):
-    """The commits of the repository under test, oldest first: one dict of MemoryGit.commit's arguments per commit
-    (`subject`, `files` {path: text}, `when` a datetime, and `remove` [path] or `author` when they matter), from
-    `request.param`; none when not parametrized. A real repository's author is always Test (the hermetic git config)."""
+    """The commits of the repository under test, oldest first, as MemoryGit.commit's arguments; none by default."""
     return list(getattr(request, "param", []))
 
 
@@ -124,8 +99,7 @@ def repo(
     repo,
     history,
 ):
-    """The throwaway repository of tests/conftest.py (a tests.helpers.Repo on branch main), holding the commits of
-    `history`."""
+    """The throwaway repository of tests/conftest.py, holding the commits of `history`."""
     for commit in history:
         for removed in commit.get("remove", ()):
             Path(
@@ -141,8 +115,7 @@ def git(
     request,
     history,
 ):
-    """A Git holding the commits of `history`: GitGateway on the throwaway `repo`; or, with `request.param` "MemoryGit",
-    the use cases' in-memory fake. The contract tests parametrize it with both ("MemoryGit", "GitGateway")."""
+    """A Git holding `history`: GitGateway on `repo`, or MemoryGit with `request.param` "MemoryGit"."""
     if getattr(request, "param", "GitGateway") == "MemoryGit":
         fake = MemoryGit()
         for commit in history:
@@ -171,8 +144,7 @@ def shas(
 def python_language(
     request,
 ):
-    """A SourceLanguage reading Python: the gateway with Python's profile; or, with `request.param` "MemoryLanguage", the
-    use cases' in-memory fake. The contract tests parametrize it with both ("MemoryLanguage", "LanguageGateway")."""
+    """A Python SourceLanguage: the gateway, or MemoryLanguage with `request.param` "MemoryLanguage"."""
     if getattr(request, "param", "LanguageGateway") == "MemoryLanguage":
         return MemoryLanguage()
     return LanguageGateway(
@@ -182,9 +154,7 @@ def python_language(
 
 @pytest.fixture
 def flat_package():
-    """A repository's files, {path: text}, whose imports name repository modules by their full dotted name or relative
-    to the importer: a package that re-exports its core, which imports a sibling and the standard library, and a test
-    of it."""
+    """A package that re-exports its core, with imports by full dotted name or relative, and a test."""
     return {
         "app/__init__.py": "from .core import run\n",
         "app/core.py": "import json\nfrom app import util\n\ndef run():\n    return util.helper()\n",
@@ -201,9 +171,7 @@ def nested_definitions():
 
 @pytest.fixture
 def go_shop():
-    """A Go repository's files, {path: text}: module example.com/shop, whose package store writes to a database and
-    removes a file (and is tested from inside the package), and whose package api calls store, recovers from panics and
-    takes `any` (and is tested from an external api_test package); plus two generated files, by name and by header."""
+    """A Go module example.com/shop: package store (database, files), package api, tests and generated files."""
     return {
         "go.mod": "module example.com/shop\n\ngo 1.22\n",
         "store/store.go": (
@@ -241,8 +209,7 @@ def go_shop_history(
 
 @pytest.fixture
 def go_shop_profile():
-    """Go's coverage profile of `go_shop`'s tests (coverage.out): store.go has 3 of its 4 statements covered, one block
-    twice (as merged profiles hold it, run once and not at all); api.go none of its 2; and a file of another module."""
+    """Go's coverage profile of `go_shop`: store.go 3 of 4 statements, api.go none, one foreign file."""
     return (
         "mode: set\n"
         "example.com/shop/store/store.go:9.38,11.25 2 1\n"
@@ -256,8 +223,7 @@ def go_shop_profile():
 
 @pytest.fixture
 def go_workspace():
-    """A multi-module Go repository's files, {path: text}: a go.work that uses two modules, services/billing
-    (example.com/billing), which imports libs/money (example.com/money)."""
+    """A go.work of two modules: services/billing, which imports libs/money."""
     return {
         "go.work": "go 1.22\n\nuse (\n\t./services/billing\n\t./libs/money\n)\n",
         "services/billing/go.mod": "module example.com/billing\n\ngo 1.22\n",
@@ -287,8 +253,7 @@ def polyglot_history(
     package_repository,
     rust_workspace,
 ):
-    """A repository with Python (`package_repository`), Go (`go_shop` under go/) and Rust (`rust_workspace` under
-    rust/) in one commit, as `history` takes it."""
+    """One commit holding Python, Go (under go/) and Rust (under rust/), as `history` takes it."""
     go = {"go/" + path: text for path, text in go_shop.items()}
     go["go/go.mod"] = "module example.com/shop\n"
     rust = {"rust/" + path: text for path, text in rust_workspace.items()}
@@ -297,9 +262,7 @@ def polyglot_history(
 
 @pytest.fixture
 def go_signals():
-    """The text of a Go file with one of each signal: a typed function with an if, a for, an && and a select of two
-    cases; a method that takes `any`, panics and recovers; an untyped function returning the empty interface; and the
-    swallowed errors: a call's result assigned to `_` (twice) and an empty `if err != nil`."""
+    """A Go file with one of each signal: branches, `any`, panic and recover, and swallowed errors."""
     return (
         "package a\n\n"
         "func Typed(n int, c chan int) (int, error) {\n\tif n > 0 && n < 9 {\n\t\tfor i := 0; i < n; i++ {\n\t\t}\n\t}\n"
@@ -310,8 +273,7 @@ def go_signals():
     )
 
 
-# What the command line rated in `billing_history` before it read source through a language (as main rated it then):
-# each module's (lines, scores), and the README's fingerprint.
+# How the command line rated `billing_history` before it read source through a language.
 
 
 @pytest.fixture
@@ -340,13 +302,9 @@ def billing_first_ratings():
     )
 
 
-# The histories the git gateway's tests give `history` (test_git.py).
-
-
 @pytest.fixture
 def odd_names_history():
-    """A commit of a.py two days ago, then one a day ago that adds files whose names need quoting: src/résumé.py and
-    src/we"ird.py."""
+    """A commit of a.py, then one adding names that need quoting: src/résumé.py and src/we"ird.py."""
     return [
         {"subject": "init", "files": {"a.py": "1\n"}, "when": Dates.days_ago(2)},
         {"subject": "odd names", "files": {"src/résumé.py": "2\n", 'src/we"ird.py': "3\n"}, "when": Dates.days_ago(1)},
@@ -355,8 +313,7 @@ def odd_names_history():
 
 @pytest.fixture
 def contract_history():
-    """The history of the contract checks, both commits by Test at noon UTC: src/a.py and docs/n.md on 2026-03-01; then,
-    on 2026-03-02, the merge of PR #2, which changes src/a.py, adds src/b.py and removes docs/n.md."""
+    """Two commits by Test: src/a.py and docs/n.md, then PR #2 changing, adding and removing files."""
     return [
         {
             "subject": "init",
@@ -374,9 +331,6 @@ def contract_history():
     ]
 
 
-# Coverage reports, as the Cobertura gateway reads them (test_cobertura.py).
-
-
 @pytest.fixture
 def coverage_report():
     """A Cobertura coverage report (coverage.xml): src/a.py has 75% of its lines covered."""
@@ -387,8 +341,7 @@ def coverage_report():
 def source_relative_report(
     root,
 ):
-    """A Cobertura report as pytest-cov writes it with --cov=src: its source is the working tree's src folder, so it
-    names src/pkg/x.py pkg/x.py (60% covered), and a file the tree doesn't hold, gone.py."""
+    """A pytest-cov report with --cov=src: pkg/x.py 60% covered, and gone.py, not in the tree."""
     return (
         "<coverage><sources><source>%s/src</source></sources><packages><package><classes>"
         '<class name="x.py" filename="pkg/x.py" line-rate="0.6"/><class name="gone.py" filename="gone.py" line-rate="1"/>'
@@ -398,8 +351,7 @@ def source_relative_report(
 
 @pytest.fixture
 def other_machine_report():
-    """A Cobertura report made on another machine with --cov=src/pkg: its source is that machine's
-    /home/runner/work/app/app/src/pkg, so it names src/pkg/x.py x.py (90% covered)."""
+    """A Cobertura report from another machine's /home/runner/.../src/pkg: x.py 90% covered."""
     return (
         "<coverage><sources><source>/home/runner/work/app/app/src/pkg</source></sources><packages><package><classes>"
         '<class name="x.py" filename="x.py" line-rate="0.9"/></classes></package></packages></coverage>'
@@ -408,20 +360,15 @@ def other_machine_report():
 
 @pytest.fixture
 def deeper_coverage_report():
-    """Another Cobertura coverage report (coverage.xml), which a test puts deeper than `coverage_report`: src/a.py has
-    10% of its lines covered."""
+    """Another coverage.xml, put deeper than `coverage_report`: src/a.py 10% covered."""
     return '<coverage><class name="a" filename="src/a.py" line-rate="0.1"/></coverage>'
-
-
-# Files and folders: real temporary ones, and the in-memory fake.
 
 
 @pytest.fixture
 def root(
     tmp_path,
 ):
-    """The folder a file-system test works under: a temporary folder, as its real path (no symlink on the way to it,
-    so the real file system resolves the paths in it to themselves)."""
+    """A temporary folder for file-system tests, as its real path (no symlink on the way)."""
     return str(tmp_path.resolve())
 
 
@@ -437,8 +384,7 @@ def files(
 def links(
     request,
 ):
-    """The symlinks `fs` starts with: {path under `root`: its target under `root`}, from `request.param`; none when not
-    parametrized. A target need not exist (a dangling link)."""
+    """The symlinks `fs` starts with, {path: target} under `root`; none by default; a target may dangle."""
     return dict(getattr(request, "param", {}))
 
 
@@ -449,9 +395,7 @@ def fs(
     files,
     links,
 ):
-    """A FileSystem holding `files` and `links` under `root`: FileSystemGateway on the real file system; or, with
-    `request.param` "MemoryFileSystem", the use cases' in-memory fake. The contract tests parametrize it with both
-    ("MemoryFileSystem", "FileSystemGateway")."""
+    """A FileSystem of `files` and `links`: FileSystemGateway, or MemoryFileSystem by `request.param`."""
     if getattr(request, "param", "FileSystemGateway") == "MemoryFileSystem":
         fake = MemoryFileSystem()
         for path, text in files.items():
@@ -470,18 +414,11 @@ def fs(
     return FileSystemGateway()
 
 
-# The CI agent's guard: its folders (real, since resolving real paths is what it guards with), the tool call it
-# decides, the hook's stdin and stderr, and the environment it reads its roots from.
-
-
 @pytest.fixture
 def sandbox(
     tmp_path,
 ):
-    """The CI agent's folders on the real file system, as a CI run lays them out in one folder `base` (resolved): the
-    workspace `ws` (the checkout being rated, with a .git folder, and link.txt, a symlink out of it to secret.txt in
-    `base`), the context `ctx` and the agent's output `agent`. A SimpleNamespace of their paths, and of the roots the
-    guard is given: `read_roots` [ws, ctx] and `write_roots` [agent]."""
+    """The CI agent's real folders under `base`: workspace `ws`, context `ctx`, output `agent`, and their roots."""
     base = tmp_path.resolve()
     for folder in ("ws/.git", "ctx", "agent"):
         Path(
@@ -517,8 +454,7 @@ def tool_input(
     request,
     sandbox,
 ):
-    """The input of a tool call the guard decides: `request.param` ({key: value}), where "<base>", "<ws>", "<ctx>" and
-    "<agent>" stand for the `sandbox` folders; {} when not parametrized."""
+    """A tool call's input from `request.param`, with "<base>", "<ws>", "<ctx>", "<agent>" resolved; {}."""
     text = json.dumps(getattr(request, "param", {}))
     for name in SANDBOX_FOLDERS:
         text = text.replace("<%s>" % name, getattr(sandbox, name))
@@ -530,9 +466,7 @@ def stdin(
     request,
     sandbox,
 ):
-    """The hook's stdin, in memory: `request.param`, a tool call as Claude Code hands it (JSON-able data, written as
-    JSON; or a str, written as is), where "<base>", "<ws>", "<ctx>" and "<agent>" stand for the `sandbox` folders;
-    empty when not parametrized."""
+    """The hook's stdin in memory: `request.param` as JSON (or a str as is), sandbox names resolved; empty."""
     param = getattr(request, "param", "")
     text = param if isinstance(param, str) else json.dumps(param)
     for name in SANDBOX_FOLDERS:
@@ -553,9 +487,7 @@ def guard_env(
     request,
     sandbox,
 ):
-    """The Environment the hook reads its roots from: an autospecced mock whose paths() gives the `sandbox` folders
-    a CI run sets, ws and ctx for FATHOM_GUARD_READ_ROOTS and agent for FATHOM_GUARD_WRITE_ROOTS. `request.param` replaces
-    a variable's folders, by name: {"FATHOM_GUARD_READ_ROOTS": []} for no read roots."""
+    """The mocked Environment the hook reads its roots from; `request.param` replaces a variable's folders."""
     roots = {
         "FATHOM_GUARD_READ_ROOTS": ["ws", "ctx"],
         "FATHOM_GUARD_WRITE_ROOTS": ["agent"],
@@ -566,14 +498,9 @@ def guard_env(
     return mock
 
 
-# The command line: run in a subprocess, or driven in-process through click.
-
-
 @pytest.fixture
 def cli_runner():
-    """Runs the command line in-process, through click: `cli_runner.invoke(cli.fathom, args)` returns the result,
-    with its `exit_code` and what the command printed. An exception the command line doesn't turn into an exit status
-    propagates, so a test fails on it with its traceback."""
+    """Runs the command line in-process through click; uncaught exceptions propagate."""
     return CliRunner(
         catch_exceptions=False,
     )
@@ -581,16 +508,10 @@ def cli_runner():
 
 @pytest.fixture
 def run_cli():
-    """Runs the command line as the skills and the action do, `python -I <checkout>/fathom <arguments>`, in a
-    subprocess: call it with the arguments and the folder to run in (`cwd`), and any other keyword of subprocess.run;
-    it returns the CompletedProcess, with text output (tests.helpers.CommandLine, on this checkout's package)."""
+    """Runs `python -I <checkout>/fathom <arguments>` in a subprocess; returns the CompletedProcess."""
     return CommandLine(
         PACKAGE,
     ).run
-
-
-# The command line end to end (test_cli.py): the commands it has, and the repositories it runs on, as histories for
-# `history`.
 
 
 @pytest.fixture
@@ -607,8 +528,7 @@ def cli_commands():
 
 @pytest.fixture
 def billing_history():
-    """A billing module (one with tests) and a users module that depends on it, four days ago; then a change of the
-    users module two days ago, which also adds docs and infrastructure."""
+    """A tested billing module and a users module on it; then a users change adding docs and infra."""
     return [
         {
             "subject": "init",
@@ -659,8 +579,6 @@ def v1_policy_history():
     ]
 
 
-# Claude Code, the CI agent: its gateway over real folders, with its CLI and npm mocked.
-
 GUARD = "python -I /action/fathom guard || exit 2"  # the PreToolUse hook the composition root passes
 
 
@@ -668,8 +586,7 @@ GUARD = "python -I /action/fathom guard || exit 2"  # the PreToolUse hook the co
 def agent_variables(
     anthropic_api_key,
 ):
-    """A runner's environment as the agent's process could inherit it: what it may see (PATH, the Anthropic API key) and
-    what it must not (a GitHub token, another runner token)."""
+    """A runner's environment the agent could inherit: PATH and the API key, and tokens it must not see."""
     return {
         "PATH": "/usr/bin:/bin",
         "ANTHROPIC_API_KEY": anthropic_api_key,
@@ -695,8 +612,7 @@ def ci_with_a_key(
 
 @pytest.fixture
 def token_request():
-    """What the runner sets for a job with `id-token: write`, to request its OIDC token: the endpoint, and the request's
-    bearer token."""
+    """What the runner sets for a job with `id-token: write`: the OIDC endpoint and its bearer token."""
     return {
         "ACTIONS_ID_TOKEN_REQUEST_URL": "https://token.actions.example/idtoken?api-version=2.0",
         "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "request-" + "r" * 32,
@@ -708,8 +624,7 @@ def federated_job(
     ci_without_credentials,
     token_request,
 ):
-    """A CI job that signs in keyless, by workload identity federation: the rule, the organization, and the job's means
-    to request its OIDC token."""
+    """A CI job that signs in keyless: the federation rule, the organization and its OIDC token request."""
     return {
         **ci_without_credentials,
         "ANTHROPIC_FEDERATION_RULE_ID": "fdrl_example",
@@ -730,9 +645,7 @@ def federated_job_without_id_token(
 def npm_installs(
     request,
 ):
-    """subprocess.run as the Claude Code gateway calls it to install the CLI with npm: an autospecced MagicMock, which
-    `claude_runs` patches in. Every call finishes with `request.param`: {"exit": status, "out": stdout, "err": stderr}
-    (by default 0, "added 1 package", "")."""
+    """A mock subprocess.run for npm installs; each call ends as `request.param` says (exit, out, err)."""
     reply = getattr(request, "param", {})
     run = create_autospec(subprocess.run)
     run.return_value = subprocess.CompletedProcess(
@@ -750,12 +663,7 @@ def claude_runs(
     monkeypatch,
     npm_installs,
 ):
-    """subprocess.Popen as the Claude Code gateway starts claude: an autospecced MagicMock, patched into
-    fathom.external.claude_code only, with `npm_installs` as its subprocess.run. `request.param` is how the run
-    goes: {"exit": status, "out": its transcript, "timeouts": how many of the gateway's waits for it time out first,
-    "interrupted": an exception the wait then raises instead, claude still running} (by default 0, "done", 0, None); or
-    an exception, which starting claude raises. The process is `claude_runs.return_value`, and
-    `claude_runs.identity_tokens` collects what the identity-token file held at each wait (nothing without one)."""
+    """A mock subprocess.Popen for claude, its run shaped by `request.param` (exit, out, timeouts, interrupted)."""
     outcome = getattr(request, "param", {})
     popen = create_autospec(subprocess.Popen)
     popen.identity_tokens = []
@@ -782,10 +690,7 @@ def oidc_tokens(
     request,
     monkeypatch,
 ):
-    """GitHub's OIDC token endpoint as the Claude Code gateway calls it (urllib.request.urlopen): an autospecced
-    MagicMock patched into fathom.external.claude_code only. `request.param` lists its replies to successive calls,
-    each a token it issues (a str), a raw body (bytes) or an exception it raises; past them, or unparametrized, the
-    n-th call issues "jwt-<n>" (tests.external.fakes.TokenEndpoint). Each call holds the Request the gateway made."""
+    """A mock urlopen for GitHub's OIDC endpoint: `request.param` replies in turn, then "jwt-<n>"."""
     endpoint = TokenEndpoint(
         getattr(request, "param", []),
     )
@@ -807,8 +712,7 @@ def claude_installed(
     request,
     monkeypatch,
 ):
-    """Whether `claude` is on the PATH the gateway looks on: `request.param`, True by default. shutil.which is mocked in
-    fathom.external.claude_code only; the mock is returned."""
+    """Whether `claude` is on the PATH (`request.param`, True by default), as a mock shutil.which."""
     which = MagicMock(
         return_value="/usr/bin/claude" if getattr(request, "param", True) else None,
     )
@@ -826,9 +730,7 @@ def run_folders(
     request,
     tmp_path,
 ):
-    """The folders of a CI run, made under tmp_path (resolved): the workspace `ws`, and the output folder with the
-    context and the agent's folder in it. The output folder is `request.param`, relative to tmp_path: "out" by default,
-    "ws/out" for one inside the workspace."""
+    """A CI run's folders under tmp_path; the output folder is `request.param` ("out" by default)."""
     base = tmp_path.resolve()
     out = base / getattr(request, "param", "out")
     folders = RunFolders(
@@ -848,8 +750,7 @@ def run_folders(
 def skills_folder(
     tmp_path,
 ):
-    """The skills the Claude Code gateway's agent follows: a folder beside the run's (under tmp_path) holding the
-    fathom skill's SKILL.md, "# Fathom"."""
+    """The skills the agent follows: a folder beside the run's holding the fathom skill's SKILL.md."""
     folder = str(tmp_path.resolve() / "skills")
     Contents.write(folder, {"fathom/SKILL.md": "# Fathom\n"})
     return folder
@@ -865,10 +766,7 @@ def claude_code(
     claude_installed,
     oidc_tokens,
 ):
-    """The Claude Code gateway of a run in `run_folders` whose environment holds `environ`: its `settings`, the
-    variables it passes on to the agent, and the skills of `skills_folder`. It writes Claude Code's settings with
-    FileSystemGateway, with `claude_runs` (and its `npm_installs`), `claude_installed` and `oidc_tokens` in place of the
-    CLI, the PATH and GitHub's token endpoint."""
+    """The Claude Code gateway of a run in `run_folders`, with its CLI, PATH and OIDC endpoint mocked."""
     variables = {name: value for name, value in environ.items() if value is not None}
     return ClaudeCodeGateway(
         FileSystemGateway(),
@@ -882,9 +780,7 @@ def claude_code(
 
 @pytest.fixture
 def rust_workspace():
-    """A Cargo workspace's files, {path: text}: crate shop-core, whose library declares orders (orders.rs beside the
-    folder orders/, which holds pricing.rs) and util (with an inline test module, and a file it removes), and is tested
-    from tests/orders.rs; and crate shop-api, a binary that uses shop_core and posts with reqwest."""
+    """A Cargo workspace: crate shop-core (modules, inline and outside tests) and binary shop-api."""
     return {
         "Cargo.toml": '[workspace]\nmembers = ["crates/*"]\n',
         "crates/core/Cargo.toml": '[package]\nname = "shop-core"\nversion = "0.1.0"\n',
@@ -924,8 +820,7 @@ def rust_workspace_history(
 
 @pytest.fixture
 def llvm_cov_report():
-    """A Cobertura report of `rust_workspace` as cargo-llvm-cov writes it on a CI runner: absolute filenames of another
-    machine; orders.rs half covered, util.rs fully, and a file of a dependency's."""
+    """cargo-llvm-cov's report of `rust_workspace`: orders.rs half covered, util.rs fully, a dependency's."""
     return (
         '<?xml version="1.0" ?>\n<coverage line-rate="0.6">\n<sources></sources>\n<packages><package name="shop">'
         "<classes>"
@@ -938,10 +833,7 @@ def llvm_cov_report():
 
 @pytest.fixture
 def rust_signals():
-    """The text of a Rust file with one of each signal: a function with an if, an &&, a for and a match of three arms;
-    a method that unwraps, expects and panics, with an if and a loop; a function that swallows errors with `let _ =` and
-    an empty `Err(_)` arm (an empty `Ok(_)` arm swallows none), with a while; and an inline test module, which
-    unwraps and swallows too."""
+    """A Rust file with one of each signal: branches, unwrap, expect, panic, swallowed errors, a test module."""
     return (
         "fn typed(n: u32) -> u32 {\n    if n > 0 && n < 9 {\n        for _i in 0..n {}\n    }\n"
         "    match n {\n        0 => 1,\n        1 => 2,\n        _ => 3,\n    }\n}\n\n"
@@ -957,8 +849,7 @@ def rust_signals():
 
 @pytest.fixture
 def rust_nested_modules():
-    """A Rust crate's files, {path: text}: the library declares a (a.rs, which declares inner and uses it by its bare
-    name) and b (b/mod.rs); a/inner.rs reaches b through `super::super`."""
+    """A crate whose a/inner.rs reaches b through `super::super`, with a.rs and b/mod.rs."""
     return {
         "Cargo.toml": '[package]\nname = "x"\n',
         "src/lib.rs": "mod a;\nmod b;\n",
