@@ -127,6 +127,14 @@ class TestPython:
             PYTHON,
         ).effects(aws_clients) == {"aws_data_write": (2, 3), "aws_call": (1, 5), "aws_write": (2, 6)}
 
+    def test_work_that_outlives_the_call_is_a_job_launch(
+        self,
+        background_jobs,
+    ):
+        assert LanguageGateway(
+            PYTHON,
+        ).effects(background_jobs) == {"subprocess": (1, 3), "job_launch": (3, 4)}
+
     def test_words_in_strings_and_comments_are_not_branches(
         self,
     ):

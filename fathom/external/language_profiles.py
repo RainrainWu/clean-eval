@@ -40,6 +40,7 @@ SQL_WRITES = re.compile(
     r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|COLUMN|INDEX)|ALTER\s+TABLE|TRUNCATE)\b",
     re.I,
 )
+CLOUD_JOBS_SNAKE = "start_execution|submit_job|run_task|start_job_run|start_build"
 C_STRINGS = re.compile(r'"(?:\\.|[^"\\\n])*"')
 
 PYTHON = Profile(
@@ -80,7 +81,7 @@ PYTHON = Profile(
         ),
         (
             "aws_call",
-            re.compile(r"\.(send_message|send_message_batch|publish|start_execution|invoke)\("),
+            re.compile(r"\.(send_message|send_message_batch|publish|invoke)\("),
             re.compile(r"boto3|botocore"),
         ),
         (
@@ -103,7 +104,10 @@ PYTHON = Profile(
         ),
         ("fs_destructive", re.compile(r"\b(os\.remove|os\.unlink|shutil\.rmtree|rmtree)\(|\.unlink\("), None),
         ("fs_write", re.compile(r"open\([^)]*['\"][wa]b?['\"]|\.write_text\(|\.write_bytes\("), None),
-        ("subprocess", re.compile(r"\b(subprocess\.(run|Popen|call|check_output)|os\.system)\("), None),
+        ("subprocess", re.compile(r"\b(subprocess\.(run|call|check_call|check_output)|os\.system)\("), None),
+        ("job_launch", re.compile(r"\b(subprocess\.Popen|multiprocessing\.Process|os\.spawn\w*)\("), None),
+        ("job_launch", re.compile(r"\.(delay|apply_async)\("), re.compile(r"\bcelery\b")),
+        ("job_launch", re.compile(r"\.(%s)\(" % CLOUD_JOBS_SNAKE), re.compile(r"boto3|botocore")),
     ),
 )
 
@@ -141,7 +145,7 @@ GO = Profile(
         ),
         (
             "aws_call",
-            re.compile(r"\.(SendMessage|SendMessageBatch|Publish|StartExecution|Invoke)\("),
+            re.compile(r"\.(SendMessage|SendMessageBatch|Publish|Invoke)\("),
             re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
         ),
         (
@@ -160,6 +164,12 @@ GO = Profile(
         ("fs_destructive", re.compile(r"\bos\.(Remove|RemoveAll)\("), re.compile(r'"os"')),
         ("fs_write", re.compile(r"\bos\.(WriteFile|Create)\("), re.compile(r'"os"')),
         ("subprocess", re.compile(r"\bexec\.Command(Context)?\("), re.compile(r'"os/exec"')),
+        ("job_launch", re.compile(r"\.Start\(\)"), re.compile(r'"os/exec"')),
+        (
+            "job_launch",
+            re.compile(r"\.(StartExecution|SubmitJob|RunTask|StartJobRun|StartBuild)\("),
+            re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
+        ),
     ),
 )
 
@@ -198,7 +208,7 @@ RUST = Profile(
         ),
         (
             "aws_call",
-            re.compile(r"\.(send_message|send_message_batch|publish|start_execution|invoke)\(\)"),
+            re.compile(r"\.(send_message|send_message_batch|publish|invoke)\(\)"),
             re.compile(r"\baws_sdk_\w+"),
         ),
         (
@@ -210,6 +220,8 @@ RUST = Profile(
         ("fs_destructive", re.compile(r"\bfs::(remove_file|remove_dir|remove_dir_all)\("), None),
         ("fs_write", re.compile(r"\bfs::(write|create_dir|create_dir_all|rename|copy)\(|\bFile::create\("), None),
         ("subprocess", re.compile(r"\bCommand::new\("), re.compile(r"\b(std|tokio)::process\b")),
+        ("job_launch", re.compile(r"\.spawn\(\)"), re.compile(r"\b(std|tokio)::process\b")),
+        ("job_launch", re.compile(r"\.(%s)\(\)" % CLOUD_JOBS_SNAKE), re.compile(r"\baws_sdk_\w+")),
         ("unsafe", re.compile(r"\bunsafe\s*\{"), None),
     ),
 )

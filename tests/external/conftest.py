@@ -167,6 +167,19 @@ def aws_clients():
 
 
 @pytest.fixture
+def background_jobs():
+    """A Python file that runs a command to completion, then starts a process, a Celery task and a Step Function."""
+    return (
+        "import boto3, subprocess\n"
+        "from celery import shared_task\n"
+        "subprocess.run(['git', 'status'])\n"
+        "subprocess.Popen(['worker'])\n"
+        "report.delay(7)\n"
+        "sfn.start_execution(stateMachineArn='m')\n"
+    )
+
+
+@pytest.fixture
 def flat_package():
     """A package that re-exports its core, with imports by full dotted name or relative, and a test."""
     return {

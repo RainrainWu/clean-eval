@@ -293,6 +293,7 @@ class Policy(BaseModel):
             fs_destructive=3,
             fs_write=1,
             subprocess=1,
+            job_launch=2.5,
             unsafe=1,
         )
     )

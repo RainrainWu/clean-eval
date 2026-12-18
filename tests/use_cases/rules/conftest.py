@@ -160,6 +160,7 @@ def every_label_facts():
             "fs_destructive": 1,
             "fs_write": 2,
             "subprocess": 2,
+            "job_launch": 1,
             "unsafe": 2,
         },
         "effect_examples": {"db_write": "src/x/repo.py:88"},

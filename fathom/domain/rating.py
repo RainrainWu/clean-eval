@@ -218,7 +218,7 @@ class Label(StrEnum):
     WRITES_DATA = "writes-data"
     MUTATES_RESOURCES = "mutates-resources"
     CALLS_SERVICES = "calls-services"
-    SPAWNS_PROCESSES = "spawns-processes"
+    LAUNCHES_JOBS = "launches-jobs"
     BYPASSES_SAFETY = "bypasses-safety"
     CHANGES_SCHEMA = "changes-schema"
     CORE_DEPENDENCY = "core-dependency"
@@ -250,7 +250,8 @@ TERM_LABELS = frozendict(
         (Aspect.EFFECTS, "http_write"): Label.CALLS_SERVICES,
         (Aspect.EFFECTS, "fs_destructive"): Label.WRITES_DATA,
         (Aspect.EFFECTS, "fs_write"): Label.WRITES_DATA,
-        (Aspect.EFFECTS, "subprocess"): Label.SPAWNS_PROCESSES,
+        (Aspect.EFFECTS, "subprocess"): Label.CALLS_SERVICES,
+        (Aspect.EFFECTS, "job_launch"): Label.LAUNCHES_JOBS,
         (Aspect.EFFECTS, "unsafe"): Label.BYPASSES_SAFETY,
         (Aspect.EFFECTS, "migrations"): Label.CHANGES_SCHEMA,
         (Aspect.EFFECTS, "dependents"): Label.CORE_DEPENDENCY,
