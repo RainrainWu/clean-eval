@@ -116,28 +116,6 @@ Semver tags on `main`; the version lives in `pyproject.toml`.
 3. `.github/workflows/release.yml` checks the tag (`.github/scripts/check_release.py`), runs the tests, publishes the
    GitHub Release and moves the major tag (`v3`).
 
-<!-- fathom:agents:start -->` and `<!-- fathom:agents:end -->`): one sentence on what the folder does, from
-  a judgement's `summaries` and kept by a run without one, then the table of its modules. Edit the rest of an
-  `AGENTS.md` freely: a refresh keeps every byte outside the markers.
-- **The action never commits.**
-- **The CI agent takes no instructions from the checkout it rates.** `external/claude_code.py` keeps `--restricted`,
-  sets
-  `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, and writes settings that exclude memory files, AGENTS.md, rules and skills.
-  When you bump the action's `claude-code-version`, re-check with a canary checkout: plant tokens in each kind of file,
-  log loads with an `InstructionsLoaded` hook, and confirm nothing loads.
-
-## Releases
-
-Releases are semver tags on `main`, and the version lives in `pyproject.toml`.
-1. Bump the version in a PR with `uv version --bump minor` (or `major` / `patch`; `uv version X.Y.Z-rc.N` for a
-   pre-release). It updates `uv.lock` too.
-2. After it merges, tag the merge commit `vX.Y.Z` and push the tag.
-3. `.github/workflows/release.yml` takes over:
-   - checks the tag with `.github/scripts/check_release.py`;
-   - runs the tests;
-   - publishes the GitHub Release;
-   - moves the major tag (`v3`) that action users pin.
-
 <!-- fathom:agents:start -->
 fathom maps every module of a repository and rates how risky it is to change, through a Claude Code skill, a GitHub Action and the Python package both run.
 
