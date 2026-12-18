@@ -35,7 +35,7 @@
 ## Tests
 
 - 4 of 26 functions are reached by a test (15%).
-- 1 linked test files, 186 lines (1.04 per source line).
+- 1 linked test files, 189 lines (1.06 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:

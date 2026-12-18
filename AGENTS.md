@@ -124,5 +124,5 @@ fathom maps every module of a repository and rates how risky it is to change, th
 | Module | Risk | What drives it |
 |---|---|---|
 | [`fathom/`](fathom/AGENTS.md) | 🔴 Critical 81 · 22 modules | `core-dependency` ×19, `untested` ×17, `narrow-tests` ×13 |
-| [`.github`](docs/atlas/.github.md) | 🟢 Low 10 | `untyped`, `spawns-processes` |
+| [`.github`](docs/atlas/.github.md) | 🟢 Low 10 | `untyped`, `calls-services` |
 <!-- fathom:agents:end -->

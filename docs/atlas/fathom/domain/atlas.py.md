@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `untested` | 59.4 | Unverified 100.0 | 2 | 0 of 2 functions linked to tests |
 | `core-dependency` | 8.9 | Business Impact 27.3, Side Effects & Reversibility 15.0 | 3 | 3 modules depend on it |
-| `large-module` | 0.5 | Business Impact 1.6 | 91 | 1% of the repository's code |
+| `large-module` | 0.5 | Business Impact 1.5 | 91 | 1% of the repository's code |
 | `tangled` | 0.1 | Entropy 1.4 | 2 | depends on 2 modules |
 
 ## Files

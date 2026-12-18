@@ -14,7 +14,7 @@
 | `core-dependency` | 2.1 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
 | `large-module` | 0.4 | Business Impact 1.8 | 104 | 2% of the repository's code |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
-| `spawns-processes` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/git.py:17 |
+| `calls-services` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/git.py:17 |
 
 ## Files
 

@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 34.9 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 12 | 12 modules depend on it |
-| `large-module` | 17.5 | Business Impact 27.3 | 2722 | 43% of the repository's code |
+| `large-module` | 17.5 | Business Impact 27.3 | 2722 | 42% of the repository's code |
 | `untested` | 5.8 | Unverified 26.5 | 109 | 97 of 206 functions linked to tests |
 | `no-integration-tests` | 2.2 | Unverified 10.0 |  | it writes or is widely depended on, with no integration or e2e test |
 | `narrow-tests` | 1.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
@@ -64,7 +64,7 @@
 ## Tests
 
 - 97 of 206 functions are reached by a test (47%).
-- 14 linked test files, 3210 lines (1.18 per source line).
+- 14 linked test files, 3213 lines (1.18 per source line).
 - By scale: unit 14.
 
 Functions no test reaches, largest first:
