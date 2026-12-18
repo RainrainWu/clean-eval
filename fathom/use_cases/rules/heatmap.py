@@ -1,5 +1,4 @@
-"""The heat map's rules: the four aspects, the overall score and its bands, a module's rating, a reviewer's levels,
-and the convention of the README section."""
+"""The heat map's rules: the aspects, the overall score and bands, a module's rating, levels, the README block."""
 
 import hashlib
 import json
@@ -30,8 +29,6 @@ from fathom.domain.rating import (
     TopFile,
 )
 
-# Combine aspect scores into the overall score, and map scores and levels to bands.
-
 
 def clamp(
     value: float,
@@ -45,8 +42,7 @@ def overall(
     scores: AspectScores,
     peak_share: float = 0.5,
 ) -> int:
-    """(1 - peak_share) of the geometric mean of impact and weakness, plus peak_share of the worst single aspect.
-    `scores` (AspectScores or Scores) holds biz, effects, entropy, unverified; an N/A aspect (None) is left out."""
+    """The overall score: the geometric mean of impact and weakness, blended by peak_share with the worst aspect."""
     return round(overall_value(scores.biz, scores.effects, scores.entropy, scores.unverified, peak_share))
 
 
@@ -91,16 +87,11 @@ def band(
     return BANDS[-1][1]
 
 
-# The four risk aspects. Each is a pure function of one module's Facts and the Policy, and returns
-# (score 0-100, evidence lines).
-
-
 def business(
     facts: Facts,
     policy: Policy,
 ) -> tuple[float, list[str]]:
-    """Business Impact: the weighted mean of how many modules depend on it, a core-flow name and its share of the code;
-    the weights are relative (the policy keeps their sum positive)."""
+    """Business Impact: the weighted mean of its dependents, a core-flow name and its share of the code."""
     score = sum(business_terms(facts, policy).values())
     ev = []
     if facts.tooling:
@@ -131,8 +122,7 @@ def effects_terms(
     facts: Facts,
     policy: Policy,
 ) -> dict[str, float]:
-    """The points each term adds to Side Effects: the share of the effect points of each effect kind and of the
-    migrations (by their points), and of how many modules depend on it (`dependents`)."""
+    """The points each term adds to Side Effects: effect kinds, migrations and dependents."""
     points = {kind: policy.effect_points.get(kind, 0) * count for kind, count in facts.effect_counts.items()}
     points["migrations"] = policy.migration_points * facts.migrations
     total = sum(points.values())
@@ -226,9 +216,7 @@ def scale_penalties(
     effects_score: float,
     policy: Policy,
 ) -> dict[str, float]:
-    """What Unverified adds for the scales of the module's linked tests: when they reach one scale at most
-    (`single_scale`), and when a module that writes or is widely depended on has no integration or e2e test
-    (`no_integration`)."""
+    """What Unverified adds for its linked tests' scales: `single_scale`, and `no_integration` for risky modules."""
     terms = {}
     if (
         facts.linked_functions
@@ -258,9 +246,7 @@ def unverified_terms(
     effects_score: float,
     policy: Policy,
 ) -> Optional[dict[str, float]]:
-    """The points each term adds to Unverified before it is kept to 0-100, or None when the aspect is N/A: untested
-    functions (`links`), too few test lines (`ratio`), or a neutral value without functions (`no_functions`); half
-    of them and half the uncovered lines (`line_rate`) with a coverage report; and the scale penalties."""
+    """The points each term adds to Unverified before the 0-100 clamp, or None when the aspect is N/A."""
     if facts.na_reason:
         return None
     ratio, coverage = test_ratio(facts)
@@ -321,9 +307,6 @@ def unverified(
     if terms is None:
         return None, ["Not applicable: %s; not rated and left out of the overall score" % facts.na_reason], info
     return clamp(sum(terms.values()), 0, 100), unverified_evidence(facts, terms), info
-
-
-# Rate one module: run the four aspect rules over its facts.
 
 
 def to_score(
@@ -387,9 +370,6 @@ def rate_module(
     )
 
 
-# Apply a reviewer's levels to a rated heatmap: the level fixes each aspect's band, the static score places it inside.
-
-
 def apply_levels(
     heatmap: Heatmap,
     judgement: Judgement,
@@ -422,9 +402,6 @@ def refresh_overall(
     return heatmap
 
 
-# The README convention: the heat map lives in a `## Risk Heat Map` section, between two markers, so the next run can
-# replace it. A fingerprint of the ratings inside the block tells whether a new run changes anything.
-
 MARKERS = ("<!-- fathom:start -->", "<!-- fathom:end -->")
 SECTION_HEADING = "## Risk Heat Map"
 FINGERPRINT = re.compile(r"<!-- fathom:fingerprint=([0-9a-f]{12}) -->")
@@ -433,8 +410,7 @@ FINGERPRINT = re.compile(r"<!-- fathom:fingerprint=([0-9a-f]{12}) -->")
 def fingerprint(
     heatmap: Heatmap,
 ) -> str:
-    """Stable id of what the diagram shows (modules, sizes, scores, the labels that drive them), independent of the
-    commit and the date."""
+    """Stable id of what the diagram shows, independent of the commit and the date."""
     shown = sorted(
         (m.name, m.loc, sorted(m.scores.model_dump().items()), [label.label.value for label in m.labels])
         for m in heatmap.modules
@@ -465,8 +441,7 @@ def merge_readme(
     existing: Optional[str],
     block: str,
 ) -> tuple[str, ReadmeAction]:
-    """Put `block` (markers included) into README text: between existing markers, else under the section heading
-    (replacing that section's old body), else as a new section at the end. Returns (new text, ADD or UPDATE)."""
+    """(new text, ADD or UPDATE): `block` between the markers, else under the section heading, else at the end."""
     start, end = MARKERS
     if existing and start in existing and end in existing:
         head, rest = existing.split(start, 1)

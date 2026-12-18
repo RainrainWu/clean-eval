@@ -1,5 +1,4 @@
-"""Reading code, from its text alone: classifying paths, splitting a repository into modules, queries over a
-knowledge graph, what one file says about risk, and the built-in knowledge graph."""
+"""Reading code from its text alone: paths, the module split, the knowledge graph, what a file says about risk."""
 
 import fnmatch
 import functools
@@ -20,8 +19,6 @@ from fathom.domain.rating import (
     SourceFile,
     SourceStats,
 )
-
-# Rules that classify paths and names: tests, test scales, manifests, tooling, core-flow names, ignored paths.
 
 
 @functools.lru_cache(maxsize=128)
@@ -91,15 +88,11 @@ def excluded(
     path: str,
     policy: Policy,
 ) -> bool:
-    """Source the policy leaves out of the ratings: what its `include` doesn't name (when it has any), and what its
-    `exclude` names (vendored or generated code)."""
+    """Source the policy leaves out: what its `include` doesn't name (when it has any) and what its `exclude` names."""
     if policy.include and not any(fnmatch.fnmatch(path, g) for g in policy.include):
         return True
     return any(fnmatch.fnmatch(path, g) for g in policy.exclude)
 
-
-# Group source files into sub-modules (top-level folders, split level by level down to a depth), and find the module a
-# path belongs to.
 
 ROOT_MODULE = "(root)"
 FILES_SUFFIX = "/(files)"
@@ -116,8 +109,7 @@ def placement(
     path: str,
     folders: Container[str],
 ) -> str:
-    """Where the module split places a file: in the folder of its own name beside it, when there is one (`a.rs` beside
-    `a/`, one module), else where it is."""
+    """Where the module split places a file: in its same-named folder beside it (`a.rs`, `a/`), else where it is."""
     head, _, name = path.rpartition("/")
     stem = name.rpartition(".")[0]
     folder = "%s/%s" % (head, stem) if head else stem
@@ -166,10 +158,7 @@ def split_modules(
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
 ) -> tuple[dict[str, list[SourceFile]], list[str]]:
-    """Level 1 is the top-level folders. Each further level splits every module of `split_min_loc`+ lines into its
-    sub-folders (a single-child chain counts as one step) or, in a flat folder of 2-`split_max_files` files, into one
-    module per file. Largest modules split first, and no split may take the total past `max_modules`.
-    Returns ({name: files}, notes)."""
+    """({name: files}, notes): the modules, split level by level, largest first, up to `max_modules`."""
     depth = policy.depth if depth is None else depth
     max_modules = policy.max_modules if max_modules is None else max_modules
     folders = folders_of(f.path for f in src)
@@ -204,18 +193,12 @@ def split_modules(
     return mods, notes
 
 
-# What the knowledge graph says about modules: who depends on whom, their functions, and the tests linked to them.
-# `file_mod` maps each source file to its module.
-
-
 def dependents(
     graph: Graph,
     file_mod: dict[str, str],
     outside: Optional[dict[str, str]] = None,
 ) -> tuple[defaultdict[str, set[str]], defaultdict[str, set[str]]]:
-    """(fan_in, fan_out): for each module, the modules that depend on it and the modules it depends on.
-    `outside` ({file: name}) names the source files no module holds (out of the policy's `include`): each still depends on
-    the modules it imports, under its name, though no module's fan_out counts it."""
+    """(fan_in, fan_out) per module; files `outside` ({file: name}) depend on modules but count in no fan_out."""
     outside = outside or {}
     fan_in, fan_out = defaultdict(set), defaultdict(set)
     for sf, targets in graph.links.items():
@@ -253,12 +236,8 @@ def test_files_to_modules(
     return out
 
 
-# What one file says about risk beyond its syntax: its TODO markers, and its write calls, found by the patterns of its
-# language's libraries.
-
 TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
-# A write-call pattern: (kind, the call, a pattern the file must also match for the call to count, or None). The points
-# per kind are business policy (Policy.effect_points).
+# (kind, the call, a pattern the file must also match for the call to count, or None)
 type WritePattern = tuple[str, re.Pattern[str], Optional[re.Pattern[str]]]
 
 
@@ -284,19 +263,12 @@ def file_signals(
     stats: Optional[SourceStats],
     effects: dict[str, tuple[int, int]],
 ) -> FileSignals:
-    """The FileSignals of a source file's `text`, given what its language reads in it: the SourceStats (function sizes,
-    complexity, typing and error handling) and the write calls (`effects`); plus its TODOs."""
+    """The FileSignals of a source file's `text`: its SourceStats, its write calls (`effects`) and its TODOs."""
     return FileSignals(
         stats=stats,
         todo=len(TODO.findall(text)),
         effects=effects,
     )
-
-
-# The built-in knowledge graph, from what each file's language reads in its text, for any revision and with nothing to
-# install. Links are imports between repository files; functions and methods are nodes; a test file is linked to a
-# function when it reaches the function's file (also through one file that re-exports what it imports) and names the
-# function. A source file whose own test code names one of its functions is linked to it as a test file.
 
 
 def tested_functions(
@@ -325,9 +297,7 @@ def knowledge_graph(
     links: dict[str, set[str]],
     reexports: Container[str],
 ) -> Graph:
-    """The Graph of the source `files`, from each one's FileSyntax ({path: FileSyntax}), the files each one's imports
-    reach (`links`, {path: paths}) and the files that re-export what they import: imports as links, functions as
-    nodes, and the test files that use them."""
+    """The Graph of the source `files`: imports as links, functions as nodes, and the test files that name them."""
     nodes = {"%s::%s" % (f.path, qual): ("Function", f.path, f.is_test) for f in files for qual in syntax[f.path].defs}
     links = {path: set(targets) for path, targets in links.items() if targets}
     tested = tested_functions([f.path for f in files if f.is_test], syntax, links, reexports)
