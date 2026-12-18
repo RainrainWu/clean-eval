@@ -9,20 +9,20 @@
 
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
-| `business-keyword` | 13.0 | Business Impact 18.2 |  | its name matches a core-flow keyword |
+| `business-critical` | 13.0 | Business Impact 18.2 |  | its name matches a core-flow keyword |
 | `core-dependency` | 13.0 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
 | `untested` | 3.6 | Unverified 25.0 | 3 | 3 of 6 functions linked to tests |
-| `complex-functions` | 2.2 | Entropy 15.3 | 1 | 1 of 6 functions over complexity 15, mean 6.7 |
-| `swallowed-errors` | 1.6 | Entropy 11.1 | 1 | 1 broad and 0 swallowed exception handlers |
-| `large-module` | 1.5 | Business Impact 2.1 | 127 | 2% of the repository's code |
-| `single-scale-tests` | 0.7 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `intricate-logic` | 2.2 | Entropy 15.3 | 1 | 1 of 6 functions over complexity 15, mean 6.7 |
+| `silent-failures` | 1.6 | Entropy 11.1 | 1 | 1 broad and 0 swallowed exception handlers |
+| `large-module` | 1.3 | Business Impact 1.9 | 109 | 2% of the repository's code |
+| `narrow-tests` | 0.7 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.3 | Entropy 2.1 | 3 | depends on 3 modules |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/agent_guard.py` | 127 |
+| `fathom/external/agent_guard.py` | 109 |
 
 ## Depends on
 
@@ -38,23 +38,23 @@
 ## Tests
 
 - 3 of 6 functions are reached by a test (50%).
-- 1 linked test files, 254 lines (2.00 per source line).
+- 1 linked test files, 245 lines (2.25 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `is_within` | `fathom/external/agent_guard.py:82` | 6 | 3 |
-| `none_name_is_empty` | `fathom/external/agent_guard.py:58` | 5 | 2 |
-| `none_input_is_empty` | `fathom/external/agent_guard.py:66` | 5 | 2 |
+| `is_within` | `fathom/external/agent_guard.py:60` | 6 | 3 |
+| `none_name_is_empty` | `fathom/external/agent_guard.py:37` | 5 | 2 |
+| `none_input_is_empty` | `fathom/external/agent_guard.py:45` | 5 | 2 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `decide` | `fathom/external/agent_guard.py:90` | 35 | 22 |
-| `hook` | `fathom/external/agent_guard.py:127` | 26 | 8 |
-| `roots` | `fathom/external/agent_guard.py:73` | 7 | 3 |
-| `is_within` | `fathom/external/agent_guard.py:82` | 6 | 3 |
-| `none_name_is_empty` | `fathom/external/agent_guard.py:58` | 5 | 2 |
+| `decide` | `fathom/external/agent_guard.py:68` | 33 | 22 |
+| `hook` | `fathom/external/agent_guard.py:103` | 25 | 8 |
+| `roots` | `fathom/external/agent_guard.py:52` | 6 | 3 |
+| `is_within` | `fathom/external/agent_guard.py:60` | 6 | 3 |
+| `none_name_is_empty` | `fathom/external/agent_guard.py:37` | 5 | 2 |

@@ -119,6 +119,22 @@ class TestPython:
         assert links["lambdas/x/handler.py"] == {"lambdas/x/utils.py"}  # sibling, not other/deep
         assert "tools/json.py" not in links
 
+    def test_cloud_writes_split_into_data_calls_and_resources(
+        self,
+        aws_clients,
+    ):
+        assert LanguageGateway(
+            PYTHON,
+        ).effects(aws_clients) == {"aws_data_write": (2, 3), "aws_call": (1, 5), "aws_write": (2, 6)}
+
+    def test_work_that_outlives_the_call_is_a_job_launch(
+        self,
+        background_jobs,
+    ):
+        assert LanguageGateway(
+            PYTHON,
+        ).effects(background_jobs) == {"subprocess": (1, 3), "job_launch": (3, 4)}
+
     def test_words_in_strings_and_comments_are_not_branches(
         self,
     ):

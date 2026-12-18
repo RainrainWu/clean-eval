@@ -9,17 +9,17 @@
 
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
-| `untested` | 41.5 | Unverified 71.7 | 20 | 7 of 27 functions linked to tests |
+| `untested` | 41.6 | Unverified 71.9 | 20 | 7 of 27 functions linked to tests |
 | `core-dependency` | 3.5 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `single-scale-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `large-module` | 2.6 | Business Impact 6.6 | 404 | 6% of the repository's code |
+| `narrow-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `large-module` | 2.7 | Business Impact 6.8 | 402 | 6% of the repository's code |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/adaptor/presenters.py` | 404 |
+| `fathom/adaptor/presenters.py` | 402 |
 
 ## Depends on
 
@@ -35,40 +35,40 @@
 ## Tests
 
 - 7 of 27 functions are reached by a test (26%).
-- 1 linked test files, 99 lines (0.25 per source line).
+- 1 linked test files, 98 lines (0.24 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `tile_title` | `fathom/adaptor/presenters.py:158` | 18 | 4 |
-| `riskiest_lines` | `fathom/adaptor/presenters.py:141` | 15 | 6 |
-| `label_rows` | `fathom/adaptor/presenters.py:345` | 14 | 5 |
-| `function_rows` | `fathom/adaptor/presenters.py:369` | 14 | 2 |
-| `tests_section` | `fathom/adaptor/presenters.py:385` | 13 | 6 |
-| `agents_line` | `fathom/adaptor/presenters.py:429` | 13 | 5 |
-| `index_line` | `fathom/adaptor/presenters.py:416` | 11 | 5 |
-| `scores_line` | `fathom/adaptor/presenters.py:334` | 9 | 3 |
-| `worst_aspect_ratio` | `fathom/adaptor/presenters.py:75` | 8 | 4 |
-| `link_target` | `fathom/adaptor/presenters.py:318` | 7 | 2 |
-| `index_cell` | `fathom/adaptor/presenters.py:407` | 7 | 3 |
-| `score_cell` | `fathom/adaptor/presenters.py:259` | 6 | 2 |
-| `file_rows` | `fathom/adaptor/presenters.py:361` | 6 | 3 |
-| `card_link_line` | `fathom/adaptor/presenters.py:327` | 5 | 2 |
-| `link_section` | `fathom/adaptor/presenters.py:400` | 5 | 3 |
-| `band_label` | `fathom/adaptor/presenters.py:123` | 4 | 2 |
-| `format_loc` | `fathom/adaptor/presenters.py:129` | 4 | 3 |
-| `top_labels` | `fathom/adaptor/presenters.py:135` | 4 | 2 |
-| `legend` | `fathom/adaptor/presenters.py:178` | 4 | 3 |
-| `markdown_name` | `fathom/adaptor/presenters.py:267` | 4 | 1 |
+| `tile_title` | `fathom/adaptor/presenters.py:145` | 18 | 4 |
+| `riskiest_lines` | `fathom/adaptor/presenters.py:128` | 15 | 6 |
+| `label_rows` | `fathom/adaptor/presenters.py:328` | 14 | 5 |
+| `function_rows` | `fathom/adaptor/presenters.py:352` | 14 | 2 |
+| `tests_section` | `fathom/adaptor/presenters.py:368` | 13 | 6 |
+| `agents_line` | `fathom/adaptor/presenters.py:412` | 13 | 5 |
+| `index_line` | `fathom/adaptor/presenters.py:399` | 11 | 5 |
+| `scores_line` | `fathom/adaptor/presenters.py:317` | 9 | 3 |
+| `worst_aspect_ratio` | `fathom/adaptor/presenters.py:65` | 7 | 4 |
+| `link_target` | `fathom/adaptor/presenters.py:301` | 7 | 2 |
+| `index_cell` | `fathom/adaptor/presenters.py:390` | 7 | 3 |
+| `score_cell` | `fathom/adaptor/presenters.py:244` | 6 | 2 |
+| `file_rows` | `fathom/adaptor/presenters.py:344` | 6 | 3 |
+| `card_link_line` | `fathom/adaptor/presenters.py:310` | 5 | 2 |
+| `link_section` | `fathom/adaptor/presenters.py:383` | 5 | 3 |
+| `band_label` | `fathom/adaptor/presenters.py:110` | 4 | 2 |
+| `format_loc` | `fathom/adaptor/presenters.py:116` | 4 | 3 |
+| `top_labels` | `fathom/adaptor/presenters.py:122` | 4 | 2 |
+| `legend` | `fathom/adaptor/presenters.py:165` | 4 | 3 |
+| `markdown_name` | `fathom/adaptor/presenters.py:252` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `svg` | `fathom/adaptor/presenters.py:185` | 40 | 10 |
-| `report` | `fathom/adaptor/presenters.py:274` | 37 | 9 |
-| `squarify` | `fathom/adaptor/presenters.py:85` | 29 | 8 |
-| `riskiest_lines` | `fathom/adaptor/presenters.py:141` | 15 | 6 |
-| `tests_section` | `fathom/adaptor/presenters.py:385` | 13 | 6 |
+| `svg` | `fathom/adaptor/presenters.py:172` | 40 | 10 |
+| `report` | `fathom/adaptor/presenters.py:259` | 37 | 9 |
+| `squarify` | `fathom/adaptor/presenters.py:74` | 29 | 8 |
+| `riskiest_lines` | `fathom/adaptor/presenters.py:128` | 15 | 6 |
+| `tests_section` | `fathom/adaptor/presenters.py:368` | 13 | 6 |

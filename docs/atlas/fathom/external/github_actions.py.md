@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 10.3 | Unverified 16.7 | 1 | 2 of 3 functions linked to tests |
-| `single-scale-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.4 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 
@@ -18,7 +18,7 @@
 
 | File | Lines |
 |---|---|
-| `fathom/external/github_actions.py` | 33 |
+| `fathom/external/github_actions.py` | 31 |
 
 ## Depends on
 
@@ -32,19 +32,19 @@
 ## Tests
 
 - 2 of 3 functions are reached by a test (67%).
-- 1 linked test files, 39 lines (1.18 per source line).
+- 1 linked test files, 38 lines (1.23 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `__init__` | `fathom/external/github_actions.py:15` | 9 | 1 |
+| `__init__` | `fathom/external/github_actions.py:13` | 9 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `set_outputs` | `fathom/external/github_actions.py:25` | 8 | 2 |
-| `add_summary` | `fathom/external/github_actions.py:34` | 7 | 2 |
-| `__init__` | `fathom/external/github_actions.py:15` | 9 | 1 |
+| `set_outputs` | `fathom/external/github_actions.py:23` | 8 | 2 |
+| `add_summary` | `fathom/external/github_actions.py:32` | 7 | 2 |
+| `__init__` | `fathom/external/github_actions.py:13` | 9 | 1 |

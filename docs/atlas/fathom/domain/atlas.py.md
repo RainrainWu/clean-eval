@@ -11,14 +11,14 @@
 |---|---|---|---|---|
 | `untested` | 59.4 | Unverified 100.0 | 2 | 0 of 2 functions linked to tests |
 | `core-dependency` | 8.9 | Business Impact 27.3, Side Effects & Reversibility 15.0 | 3 | 3 modules depend on it |
-| `large-module` | 0.5 | Business Impact 1.6 | 99 | 1% of the repository's code |
+| `large-module` | 0.5 | Business Impact 1.5 | 91 | 1% of the repository's code |
 | `tangled` | 0.1 | Entropy 1.4 | 2 | depends on 2 modules |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/domain/atlas.py` | 99 |
+| `fathom/domain/atlas.py` | 91 |
 
 ## Depends on
 
@@ -40,12 +40,12 @@ Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `plain_summary` | `fathom/domain/atlas.py:102` | 11 | 2 |
-| `changed` | `fathom/domain/atlas.py:123` | 4 | 2 |
+| `plain_summary` | `fathom/domain/atlas.py:95` | 11 | 2 |
+| `changed` | `fathom/domain/atlas.py:115` | 4 | 2 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `plain_summary` | `fathom/domain/atlas.py:102` | 11 | 2 |
-| `changed` | `fathom/domain/atlas.py:123` | 4 | 2 |
+| `plain_summary` | `fathom/domain/atlas.py:95` | 11 | 2 |
+| `changed` | `fathom/domain/atlas.py:115` | 4 | 2 |

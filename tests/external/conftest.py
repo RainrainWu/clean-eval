@@ -153,6 +153,33 @@ def python_language(
 
 
 @pytest.fixture
+def aws_clients():
+    """A Python file that writes S3 objects twice, publishes once and creates then deletes a bucket."""
+    return (
+        "import boto3\n"
+        "s3 = boto3.client('s3')\n"
+        "s3.put_object(Bucket='b')\n"
+        "s3.delete_object(Bucket='b')\n"
+        "sns.publish(TopicArn='t')\n"
+        "s3.create_bucket(Bucket='b')\n"
+        "s3.delete_bucket(Bucket='b')\n"
+    )
+
+
+@pytest.fixture
+def background_jobs():
+    """A Python file that runs a command to completion, then starts a process, a Celery task and a Step Function."""
+    return (
+        "import boto3, subprocess\n"
+        "from celery import shared_task\n"
+        "subprocess.run(['git', 'status'])\n"
+        "subprocess.Popen(['worker'])\n"
+        "report.delay(7)\n"
+        "sfn.start_execution(stateMachineArn='m')\n"
+    )
+
+
+@pytest.fixture
 def flat_package():
     """A package that re-exports its core, with imports by full dotted name or relative, and a test."""
     return {
@@ -285,7 +312,7 @@ def billing_ratings():
             "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
             "src/users": (2, {"biz": 1, "effects": 0, "entropy": 12, "unverified": 100, "overall": 54}),
         },
-        "d149fc768a01",
+        "59178a21c18c",
     )
 
 
@@ -298,7 +325,7 @@ def billing_first_ratings():
             "src/users": (90, {"biz": 27, "effects": 0, "entropy": 13, "unverified": 100, "overall": 70}),
             "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
         },
-        "6c70b8cf9289",
+        "dd826557393d",
     )
 
 

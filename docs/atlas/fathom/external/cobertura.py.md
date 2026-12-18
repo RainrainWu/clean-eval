@@ -11,15 +11,15 @@
 |---|---|---|---|---|
 | `untested` | 25.8 | Unverified 44.4 | 8 | 1 of 9 functions linked to tests |
 | `core-dependency` | 3.5 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `single-scale-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `large-module` | 0.8 | Business Impact 2.2 | 132 | 2% of the repository's code |
+| `narrow-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `large-module` | 0.8 | Business Impact 2.1 | 121 | 2% of the repository's code |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/cobertura.py` | 132 |
+| `fathom/external/cobertura.py` | 121 |
 
 ## Depends on
 
@@ -35,28 +35,28 @@
 ## Tests
 
 - 1 of 9 functions are reached by a test (11%).
-- 1 linked test files, 183 lines (1.39 per source line).
+- 1 linked test files, 175 lines (1.45 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `candidates` | `fathom/external/cobertura.py:75` | 18 | 10 |
-| `cobertura_rates` | `fathom/external/cobertura.py:109` | 18 | 4 |
-| `given_report` | `fathom/external/cobertura.py:49` | 13 | 5 |
-| `repository_path` | `fathom/external/cobertura.py:95` | 12 | 4 |
-| `found_report` | `fathom/external/cobertura.py:36` | 11 | 4 |
-| `source_in_tree` | `fathom/external/cobertura.py:64` | 9 | 3 |
-| `__init__` | `fathom/external/cobertura.py:130` | 5 | 1 |
-| `posix` | `fathom/external/cobertura.py:30` | 4 | 1 |
+| `candidates` | `fathom/external/cobertura.py:64` | 18 | 10 |
+| `cobertura_rates` | `fathom/external/cobertura.py:98` | 18 | 4 |
+| `given_report` | `fathom/external/cobertura.py:38` | 13 | 5 |
+| `repository_path` | `fathom/external/cobertura.py:84` | 12 | 4 |
+| `found_report` | `fathom/external/cobertura.py:26` | 10 | 4 |
+| `source_in_tree` | `fathom/external/cobertura.py:53` | 9 | 3 |
+| `__init__` | `fathom/external/cobertura.py:119` | 5 | 1 |
+| `posix` | `fathom/external/cobertura.py:20` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `candidates` | `fathom/external/cobertura.py:75` | 18 | 10 |
-| `cobertura_rates` | `fathom/external/cobertura.py:109` | 18 | 4 |
-| `line_rates` | `fathom/external/cobertura.py:136` | 18 | 4 |
-| `given_report` | `fathom/external/cobertura.py:49` | 13 | 5 |
-| `repository_path` | `fathom/external/cobertura.py:95` | 12 | 4 |
+| `candidates` | `fathom/external/cobertura.py:64` | 18 | 10 |
+| `cobertura_rates` | `fathom/external/cobertura.py:98` | 18 | 4 |
+| `line_rates` | `fathom/external/cobertura.py:125` | 18 | 4 |
+| `given_report` | `fathom/external/cobertura.py:38` | 13 | 5 |
+| `repository_path` | `fathom/external/cobertura.py:84` | 12 | 4 |

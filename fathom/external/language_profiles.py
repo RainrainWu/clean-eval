@@ -40,6 +40,7 @@ SQL_WRITES = re.compile(
     r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|COLUMN|INDEX)|ALTER\s+TABLE|TRUNCATE)\b",
     re.I,
 )
+CLOUD_JOBS_SNAKE = "start_execution|submit_job|run_task|start_job_run|start_build"
 C_STRINGS = re.compile(r'"(?:\\.|[^"\\\n])*"')
 
 PYTHON = Profile(
@@ -71,11 +72,23 @@ PYTHON = Profile(
         ("db_write", SQL_WRITES, None),
         ("db_write", re.compile(r"\bsession\.(add|delete|merge)\(|\.commit\(\)|bulk_insert"), None),
         (
+            "aws_data_write",
+            re.compile(
+                r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|batch_write_item"
+                r"|put_record|put_records)\("
+            ),
+            re.compile(r"boto3|botocore"),
+        ),
+        (
+            "aws_call",
+            re.compile(r"\.(send_message|send_message_batch|publish|invoke)\("),
+            re.compile(r"boto3|botocore"),
+        ),
+        (
             "aws_write",
             re.compile(
-                r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|send_message"
-                r"|send_message_batch|publish|start_execution|invoke|put_parameter|delete_parameter|put_record"
-                r"|terminate_\w+|create_\w+|delete_\w+|update_\w+)\("
+                r"\.(put_parameter|delete_parameter|terminate_\w+|create_\w+"
+                r"|delete_(?!objects?\(|item\(|parameter\()\w+|update_(?!item\()\w+)\("
             ),
             re.compile(r"boto3|botocore"),
         ),
@@ -91,7 +104,10 @@ PYTHON = Profile(
         ),
         ("fs_destructive", re.compile(r"\b(os\.remove|os\.unlink|shutil\.rmtree|rmtree)\(|\.unlink\("), None),
         ("fs_write", re.compile(r"open\([^)]*['\"][wa]b?['\"]|\.write_text\(|\.write_bytes\("), None),
-        ("subprocess", re.compile(r"\b(subprocess\.(run|Popen|call|check_output)|os\.system)\("), None),
+        ("subprocess", re.compile(r"\b(subprocess\.(run|call|check_call|check_output)|os\.system)\("), None),
+        ("job_launch", re.compile(r"\b(subprocess\.Popen|multiprocessing\.Process|os\.spawn\w*)\("), None),
+        ("job_launch", re.compile(r"\.(delay|apply_async)\("), re.compile(r"\bcelery\b")),
+        ("job_launch", re.compile(r"\.(%s)\(" % CLOUD_JOBS_SNAKE), re.compile(r"boto3|botocore")),
     ),
 )
 
@@ -121,11 +137,20 @@ GO = Profile(
         ("db_write", SQL_WRITES, None),
         ("db_write", re.compile(r"\.(Exec|ExecContext)\("), re.compile(r'"database/sql"')),
         (
-            "aws_write",
+            "aws_data_write",
             re.compile(
-                r"\.(PutObject|DeleteObject|DeleteObjects|PutItem|UpdateItem|DeleteItem|BatchWriteItem|SendMessage"
-                r"|SendMessageBatch|Publish|StartExecution|Invoke|PutParameter|DeleteParameter|PutRecord|PutRecords)\("
+                r"\.(PutObject|DeleteObject|DeleteObjects|PutItem|UpdateItem|DeleteItem|BatchWriteItem|PutRecords?)\("
             ),
+            re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
+        ),
+        (
+            "aws_call",
+            re.compile(r"\.(SendMessage|SendMessageBatch|Publish|Invoke)\("),
+            re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
+        ),
+        (
+            "aws_write",
+            re.compile(r"\.(PutParameter|DeleteParameter)\("),
             re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
         ),
         (
@@ -139,6 +164,12 @@ GO = Profile(
         ("fs_destructive", re.compile(r"\bos\.(Remove|RemoveAll)\("), re.compile(r'"os"')),
         ("fs_write", re.compile(r"\bos\.(WriteFile|Create)\("), re.compile(r'"os"')),
         ("subprocess", re.compile(r"\bexec\.Command(Context)?\("), re.compile(r'"os/exec"')),
+        ("job_launch", re.compile(r"\.Start\(\)"), re.compile(r'"os/exec"')),
+        (
+            "job_launch",
+            re.compile(r"\.(StartExecution|SubmitJob|RunTask|StartJobRun|StartBuild)\("),
+            re.compile(r'"github\.com/aws/aws-sdk-go-v2/'),
+        ),
     ),
 )
 
@@ -168,18 +199,29 @@ RUST = Profile(
         ("db_write", SQL_WRITES, None),
         ("db_write", re.compile(r"\.execute\("), re.compile(r"\b(sqlx|diesel)::")),
         (
-            "aws_write",
+            "aws_data_write",
             re.compile(
                 r"\.(put_object|delete_object|delete_objects|put_item|update_item|delete_item|batch_write_item"
-                r"|send_message|send_message_batch|publish|start_execution|invoke|put_parameter|delete_parameter"
                 r"|put_record|put_records)\(\)"
             ),
+            re.compile(r"\baws_sdk_\w+"),
+        ),
+        (
+            "aws_call",
+            re.compile(r"\.(send_message|send_message_batch|publish|invoke)\(\)"),
+            re.compile(r"\baws_sdk_\w+"),
+        ),
+        (
+            "aws_write",
+            re.compile(r"\.(put_parameter|delete_parameter)\(\)"),
             re.compile(r"\baws_sdk_\w+"),
         ),
         ("http_write", re.compile(r"\.(post|put|patch|delete)\("), re.compile(r"\breqwest\b")),
         ("fs_destructive", re.compile(r"\bfs::(remove_file|remove_dir|remove_dir_all)\("), None),
         ("fs_write", re.compile(r"\bfs::(write|create_dir|create_dir_all|rename|copy)\(|\bFile::create\("), None),
         ("subprocess", re.compile(r"\bCommand::new\("), re.compile(r"\b(std|tokio)::process\b")),
+        ("job_launch", re.compile(r"\.spawn\(\)"), re.compile(r"\b(std|tokio)::process\b")),
+        ("job_launch", re.compile(r"\.(%s)\(\)" % CLOUD_JOBS_SNAKE), re.compile(r"\baws_sdk_\w+")),
         ("unsafe", re.compile(r"\bunsafe\s*\{"), None),
     ),
 )

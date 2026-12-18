@@ -15,7 +15,7 @@
 
 | File | Lines |
 |---|---|
-| `fathom/domain/run.py` | 57 |
+| `fathom/domain/run.py` | 51 |
 
 ## Depends on
 

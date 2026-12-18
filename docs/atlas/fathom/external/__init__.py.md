@@ -13,7 +13,7 @@ Nothing stands out.
 
 | File | Lines |
 |---|---|
-| `fathom/external/__init__.py` | 15 |
+| `fathom/external/__init__.py` | 1 |
 
 ## Depends on
 

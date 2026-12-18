@@ -10,17 +10,17 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 8.6 | Unverified 13.6 | 3 | 8 of 11 functions linked to tests |
-| `single-scale-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
+| `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.1 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `large-module` | 0.4 | Business Impact 1.7 | 106 | 2% of the repository's code |
+| `large-module` | 0.4 | Business Impact 1.8 | 104 | 2% of the repository's code |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
-| `runs-commands` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/git.py:19 |
+| `calls-services` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/git.py:17 |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/external/git.py` | 106 |
+| `fathom/external/git.py` | 104 |
 
 ## Depends on
 
@@ -34,23 +34,23 @@
 ## Tests
 
 - 8 of 11 functions are reached by a test (73%).
-- 1 linked test files, 88 lines (0.83 per source line).
+- 1 linked test files, 84 lines (0.81 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `run_git` | `fathom/external/git.py:13` | 17 | 3 |
-| `__init__` | `fathom/external/git.py:33` | 5 | 1 |
-| `toplevel` | `fathom/external/git.py:39` | 4 | 1 |
+| `run_git` | `fathom/external/git.py:11` | 17 | 3 |
+| `__init__` | `fathom/external/git.py:31` | 5 | 1 |
+| `toplevel` | `fathom/external/git.py:37` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `read_blobs` | `fathom/external/git.py:89` | 26 | 6 |
-| `ls_tree` | `fathom/external/git.py:74` | 14 | 5 |
-| `run_git` | `fathom/external/git.py:13` | 17 | 3 |
-| `repo_name` | `fathom/external/git.py:62` | 6 | 3 |
-| `branch` | `fathom/external/git.py:56` | 5 | 3 |
+| `read_blobs` | `fathom/external/git.py:87` | 26 | 6 |
+| `ls_tree` | `fathom/external/git.py:72` | 14 | 5 |
+| `run_git` | `fathom/external/git.py:11` | 17 | 3 |
+| `repo_name` | `fathom/external/git.py:60` | 6 | 3 |
+| `branch` | `fathom/external/git.py:54` | 5 | 3 |
