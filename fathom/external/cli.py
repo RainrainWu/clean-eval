@@ -1,10 +1,4 @@
-"""The command line, built on click: every utility of fathom is one of its commands. Each command parses its
-options, hands a use case the gateways and presenters this module builds (it is the composition root), runs it and
-prints the outcome.
-
-    uv run python -I <fathom checkout>/fathom <command> ...
-
-`fathom --help` lists the commands, and `fathom <command> --help` their options."""
+"""The click command line, every utility of fathom, and the composition root that wires gateways into use cases."""
 
 import json
 import shlex
@@ -80,16 +74,15 @@ from fathom.use_cases.store import (
     save_heatmap,
 )
 
-# The stateless gateways, shared; git is per repository.
 FS, ENV, CLOCK = FileSystemGateway(), EnvironmentGateway(), ClockGateway()
-LANGUAGES = tuple(  # the languages a rating reads
+LANGUAGES = tuple(
     LanguageGateway(
         profile,
     )
     for profile in PROFILES
 )
-CHECKOUT = FS.parent(FS.parent(FS.parent(FS.real_path(__file__))))  # the fathom checkout: package and skills
-SKILLS_DIR = FS.join(CHECKOUT, ".claude", "skills")  # the skills the CI agent follows
+CHECKOUT = FS.parent(FS.parent(FS.parent(FS.real_path(__file__))))
+SKILLS_DIR = FS.join(CHECKOUT, ".claude", "skills")
 PACKAGE_DIR = FS.join(CHECKOUT, "fathom")
 HELP = """Rate how risky each sub-module of a repository is to change, and put the heat map into its README: the
 first layer of the repository's atlas.
@@ -100,9 +93,6 @@ with status 1.
 
 Its inputs are environment variables, which the run reads once into its settings (fathom/settings.py): action.yml
 sets the FATHOM_* ones from the action's inputs, and the runner sets the rest. An empty variable counts as unset."""
-
-
-# The gateways and presenters the commands hand the use cases.
 
 
 def git(
@@ -146,9 +136,8 @@ def agent_for(
     settings: Settings,
     folders: RunFolders,
 ) -> Agent:
-    """Claude Code for a CI run, sandboxed: its PreToolUse hook is this checkout's guard, run by this Python, and a
-    failing hook denies the call (`|| exit 2`); npm installs it from the run's output folder, away from the checkout;
-    and it follows this checkout's skills."""
+    """Claude Code for a CI run, sandboxed behind this checkout's guard hook and following its skills."""
+    # A crashing hook must deny the call, hence `|| exit 2`.
     guard = "%s -I %s guard || exit 2" % (shlex.quote(sys.executable), shlex.quote(PACKAGE_DIR))
     return ClaudeCodeGateway(
         FS,
@@ -169,8 +158,7 @@ def run_settings() -> Settings:
 
 
 def action_help() -> str:
-    """The `action` command's help: ACTION_HELP, then each group of settings, with each setting's variable, what it is
-    for, and its default."""
+    """The `action` command's help: ACTION_HELP, then every setting's variable, purpose and default, by group."""
     groups: dict[str, list[str]] = {}
     for setting, field in Settings.fields().items():
         description, default = field.description or "", field.get_default()
@@ -217,12 +205,8 @@ def run_atlas(
     )
 
 
-# The command line.
-
-
 class ConsoleRunLog(RunLog):
-    """A CI run's log, on this process's stderr in GitHub Actions' workflow commands: each step opens a collapsible
-    group (`in_group` says whether one is open), and a warning is an annotation."""
+    """A CI run's log on stderr, in GitHub Actions' workflow commands: a collapsible group per step."""
 
     def __init__(
         self,
@@ -297,9 +281,6 @@ def heatmap_options(
     """The arguments of a command that reads a rated heat map: DATA (data.json from rate), and --judgement."""
     command = click.option("--judgement", help="optional judgement.json with the aspect levels")(command)
     return click.argument("data")(command)
-
-
-# The commands people run.
 
 
 @fathom.command(
@@ -492,9 +473,6 @@ def report(
         FS.write_text(out, text)
     else:
         sys.stdout.write(text)
-
-
-# The commands the GitHub Action runs.
 
 
 @fathom.command(

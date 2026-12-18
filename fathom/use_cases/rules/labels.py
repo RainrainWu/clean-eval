@@ -1,6 +1,4 @@
-"""A module's labels: what it does that makes it risky to change. Each term of the four aspect rules
-(rules/heatmap.py) adds points to its aspect; a label gathers the terms TERM_LABELS gives it, and is weighed by how many
-points of the overall score those aspect points account for."""
+"""A module's labels: what makes it risky to change, weighed by the overall points they account for."""
 
 from typing import Optional
 
@@ -26,10 +24,10 @@ from fathom.use_cases.rules.heatmap import (
     unverified_terms,
 )
 
-LABEL_FLOOR = 1.0  # a label adding fewer aspect points than this is left out
-DRIVING_WEIGHT = 1.0  # a label accounting for fewer overall points doesn't drive the module's risk
-TOP_LABELS = 3  # the labels a summary shows for a module: what most drives its risk
-# Entropy terms that take a neutral value when a module has no functions, and so say nothing about it then.
+LABEL_FLOOR = 1.0
+DRIVING_WEIGHT = 1.0  # fewer overall points than this don't drive the risk
+TOP_LABELS = 3
+# Neutral for a module without functions, so they say nothing about it then.
 FUNCTION_TERMS = frozenset(("longest_func", "complex_funcs", "avg_complexity"))
 
 
@@ -37,8 +35,7 @@ def aspect_weights(
     scores: AspectScores,
     peak_share: float,
 ) -> dict[Aspect, float]:
-    """How many points of the overall score one more point of each aspect adds, at `scores`: the overall score mixes
-    the worst aspect with a geometric mean, so an aspect's weight depends on where the module stands."""
+    """How many overall points one more point of each aspect adds, at `scores`."""
     values = {aspect: getattr(scores, aspect.score_key) for aspect in Aspect}
     base = overall_value(*values.values(), peak_share)
     weights = {}
@@ -178,8 +175,7 @@ def module_labels(
     policy: Policy,
     scores: AspectScores,
 ) -> list[ModuleLabel]:
-    """The labels of a module rated `scores` from its `facts`, most weight first: those adding at least LABEL_FLOOR
-    aspect points, each weighed by the overall points its aspect points account for at `scores`."""
+    """The labels of a module rated `scores` from its `facts`, most weight first, from LABEL_FLOOR aspect points."""
     weights = aspect_weights(scores, policy.overall_peak_share)
     gathered = label_points(term_points(facts, policy))
     labels = []

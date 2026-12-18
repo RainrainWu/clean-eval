@@ -1,14 +1,4 @@
-"""Source code in the languages of language_profiles.py, read as text through each one's profile: nothing is parsed,
-imported or run.
-
-- Code is read with its string literals and comments blanked, line numbers kept.
-- A function runs from the line its profile's function regex matches to the last line before the first later one
-  indented no deeper (a closing bracket at its indent is its last line, unless the signature goes on), as formatters
-  write code.
-- An import reaches the repository file whose path, less its extension (a package file stands for its folder; in a
-  folder-package language every file does), ends with the longest run of the import's segments, the fewest leading
-  segments dropped (a crate's or module's own name), the closest to the importer when several do. A relative import
-  (Python's leading dots) starts from the importer's folder."""
+"""Source code read as text through its language's profile: lines, functions, test code and imports."""
 
 import posixpath
 import re
@@ -195,8 +185,7 @@ def module_key(
     path: str,
     profile: Profile,
 ) -> tuple[str, ...]:
-    """The segments a file is imported by: its path less the extension, a package file (or, in a folder-package
-    language, any file) standing for its folder."""
+    """The segments a file is imported by: its path less the extension, a package file standing for its folder."""
     folder, name = posixpath.split(path)
     stem = posixpath.splitext(name)[0]
     if profile.folder_package or stem in profile.package_files:

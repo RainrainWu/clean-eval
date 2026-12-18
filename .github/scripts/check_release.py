@@ -1,16 +1,4 @@
-"""Check a release tag before the release workflow publishes it, and print what the workflow needs as step outputs.
-
-usage: python -I .github/scripts/check_release.py <tag> [--branch origin/main]
-
-A release tag is a semantic version: vMAJOR.MINOR.PATCH, or a pre-release vMAJOR.MINOR.PATCH-alpha.N, -beta.N or -rc.N
-(the pre-releases Python versions can express too; no build metadata). It must:
-  - point at a commit on the release branch (default: origin/main);
-  - equal the version in pyproject.toml at that commit, as `uv version` writes it (1.2.0, or 1.3.0rc1 for v1.3.0-rc.1);
-    `uv sync --locked` then checks uv.lock agrees;
-  - be newer, by semver precedence, than every other release tag.
-
-On success it prints `version=`, `sha=`, `major=` and `prerelease=` lines (for $GITHUB_OUTPUT); otherwise an ::error::
-annotation on stderr, and it exits 1. Run it from the repository root: it reads only git and pyproject.toml."""
+"""Check a release tag against pyproject.toml, the release branch and earlier tags; print the step outputs."""
 
 import re
 import subprocess
@@ -18,7 +6,7 @@ import tomllib
 
 import click
 
-TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?")  # the whole tag
+TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?")
 PEP440_PRE = frozendict({"alpha": "a", "beta": "b", "rc": "rc"})
 
 
@@ -40,8 +28,7 @@ def parse(
 def precedence(
     version,
 ):
-    """Sort key in semver precedence: a pre-release comes before its release, and alpha < beta < rc, then by number
-    (Python's version ordering agrees)."""
+    """Sort key in semver precedence: a pre-release before its release, alpha < beta < rc, then by number."""
     major, minor, patch, kind, number = version
     return (major, minor, patch, 1, "", 0) if kind is None else (major, minor, patch, 0, kind, number)
 

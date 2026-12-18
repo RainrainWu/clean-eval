@@ -1,6 +1,4 @@
-"""The environment and clock gateways (external/environment.py), on this process's environment: `process_env` sets the
-variables of `environ` in it for the test. The secrets it names are checked by what redact() makes of text holding
-them."""
+"""The environment and clock gateways (external/environment.py), on this process's environment."""
 
 import datetime as dt
 
@@ -16,8 +14,7 @@ from fathom.use_cases.rules.run import redact
 
 @pytest.mark.parametrize("environ", [lf("variables_of_each_kind")], indirect=True)
 class TestEnvironmentGateway:
-    """The variables of this process's environment: path lists without their empty entries, and copies rather than the
-    live environment."""
+    """The process's variables: path lists without empty entries, copied, not live."""
 
     def test_a_path_list_leaves_out_its_empty_entries(
         self,
@@ -37,8 +34,7 @@ class TestEnvironmentGateway:
 
 
 class TestSecrets:
-    """What a secret looks like: the value of a variable named like one (8 characters or more) and its base64 forms, and
-    the well-known credential formats, among them an authorization header's credential (the header's name is kept)."""
+    """What a secret looks like: secret-named values, their base64 forms and well-known credential formats."""
 
     @pytest.mark.parametrize(
         "environ",

@@ -1,8 +1,4 @@
-"""The CI agent's PreToolUse guard (external/agent_guard.py): the tool call it reads, and an allowlist that resolves
-real paths and fails closed. Paths resolve on the real file system, among the agent's folders of the `sandbox` fixture:
-in a tool call, "<ws>" stands for the workspace (the read root holding the checkout), "<ctx>" for the context (the other
-read root) and "<agent>" for the agent's output (the write root). The hook reads its roots from a mocked Environment
-(`guard_env`), and its stdin and stderr are in memory."""
+"""The CI agent's PreToolUse guard (external/agent_guard.py), over the real folders of `sandbox`."""
 
 from pathlib import Path
 from unittest.mock import call
@@ -37,7 +33,7 @@ class TestReads:
     ):
         assert guard.decide(tool, tool_input, sandbox.ws, sandbox.read_roots, sandbox.write_roots, fs) is None
 
-    @pytest.mark.parametrize(  # reads outside every root or into .git, and a word of the reason the guard gives
+    @pytest.mark.parametrize(
         ("tool", "tool_input", "expected"),
         [
             pytest.param("Read", {"file_path": "/etc/hosts"}, "outside", id="elsewhere"),
@@ -63,8 +59,7 @@ class TestReads:
 
 
 class TestGlobs:
-    """A glob resolves relative to its folder, so one that could escape it (absolute, going up, braces) or that targets
-    .git is denied; a regex is no glob."""
+    """A glob that could escape its folder or targets .git is denied; a regex is no glob."""
 
     @pytest.mark.parametrize(
         ("tool", "tool_input", "expected"),
@@ -103,8 +98,7 @@ class TestGlobs:
 
 
 class TestRoots:
-    """The roots the guard is given, as real paths; a symlinked root would make its target reachable, so it is dropped
-    (fail closed)."""
+    """The roots the guard is given, as real paths; a symlinked root is dropped (fail closed)."""
 
     def test_a_symlinked_root_is_dropped(
         self,
@@ -172,8 +166,7 @@ class TestWrites:
 
 
 class TestOtherTools:
-    """Every other tool is denied (it could run code, reach the network or load instructions); the tools without file
-    access are allowed."""
+    """Every other tool is denied; the tools without file access are allowed."""
 
     @pytest.mark.parametrize(
         "tool", ["Bash", "WebFetch", "WebSearch", "Task", "NotebookEdit", "Skill", "mcp__github__create_issue"]
@@ -200,8 +193,7 @@ class TestOtherTools:
 
 
 class TestHook:
-    """The hook protocol: a tool call as JSON on stdin; exit 0 allows it, exit 2 denies it with the reason on stderr.
-    The roots come from the environment."""
+    """The hook protocol: a tool call as JSON on stdin; exit 0 allows it, exit 2 denies it with a reason."""
 
     @pytest.mark.parametrize(
         "stdin", [{"tool_name": "Read", "tool_input": {"file_path": "<ws>/a"}, "cwd": "<ws>"}], indirect=True
@@ -232,7 +224,7 @@ class TestHook:
 class TestHookFailsClosed:
     """What the hook can't read is denied, and so is everything when no roots are configured."""
 
-    @pytest.mark.parametrize(  # hook inputs that are no tool call the guard can read
+    @pytest.mark.parametrize(
         "stdin",
         [
             pytest.param("not json", id="not JSON"),
@@ -266,8 +258,7 @@ class TestHookFailsClosed:
 
 
 class TestToolCall:
-    """A tool call the CI agent asks to make, as Claude Code hands it to the hook: what is missing reads as empty, and
-    malformed JSON is refused."""
+    """A tool call as Claude Code hands it to the hook: missing reads as empty, malformed JSON is refused."""
 
     def test_a_null_input_is_empty_and_unknown_keys_are_ignored(
         self,

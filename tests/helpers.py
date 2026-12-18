@@ -1,7 +1,4 @@
-"""Test infrastructure for every layer's tests, and nothing from the package: dates relative to now, throwaway git
-repositories, a fake `claude` executable, files written into a folder, and the command line run in a
-subprocess. Classes only: the fixtures that hand them out (`repo`, `fake_bin`, `write_files`, `run_cli`) and the
-hermetic git config are in the conftest.py files, and files are read and written with pathlib."""
+"""Test infrastructure for every layer, importing nothing from the package; classes only."""
 
 import datetime as dt
 import json
@@ -22,8 +19,7 @@ ROOT = str(
 
 
 class Contents:
-    """Files' contents as the tests write them into a folder (`write`): a str as it is, None for a file to remove, and
-    anything else as JSON."""
+    """Files' contents as the tests write them: a str as is, None to remove the file, anything else as JSON."""
 
     @staticmethod
     def write(
@@ -44,8 +40,7 @@ class Contents:
 
 
 class CommandLine:
-    """The command line as the skills and the action run it, `python -I <package> <arguments>`, in a subprocess, with
-    the package at the path `package` (`run`)."""
+    """The command line as the skill and the action run it, `python -I <package> <arguments>`, in a subprocess."""
 
     def __init__(
         self,
@@ -60,8 +55,7 @@ class CommandLine:
         interpreter_options=(),
         **options,
     ):
-        """Run it with `arguments` in the folder `cwd`, and any other keyword of subprocess.run; the CompletedProcess,
-        with text output."""
+        """Run it with `arguments` in `cwd` (and subprocess.run's keywords); the CompletedProcess, as text."""
         command = [sys.executable, "-I", *interpreter_options, self.package, *arguments]
         return subprocess.run(command, cwd=cwd, capture_output=True, text=True, **options)
 

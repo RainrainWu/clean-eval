@@ -40,7 +40,7 @@ Only they use the console (`print`, `sys.stdin`/`stdout`/`exit`).
   what its `GATEWAYS` entry allows; it holds exactly the gateway classes listed there.
 - **`open()`** only in `filesystem.py`; **clock reads and `os.environ`** only in `environment.py`; **pydantic-settings**
   only in `fathom/settings.py`, built only by the drivers (`TestTheSettings`).
-- **Git takes paths literally** (`--literal-pathspecs`, NUL-delimited output).
+- **Git paths stay raw:** NUL-delimited output and `core.quotePath=false`; no call takes a path as a pathspec.
 - **Pair any change to `agent_guard.py`** with a test in `tests/external/test_agent_guard.py`.
 
 ## Extending: a new external dependency

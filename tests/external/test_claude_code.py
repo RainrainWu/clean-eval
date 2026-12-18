@@ -1,8 +1,4 @@
-"""The Claude Code gateway (external/claude_code.py), with what it calls out to mocked (`claude_runs`, `npm_installs`,
-`claude_installed`, `oidc_tokens`), for a run whose environment is `environ` (its settings, and what the agent may be
-passed): installing the CLI only when it is missing, refusing to run without credentials in CI, the sandbox it runs the
-agent in, and keyless sign-in by workload identity federation, which trades the job's OIDC token.
-`tests/test_action.py` runs it with a fake `claude` executable, end to end."""
+"""The Claude Code gateway (external/claude_code.py), with its CLI, npm and the OIDC endpoint mocked."""
 
 import json
 import os
@@ -91,8 +87,7 @@ class TestRequire:
 
 @pytest.mark.parametrize("claude_installed", [False], indirect=True)
 class TestRequireWithFederation:
-    """Federation needs the organization and the job's OIDC token, and no credential Claude Code would sign in with
-    instead; set up wrong, it is refused before anything is installed."""
+    """Federation set up wrong (no organization, no token, or another credential) is refused."""
 
     @pytest.mark.parametrize(
         ("environ", "refusal"),
@@ -331,13 +326,12 @@ class TestRunAsTheSettingsSay:
         command = claude_runs.call_args.args[0]
         assert command[command.index("--model") + 1] == "claude-opus-5-5"
         assert command[command.index("--max-turns") + 1] == "9"
-        assert "--effort" not in command  # a task without an effort leaves Claude Code's default
+        assert "--effort" not in command
 
 
 @pytest.mark.parametrize("environ", [lf("federated_job")], indirect=True)
 class TestRunWithFederation:
-    """With federation, claude reads the job's OIDC token from a file outside every folder it can reach; a new token is
-    written while it runs, since each lasts minutes and serves one trade; and the file is gone once it stops."""
+    """With federation, claude reads a fresh OIDC token from a file outside its reach, gone after."""
 
     def test_claude_reads_the_jobs_token_from_a_file_out_of_its_reach(
         self,
@@ -547,7 +541,7 @@ class TestGithubOidcToken:
         oidc_tokens.assert_not_called()
 
     @pytest.mark.parametrize("environ", [lf("federated_job")], indirect=True)
-    @pytest.mark.parametrize(  # what GitHub's token endpoint may answer instead of a token
+    @pytest.mark.parametrize(
         "oidc_tokens",
         [
             [

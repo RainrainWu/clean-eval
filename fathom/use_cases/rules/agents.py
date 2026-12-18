@@ -1,7 +1,4 @@
-"""The AGENTS.md risk maps: which folders get one at a depth, each folder's rows riskiest first, and the section fathom
-keeps between its markers in a folder's AGENTS.md: the folder's summary, then its table. Agents read AGENTS.md as
-instructions, so a section holds only what can't carry any: a summary of plain prose (a FolderSummary), bands, numbers,
-labels from the closed vocabulary and module paths that pass `SAFE_PATH`."""
+"""The AGENTS.md risk maps, holding only prose, bands, numbers, labels and safe paths: agents obey that file."""
 
 import re
 from collections.abc import (
@@ -38,16 +35,15 @@ AGENTS_FILE = "AGENTS.md"
 AGENTS_MARKERS = ("<!-- fathom:agents:start -->", "<!-- fathom:agents:end -->")
 MARKER_LINES = tuple(re.compile("^%s$" % re.escape(marker), re.MULTILINE) for marker in AGENTS_MARKERS)
 SAFE_PATH = re.compile(r"[A-Za-z0-9_()-][A-Za-z0-9._()-]*(/[A-Za-z0-9_()-][A-Za-z0-9._()-]*)*")
-SAFE_DOTFILE = re.compile(r"\.[A-Za-z0-9_()-][A-Za-z0-9._()-]*")  # a segment like `.github`
+SAFE_DOTFILE = re.compile(r"\.[A-Za-z0-9_()-][A-Za-z0-9._()-]*")
 MAX_PATH_LENGTH = 200
-ROOT_KEY = "."  # the root folder's key in a judgement's summaries
+ROOT_KEY = "."
 
 
 def safe_path(
     name: str,
 ) -> bool:
-    """Whether a module path may go into an AGENTS.md: letters, digits, `.`, `_`, `-` and parentheses in "/"-separated
-    segments, none of them `.` or `..`, and no longer than MAX_PATH_LENGTH."""
+    """Whether a module path may go into an AGENTS.md: safe `/`-separated segments, none `.` or `..`, not too long."""
     if len(name) > MAX_PATH_LENGTH:
         return False
     segments = name.split("/")
@@ -62,8 +58,7 @@ def agents_depth(
     setting: str,
     policy: Policy,
 ) -> Optional[int]:
-    """How many folder levels below the root get a risk map: the `setting` (a whole number, or `off` for none) when it
-    is given, else the policy's. HeatmapError when the setting is neither."""
+    """Folder levels below the root that get a risk map: the `setting` (a number or `off`), else the policy's."""
     value = setting.strip()
     if not value:
         return policy.agents_md_depth
@@ -98,8 +93,7 @@ def section_folders(
     modules: Collection[ModuleRating],
     depth: Optional[int],
 ) -> list[str]:
-    """The folders that get a risk map: those holding a module, at most `depth` levels below the root (none when
-    `depth` is None)."""
+    """The folders holding a module at most `depth` levels below the root (none when `depth` is None)."""
     if depth is None:
         return []
     return sorted(
@@ -145,8 +139,7 @@ def subfolder_agents_row(
     depth: int,
     atlas: str,
 ) -> AgentsRow:
-    """A subfolder's row in `folder`'s risk map: its riskiest module's score and the labels that drive the most of its
-    `modules`, linking to its own AGENTS.md when it is within `depth`, else to the atlas index."""
+    """A subfolder's row in `folder`'s risk map, linking to its AGENTS.md within `depth`, else to the atlas."""
     rolled = folder_row(subfolder, modules)
     if folder_level(subfolder) <= depth:
         target: Optional[str] = agents_path(subfolder)
@@ -199,8 +192,7 @@ def summary_key(
 def section_summary(
     text: Optional[str],
 ) -> Optional[str]:
-    """The summary of fathom's section in an AGENTS.md `text`: the paragraph after the start marker, when it is plain
-    prose (a FolderSummary) and a blank line ends it; None without one."""
+    """The plain-prose paragraph after the start marker of fathom's section in `text`, or None."""
     span = section_span(text) if text else None
     if text is None or span is None:
         return None
@@ -220,8 +212,7 @@ def folder_summary(
     summaries: Mapping[str, str],
     existing: Optional[str],
 ) -> Optional[str]:
-    """`folder`'s summary: the judgement's new sentence (`summaries`, by summary_key) when it has a valid one, else the
-    one its `existing` AGENTS.md text holds, checked again; None when neither."""
+    """`folder`'s summary: the judgement's valid new one, else the one its `existing` text holds, or None."""
     sentence = summaries.get(summary_key(folder))
     if sentence is not None:
         try:
@@ -236,8 +227,7 @@ def folder_summary(
 def section_span(
     text: str,
 ) -> Optional[tuple[int, int]]:
-    """Where fathom's section is in `text`: from its start marker to the end of its end marker's line, each marker on a
-    line of its own (prose that quotes one is not a section); None without one."""
+    """Where fathom's section is in `text`, its markers each on a line of their own, or None."""
     start = MARKER_LINES[0].search(text)
     end = MARKER_LINES[1].search(text, start.end()) if start else None
     if start is None or end is None:
@@ -249,8 +239,7 @@ def merge_section(
     existing: Optional[str],
     section: str,
 ) -> str:
-    """The AGENTS.md text with `section` (markers included, ending with a newline) in it: in place of fathom's earlier
-    section, else appended after a blank line, else alone in a new file. Every byte outside the markers is kept."""
+    """The AGENTS.md text with `section` in place of the earlier one, else appended; bytes outside are kept."""
     if existing is None:
         return section
     span = section_span(existing)

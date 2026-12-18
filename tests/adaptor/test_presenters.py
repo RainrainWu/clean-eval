@@ -44,8 +44,7 @@ class TestSquarify:
 
 @pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
 class TestSvgDiagramPresenter:
-    """The README diagram: the SVG treemap, one tile per module with its name escaped, and the README block around
-    it."""
+    """The README diagram: the SVG treemap, a tile per module with its name escaped, and its README block."""
 
     def test_svg_has_one_tile_per_module_and_escapes_names(
         self,
@@ -88,8 +87,7 @@ class TestSvgDiagramPresenter:
 
 
 class TestMarkdownReportPresenter:
-    """The Markdown summary: the modules ranked by overall score with their names escaped, or a note that there are
-    none."""
+    """The Markdown summary: modules ranked by overall score, names escaped, or a note that there are none."""
 
     @pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
     def test_modules_are_ranked_and_their_names_escaped(
@@ -173,8 +171,7 @@ class TestMarkdownAtlasPresenter:
     indirect=True,
 )
 class TestAgentsSection:
-    """A folder's risk map as Markdown, between fathom's markers: its summary when it has one, then only the table, a
-    row per module or subfolder, riskiest first, with its band, score and labels."""
+    """A folder's risk map between fathom's markers: its summary, then a row per module, riskiest first."""
 
     def test_the_root_rolls_up_its_subfolders(
         self,

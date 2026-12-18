@@ -1,6 +1,4 @@
-"""The AGENTS.md risk maps' rules (use_cases/rules/agents.py): which module paths may be rendered, the depth a run
-takes, which folders get a map, each folder's rows riskiest first, fathom's section in a folder's AGENTS.md, and the
-summary a section keeps."""
+"""The AGENTS.md risk maps' rules (use_cases/rules/agents.py)."""
 
 import pytest
 from pytest_lazy_fixtures import lf
@@ -244,8 +242,7 @@ class TestWithoutSection:
 
 
 class TestSectionSummary:
-    """The summary an earlier section holds is read back only when it is the plain paragraph right after the start
-    marker; anything else, an earlier format's heading included, reads as none."""
+    """An earlier section's summary is read back only as the plain paragraph right after the start marker."""
 
     @pytest.mark.parametrize(
         ("text", "summary"),

@@ -1,9 +1,4 @@
-"""Go's coverage profile (`go test -coverprofile`, coverage.out), which the coverage report's gateway (cobertura.py) reads
-when a report is one. It starts with a `mode:` line; every other line is one block of statements:
-`<import path>/<file>.go:<start line>.<col>,<end line>.<col> <statements> <times run>`. A package's tests can run a
-block more than once, in profiles merged into one, so each block counts once, covered if any run covered it. A file's
-line rate is its covered statements over its statements. Its import path maps back to the repository through the
-go.mod files at the root or up to two folders below it: the module path is the folder of its go.mod."""
+"""Go's coverage profile (`go test -coverprofile`): each file's line rate, mapped back to the repository by go.mod."""
 
 import posixpath
 import re
@@ -11,9 +6,9 @@ from typing import Optional
 
 from fathom.use_cases.interfaces import FileSystem
 
-MODE = re.compile(r"\Amode: \w+\s*$", re.M)  # a coverage profile's first line
+MODE = re.compile(r"\Amode: \w+\s*$", re.M)
 BLOCK = re.compile(r"^(.+\.go):(\d+\.\d+,\d+\.\d+) (\d+) (\d+)$", re.M)
-MODULE = re.compile(r"^module\s+(\S+)", re.M)  # a go.mod's module path
+MODULE = re.compile(r"^module\s+(\S+)", re.M)
 GO_MODS = ("go.mod", "*/go.mod", "*/*/go.mod")
 
 
@@ -52,6 +47,7 @@ def statements(
     text: str,
 ) -> dict[str, tuple[int, int]]:
     """{file's import path: (statements, covered statements)}, each block counted once."""
+    # Merged profiles repeat a block; it is covered if any run covered it.
     blocks = {}
     for file, span, count, runs in BLOCK.findall(text):
         key = (file, span)

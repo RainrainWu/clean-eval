@@ -1,5 +1,4 @@
-"""The files of a run, through the FileSystem interface: JSON, the policy overrides a checkout keeps, the rated heat
-map, a reviewer's judgement, and the report a CI run writes out."""
+"""The files of a run: JSON, the policy overrides, the heat map, a judgement and a CI run's report."""
 
 import json
 from typing import Optional
@@ -88,8 +87,7 @@ def clear_path(
     fs: FileSystem,
     path: str,
 ) -> None:
-    """Remove what is at `path`, if anything: a folder with all it holds, or a file or a symlink (never what it points
-    to)."""
+    """Remove what is at `path`, if anything: a folder and all it holds, or a file or symlink (not its target)."""
     if fs.is_dir(path) and not fs.is_link(path):
         fs.remove_tree(path)
     elif fs.lexists(path):

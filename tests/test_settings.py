@@ -1,6 +1,4 @@
-"""A run's settings (fathom/settings.py), read from the environment as the command line reads them (`settings`, or
-`settings_environment` and Settings() for one that must be refused): each setting from its variable, typed; an empty
-variable as unset; nothing from files; secrets kept hidden; and the inputs of every action.yml, all of them settings."""
+"""A run's settings (fathom/settings.py), read from the environment, and their match with action.yml."""
 
 import re
 from pathlib import Path
@@ -46,7 +44,7 @@ class TestFromTheEnvironment:
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/dev/null", "/dev/null")
         assert not settings.github.in_actions
 
-    @pytest.mark.parametrize(  # what action.yml passes for inputs nobody gave: empty variables
+    @pytest.mark.parametrize(  # action.yml passes empty variables for inputs nobody gave
         "environ",
         [{name: "" for name in ("FATHOM_USE_CLAUDE", "FATHOM_COVERAGE_REPORT", "FATHOM_MODEL", "FATHOM_MAX_TURNS")}],
         indirect=True,
@@ -120,8 +118,7 @@ class TestFromTheEnvironment:
 
 
 class TestRefusals:
-    """A value that doesn't fit its setting is refused before a run starts, named by its group and variable, and every
-    such value at once."""
+    """A value that doesn't fit its setting is refused before a run, named by group and variable, all at once."""
 
     @pytest.mark.parametrize(
         ("environ", "location"),
@@ -223,8 +220,7 @@ class TestSignIns:
 
 
 class TestTheActionsInputs:
-    """The action passes its inputs to the command as variables the settings read, every FATHOM_* setting, and declares
-    no input it doesn't pass. The Claude Code it installs by default is the settings' default."""
+    """action.yml passes every FATHOM_* setting, declares no input it doesn't pass, and agrees on defaults."""
 
     def test_every_input_reaches_a_setting(
         self,

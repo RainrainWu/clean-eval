@@ -1,6 +1,4 @@
-"""Fakes of what the external gateways call out to, for tests/external: the claude process the Claude Code gateway
-starts, and GitHub's OIDC token endpoint it requests the job's token from. Classes only: the fixtures that hand them
-out (`claude_runs`, `oidc_tokens`) are in tests/external/conftest.py."""
+"""Fakes of what the gateways call out to: the claude process and GitHub's OIDC token endpoint."""
 
 import io
 import json
@@ -9,10 +7,7 @@ from pathlib import Path
 
 
 class ClaudeProcess:
-    """How a fake claude process answers the gateway's waits (`communicate`, the side effect of the process of the Popen
-    mock `popen`), as `outcome` says: the first `timeouts` waits time out; then the wait raises `interrupted` when given
-    (claude still running), else claude ends with status `exit` and the transcript `out`. At each wait it records what
-    the identity-token file held, in `popen.identity_tokens`."""
+    """A claude process whose waits time out, raise or end as `outcome` says, recording each identity token."""
 
     def __init__(
         self,
@@ -47,8 +42,7 @@ class ClaudeProcess:
 
 
 class TokenEndpoint:
-    """GitHub's OIDC token endpoint (`respond`, the urlopen mock's side effect): it gives its `replies` in turn (a
-    token it issues as a str, a raw body as bytes, or an exception it raises), then "jwt-<n>" on its n-th call."""
+    """GitHub's OIDC token endpoint: gives its `replies` in turn, then "jwt-<n>" on its n-th call."""
 
     def __init__(
         self,

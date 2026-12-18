@@ -1,6 +1,4 @@
-"""The source languages' gateway (external/languages.py), read through each language's profile
-(external/language_profiles.py); and the contract it shares with the use cases' MemoryLanguage
-(tests/use_cases/fakes.py) on Python: the contract checks run on both."""
+"""The source languages' gateway (external/languages.py), and its contract with MemoryLanguage on Python."""
 
 import pytest
 from pytest_lazy_fixtures import lf
@@ -15,8 +13,7 @@ from fathom.external.languages import LanguageGateway
 
 @pytest.mark.parametrize("python_language", ["MemoryLanguage", "LanguageGateway"], indirect=True)
 class TestTheContract:
-    """What the fake and the gateway both do on Python: which files are source, their lines of code, the stats and
-    syntax of a file, the imports that name a repository module exactly, and a package's re-exports."""
+    """What MemoryLanguage and the gateway both do on Python: sources, lines, stats, imports, re-exports."""
 
     @pytest.mark.parametrize(
         ("path", "source"),
@@ -92,8 +89,7 @@ class TestTheContract:
 
 
 class TestPython:
-    """Python's profile beyond the contract: generated and vendored code, and imports found by the end of their path,
-    nearest the importer first."""
+    """Python's profile beyond the contract: generated and vendored code, and imports by path ending."""
 
     @pytest.mark.parametrize(
         "path",
@@ -134,8 +130,7 @@ class TestPython:
 
 
 class TestGo:
-    """Go's profile: generated code; functions, typed unless they take or return `any`; `panic`/`recover` and dropped
-    errors; a package is its folder, and a test file reaches its own package's files."""
+    """Go's profile: generated code, typing, panics and dropped errors, and packages as folders."""
 
     @pytest.mark.parametrize(
         ("path", "source"),
@@ -213,9 +208,7 @@ class TestGo:
 
 
 class TestRust:
-    """Rust's profile: build output and generated code; inline test code, counted apart and left out of the signals;
-    every function typed; `.unwrap()`, `.expect()`, `panic!` and dropped errors; `use` paths found by the end of
-    their path, a crate's own name dropped."""
+    """Rust's profile: build output, inline tests, unwraps, panics, dropped errors and `use` paths."""
 
     @pytest.mark.parametrize(
         ("path", "source"),

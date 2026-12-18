@@ -1,8 +1,4 @@
-"""In-memory implementations of three of the use cases' interfaces (fathom/use_cases/interfaces.py): a file
-system, a git repository and a source language. They behave as the interfaces document: the contract tests in
-tests/external/test_filesystem.py, test_git.py and test_languages.py run them and the real gateways through the same
-checks. The use cases' tests get them behind MagicMocks (the `fs`, `git` and `language` fixtures of
-tests/use_cases/conftest.py), which record every call."""
+"""In-memory file system, git repository and source language, held to the gateways' contract tests."""
 
 import ast
 import datetime as dt
@@ -77,7 +73,6 @@ class MemoryFileSystem(FileSystem):
     ):
         return [p for p in paths if p.startswith(top.rstrip("/") + "/")]
 
-    # paths
     def join(
         self,
         *parts,
@@ -126,7 +121,6 @@ class MemoryFileSystem(FileSystem):
     ):
         return self._cwd
 
-    # what is there
     def exists(
         self,
         path,
@@ -203,7 +197,6 @@ class MemoryFileSystem(FileSystem):
             None,
         )
 
-    # reading and writing
     def read_text(
         self,
         path,
@@ -243,7 +236,6 @@ class MemoryFileSystem(FileSystem):
     ):
         return self.read_text(first_path) == self.read_text(second_path)
 
-    # creating, copying and removing
     def make_dirs(
         self,
         path,
@@ -273,7 +265,7 @@ class MemoryFileSystem(FileSystem):
         self.make_dirs(dst)
         for d in self.paths_under(self.dirs, src):
             self.make_dirs(dst + d[len(src) :])
-        for store in (self.files, self.links):  # links are copied as links
+        for store in (self.files, self.links):
             store.update({dst + p[len(src) :]: v for p, v in list(store.items()) if p.startswith(src + "/")})
 
     def remove(
@@ -310,8 +302,7 @@ class MemoryFileSystem(FileSystem):
 
 
 class MemoryGit(Git):
-    """A repository in memory with a linear history of whole-tree commits (`commit`), on branch `branch` at `root`. Its
-    tracked files are the last commit's plus any `stage`d path. Revisions are HEAD, the branch, or a (short) sha."""
+    """A repository in memory: a linear history of whole-tree commits on `branch`, plus any `stage`d path."""
 
     def __init__(
         self,
@@ -337,8 +328,7 @@ class MemoryGit(Git):
         author="dev",
         remove=(),
     ):
-        """Commit the last tree with `files` ({path: text}) written and `remove` deleted, at `when` (a datetime, or an
-        ISO date or time, UTC unless it says otherwise; default now); returns the new sha."""
+        """Commit the last tree with `files` written and `remove` deleted, at `when` (default now); return the sha."""
         tree = dict(self.commits[-1]["tree"]) if self.commits else {}
         tree.update(files or {})
         for path in remove:
@@ -431,9 +421,7 @@ class MemoryGit(Git):
 
 
 class MemoryLanguage(SourceLanguage):
-    """Python, read with `ast` where the real gateway reads regexes, and simpler where the tests need no more: a `_pb2.py` file
-    is its only generated code, and an import reaches a repository file only by its exact dotted name (absolute, or
-    relative to the importer's package)."""
+    """Python read with `ast`: a `_pb2.py` file is its only generated code, imports resolve by exact dotted name."""
 
     BRANCHES = (ast.If, ast.For, ast.While, ast.AsyncFor, ast.ExceptHandler, ast.IfExp)
     # Two kinds of write call: SQL that writes and a commit, and an AWS client's object writes where boto3 is used.
@@ -555,8 +543,7 @@ class MemoryLanguage(SourceLanguage):
         imported,
         dotted,
     ):
-        """The files of `dotted` ({dotted name: path}) that importing `imported` ((module, level, names)) from
-        `importer` reaches: the module named, or the modules it names in it."""
+        """The files of `dotted` that importing `imported` from `importer` reaches."""
         module, level, names = imported
         package = importer.split("/")[:-1]
         base = ".".join([*package[: len(package) - level + 1], module] if level else [module]).strip(".")

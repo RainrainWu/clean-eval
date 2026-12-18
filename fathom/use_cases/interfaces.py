@@ -1,13 +1,4 @@
-"""The abstract classes of every external utility the business logic uses, in its own terms. The use-case functions
-take them as parameters and call only their abstract methods, so they never know (or import) what is behind them; the
-outer layers inherit and implement them:
-
-  Git, FileSystem, CoverageReport,                the external layer's gateways (external/*.py)
-  SourceLanguage, Agent, Environment, Clock,
-  Runner
-  DiagramPresenter, ReportPresenter               the adaptor layer's presenters (rendering only)
-  RunLog                                          the command line's console (external/cli.py)
-"""
+"""The abstract classes of every external utility, which the use cases take and the outer layers implement."""
 
 from abc import (
     ABC,
@@ -102,7 +93,7 @@ class Git(ABC):
 class FileSystem(ABC):
     """Files and folders, and the path strings that name them."""
 
-    sep: str  # the path separator
+    sep: str
 
     @abstractmethod
     def join(
@@ -285,16 +276,11 @@ class CoverageReport(ABC):
         root: str,
         report: Optional[str] = None,
     ) -> LineCoverage:
-        """The LineCoverage of the working tree `root`: from `report` (a path relative to `root`) when given, else from
-        the report found at or one level below `root` (none: an empty LineCoverage). Each file is named by its path
-        relative to `root`, whatever folder the report measured it from; a file the report names but the tree doesn't
-        hold is left out. A given `report` that isn't a file inside `root`, or is a symlink, raises
-        MissingCoverageReport."""
+        """The LineCoverage of `root`, from `report` or one found at or below it; MissingCoverageReport if invalid."""
 
 
 class SourceLanguage(ABC):
-    """A programming language whose source the heat map reads, from its text alone: nothing is imported, built or run.
-    Paths are repository-relative and "/"-separated."""
+    """A language whose source is read as text alone, never imported, built or run; paths are `/`-separated."""
 
     @abstractmethod
     def language(
@@ -307,8 +293,7 @@ class SourceLanguage(ABC):
         self,
         path: str,
     ) -> bool:
-        """Whether the file at `path` is source in this language that people write: generated or vendored code is
-        not."""
+        """Whether the file at `path` is source people write in this language, not generated or vendored."""
 
     @abstractmethod
     def generated(
@@ -329,65 +314,52 @@ class SourceLanguage(ABC):
         self,
         text: str,
     ) -> int:
-        """How many of those lines are test code inside the source file itself (0 when tests live in files of their
-        own)."""
+        """How many of those lines are test code inside the source file itself."""
 
     @abstractmethod
     def stats(
         self,
         text: str,
     ) -> Optional[SourceStats]:
-        """The SourceStats of a source file: each function's name, first line, lines and complexity (one, plus one per branch, loop,
-        handler and extra boolean operand), how many are fully typed, and its error handlers that catch any error or
-        drop the error, from its code outside its own test code. None when the text can't be read."""
+        """The SourceStats of a source file outside its own test code, or None when the text can't be read."""
 
     @abstractmethod
     def effects(
         self,
         text: str,
     ) -> dict[str, tuple[int, int]]:
-        """The calls in a source file that write outside the process, by kind (`db_write`, `aws_write`, `es_write`,
-        `http_write`, `fs_destructive`, `fs_write`, `subprocess`): {kind: (how many, the line of the first)}, a kind
-        left out when there are none. A call counts only where the file uses the library it belongs to."""
+        """{kind: (count, first line)} of the calls writing outside the process, where the file uses their library."""
 
     @abstractmethod
     def syntax(
         self,
         text: str,
     ) -> FileSyntax:
-        """The FileSyntax of a source file: its functions and methods in source order (by name, or qualified by what
-        encloses them: `Class.method`), its own test code's left out; what it imports; and the names it uses, and those
-        its own test code uses. Empty when the text can't be read."""
+        """The FileSyntax of a source file: its functions, imports and used names; empty when unreadable."""
 
     @abstractmethod
     def links(
         self,
         syntax: dict[str, FileSyntax],
     ) -> dict[str, set[str]]:
-        """The repository files each of the source files `syntax` names ({path: FileSyntax}) reaches through its
-        imports, among those files. An import that reaches no repository file (the standard library, a dependency)
-        reaches nothing; a file never reaches itself. It may be approximate: it only needs to place a module."""
+        """The repository files each of the files `syntax` names reaches through its imports, never itself."""
 
     @abstractmethod
     def reexports(
         self,
         path: str,
     ) -> bool:
-        """Whether the file at `path` makes what it imports its own, so that importing it reaches those files too (a
-        package's entry file)."""
+        """Whether the file at `path` re-exports what it imports, as a package's entry file does."""
 
 
 class Agent(ABC):
-    """The coding agent a CI run hands its task to. It runs sandboxed: no shell, no network and no token; it reads the
-    workspace and the context folder, writes only to the folders it is given, and follows its own skills, never
-    instructions from the checkout."""
+    """The sandboxed coding agent a CI run hands its task to: no shell, network, token or checkout instructions."""
 
     @abstractmethod
     def require(
         self,
     ) -> None:
-        """Make sure the agent can run (installing it when it is missing); HeatmapError when it can't, such as without
-        credentials in CI."""
+        """Make sure the agent can run, installing it if missing; HeatmapError when it can't."""
 
     @abstractmethod
     def run(
@@ -396,15 +368,11 @@ class Agent(ABC):
         folders: RunFolders,
         writable: list[str],
     ) -> AgentRun:
-        """Run the agent on `task`, following its skill, in `folders.workspace`: it may read the workspace and
-        `folders.context`, and write only under `folders.agent` and the folders in `writable`. Its exit status and its
-        transcript."""
+        """Run the agent on `task` in `folders.workspace`, writing only under its folders: its status and transcript."""
 
 
 class Environment(ABC):
-    """The process environment, as a whole: every variable (what the agent may be passed), the secrets it holds, and
-    path lists (the guard's roots). A run's settings, each read from its own variable, are Settings
-    (fathom/settings.py)."""
+    """The process environment as a whole: every variable, the secrets it holds, and path lists."""
 
     @abstractmethod
     def variables(
@@ -416,8 +384,7 @@ class Environment(ABC):
     def secrets(
         self,
     ) -> Secrets:
-        """The secrets to clean from text that leaves the runner: the values of the secret-looking variables, in every
-        form the runner uses them, and the patterns of well-known credentials."""
+        """The secrets to clean from text leaving the runner: secret variables' values and credential patterns."""
 
     @abstractmethod
     def paths(
@@ -441,8 +408,7 @@ class Clock(ABC):
 
 
 class Runner(ABC):
-    """The CI runner a run is on, which keeps what the run reports after it ends: the outputs of its step, which later
-    steps read, and the job summary, which people read."""
+    """The CI runner, which keeps the run's step outputs and job summary after it ends."""
 
     @abstractmethod
     def set_outputs(
@@ -488,8 +454,7 @@ class ReportPresenter(ABC):
 
 
 class AtlasPresenter(ABC):
-    """The atlas as pages: a module's card and the index. Each card starts with the card marker
-    (`use_cases/rules/atlas.py`), and the index carries its fingerprint, so a later run knows what it wrote."""
+    """The atlas as pages: a module's card, starting with the card marker, and the index with its fingerprint."""
 
     @abstractmethod
     def card(
@@ -510,9 +475,7 @@ class AtlasPresenter(ABC):
         self,
         section: AgentsSection,
     ) -> str:
-        """A folder's risk map, the section fathom keeps in its AGENTS.md: between the two AGENTS_MARKERS
-        (`use_cases/rules/agents.py`), ending with a newline: the folder's summary when there is one, a blank line, and
-        the table of its rows, holding only their bands, numbers, labels and names. Agents read it as instructions."""
+        """A folder's AGENTS.md risk map between the AGENTS_MARKERS: its summary, then the table of its rows."""
 
 
 class RunLog(ABC):

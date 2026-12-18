@@ -1,7 +1,4 @@
-"""Support for the end-to-end tests of the GitHub Action (tests/test_action.py): its command, `fathom action`, run
-as action.yml runs it on a GitHub runner (its step's `run:` line, by bash), with a fake `claude`
-(tests.helpers.FakeBin) and fake credentials. Classes and constants only; the fixtures that hand them out (`action`,
-`action_run`) are in tests/conftest.py."""
+"""Support for tests/test_action.py: the action's command, run as action.yml runs it, with a fake `claude`."""
 
 import json
 import os
@@ -18,7 +15,6 @@ PACKAGE = (
     )
     / "fathom"
 )
-# The command the action's last step runs: its `run:` line, which bash runs with the step's environment.
 RUN_LINE = re.findall(
     r"^ +run: '(.+)'$",
     Path(
@@ -27,19 +23,15 @@ RUN_LINE = re.findall(
     ).read_text(),
     re.MULTILINE,
 )[-1]
-# The variables of the machine running the tests that a run must not inherit: the action's, the runner's, Claude's.
+# What the machine running the tests must not pass on to a run.
 NOT_INHERITED = ("FATHOM_", "GITHUB_", "CLAUDE", "ANTHROPIC_", "ACTIONS_", "RUNNER_")
-FAKE_KEY = "sk-ant-api03-" + "k" * 40  # the Anthropic API key the agent may see
-GH_TOKEN = "ghs_" + "t" * 36  # a GitHub token of the runner's, which the agent must never see and no report may leak
-RUNNER_TOKEN = "x" * 20  # some other secret of the runner's environment
+FAKE_KEY = "sk-ant-api03-" + "k" * 40
+GH_TOKEN = "ghs_" + "t" * 36  # the agent must never see it, and no report may leak it
+RUNNER_TOKEN = "x" * 20
 
 
 class Action:
-    """The action's command on `workspace` (a tests.helpers.Repo), run as action.yml runs it on a GitHub runner: the
-    action's inputs as FATHOM_* variables, fake credentials, the fake `claude` of `fake_bin` first on PATH, and the
-    runner's files in `folder`: the output folder `out`, the step outputs `gh_out` and the step summary `summary`.
-
-    Every run first tells the fake `claude` its `claude_plan`."""
+    """The action's command on `workspace`, run as a GitHub runner runs it, with the fake `claude` of `fake_bin`."""
 
     def __init__(
         self,
@@ -63,9 +55,7 @@ class Action:
         checkout=None,
         **inputs,
     ):
-        """Run the action's command in `checkout` (by default the workspace) with `inputs` as the action's inputs
-        (`use_claude="true"` sets FATHOM_USE_CLAUDE), as action.yml's step runs it: its `run:` line, by bash, with
-        fathom's Python and the action's folder; return the finished process."""
+        """Run the action's command in `checkout` with `inputs` as the action's inputs; the finished process."""
         self.fake_bin.claude(self.claude_plan)
         where = str(checkout or self.workspace.path)
         env = {name: value for name, value in os.environ.items() if not name.startswith(NOT_INHERITED)}
@@ -103,9 +93,7 @@ class Action:
         tool,
         **tool_input,
     ):
-        """Run the PreToolUse `hook` command as Claude Code runs it, by a shell in the workspace, on a call of `tool`
-        with `tool_input`; the guard may read the workspace and write the agent's folder. Return the finished
-        process: status 0 allows the call, 2 denies it."""
+        """Run the PreToolUse `hook` as Claude Code runs it on a call of `tool`; status 0 allows, 2 denies."""
         env = {
             "PATH": os.environ["PATH"],
             "FATHOM_GUARD_READ_ROOTS": self.workspace.path,

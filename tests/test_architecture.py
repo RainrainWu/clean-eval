@@ -1,16 +1,4 @@
-"""The dependency rule of Clean Architecture, enforced on the imports: domain <- use_cases <- adaptor <- external.
-Inner layers know nothing of outer ones and do no I/O. The domain holds data models only: pydantic models whose
-invariants are validators, plus the constants and error types they use. The use_cases layer holds the abstract classes
-of every external utility the business logic uses (interfaces.py) and module-level functions that take implementations
-of them; the business rules are in use_cases/rules. Everything that reaches outside the process does so in the external
-layer, each dependency through its one gateway, which implements its interface. Beside the layers, settings.py holds a
-run's settings: every layer but the domain may import them, they import no layer, and only the drivers build them
-(reading the environment). Every import is absolute. The tests are laid out like the package, follow the same
-dependency rule, and are written for pytest.
-
-The rules read the code through the `codebase` fixture (tests.architecture.Codebase) and hold it to the tables of the
-`architecture` fixture (the layers, the gateways, the interfaces' implementations, ...); their able-to-fail checks plant
-code a rule must reject (the `planted_*` fixtures)."""
+"""Clean Architecture's dependency rule and the code style, enforced on the package, the tests and the scripts."""
 
 import ast
 import inspect
@@ -21,8 +9,7 @@ from pydantic import BaseModel
 
 
 class TestDependencyRule:
-    """Every module is in a layer, a layer imports only from itself and the inner ones, the inner two do no I/O and
-    never read the clock, and every import is absolute."""
+    """Every module is in a layer, imports only inward and absolutely; the inner two do no I/O or clock reads."""
 
     def test_every_module_belongs_to_a_layer(
         self,
@@ -111,8 +98,7 @@ class TestDependencyRule:
 
 
 class TestExternalDependenciesStayInTheirGateways:
-    """What reaches outside the process (processes, files, the environment, the clock, the console) is reached only by
-    the gateway of that dependency, or by the drivers for the console."""
+    """Only a dependency's gateway reaches outside the process, and only the drivers use the console."""
 
     def test_only_a_gateway_imports_what_reaches_outside_the_process(
         self,
@@ -182,13 +168,12 @@ class TestExternalDependenciesStayInTheirGateways:
     ):
         package = codebase.package
         assert "subprocess" in {name.split(".")[0] for name in codebase.imports(package / "external" / "git.py")}
-        assert codebase.clock_reads(package / "external" / "environment.py")  # the one clock read is found
+        assert codebase.clock_reads(package / "external" / "environment.py")
         assert "open" in {callee for callee, _ in codebase.calls(package / "external" / "filesystem.py")}
 
 
 class TestTheSettings:
-    """A run's settings sit beside the layers: they import no layer, every layer but the domain may import them, and
-    only the drivers build them, since building them reads the environment."""
+    """The settings import no layer, every layer but the domain may import them, and only the drivers build them."""
 
     def test_the_settings_import_no_layer(
         self,
@@ -228,8 +213,7 @@ class TestTheSettings:
 
 
 class TestEachConstantHasOneHome:
-    """A name the package binds at the top of a module is bound in that one module, and the modules that need it import
-    it: two copies of a constant drift apart (as two MAX_PATCH_CHARS could)."""
+    """A name bound at the top of a module is bound in that one module only."""
 
     def test_no_name_is_bound_in_two_modules(
         self,
@@ -249,9 +233,7 @@ class TestEachConstantHasOneHome:
 
 
 class TestUseCasesHoldInterfacesAndFunctions:
-    """The use_cases layer holds two things: the abstract classes of every external utility the business logic uses
-    (interfaces.py), implemented by the outer layers, and module-level functions that take those implementations as
-    parameters and call only the abstract methods."""
+    """The use_cases layer holds the interfaces, implemented outside, and functions that take them."""
 
     def test_the_interfaces_are_abstract_classes_whose_methods_are_all_abstract(
         self,
@@ -291,8 +273,7 @@ class TestUseCasesHoldInterfacesAndFunctions:
                 module = codebase.classes(codebase.package / rel).values()
                 classes = [cls for cls in module if issubclass(cls, interface)]
                 assert len(classes) == 1, rel
-                assert not inspect.isabstract(classes[0]), rel  # every abstract method implemented
-                # and nothing the interface doesn't declare: what the business logic can use is what it defined
+                assert not inspect.isabstract(classes[0]), rel
                 assert codebase.public_methods(classes[0]) <= set(interface.__abstractmethods__), rel
 
     def test_every_gateway_is_registered(
@@ -313,8 +294,7 @@ class TestUseCasesHoldInterfacesAndFunctions:
 
 
 class TestDomainHoldsDataModels:
-    """The domain holds data models only: no functions, no methods but validators, computed fields, properties and
-    constructors, and no class that is neither a pydantic model nor an error."""
+    """The domain holds data models only: pydantic models and errors, with validators but no other logic."""
 
     def test_no_functions_and_no_logic_methods(
         self,
@@ -338,10 +318,7 @@ class TestDomainHoldsDataModels:
 
 
 class TestsMirrorThePackage:
-    """tests/<layer>/ holds the tests of fathom/<layer>/, test_<module>.py for <module>.py (plus test support: a
-    conftest.py in any test folder, and fakes.py), and follows the dependency rule: a layer's tests import only that
-    layer and the inner ones, from the package and from the tests alike. Tests that span the layers sit at the top of
-    tests/. Every test is a pytest test: from unittest, only unittest.mock, whose MagicMocks the tests inject."""
+    """tests/<layer>/ mirrors fathom/<layer>/, follows the dependency rule, and uses only unittest.mock."""
 
     def test_each_test_module_names_the_module_it_tests(
         self,
@@ -394,9 +371,7 @@ class TestsMirrorThePackage:
 
 
 class TestsFollowTheConventions:
-    """The shape tests/AGENTS.md ("Writing tests") gives the tests: a test module holds Test* classes of test methods
-    and no module-level value (its static assets are fixtures), every fixture lives in a conftest.py, and the tests'
-    support holds classes and constants only."""
+    """The shape tests/AGENTS.md gives the tests: Test* classes, fixtures in conftest.py, support as classes."""
 
     def test_test_modules_hold_only_test_classes(
         self,
@@ -441,10 +416,7 @@ class TestsFollowTheConventions:
 
 
 class TestCodeStyle:
-    """The code base's style (AGENTS.md, "Code style"), in the package, the tests and the scripts alike: no
-    protected-level functions or methods, no function longer than `max_function_lines`, none defined inside another,
-    each parameter on a line of its own, each argument of a class constructor and each name of a multi-name import
-    too, and no single-character parameter names."""
+    """The code style of AGENTS.md, in the package, the tests and the scripts alike."""
 
     def test_no_function_or_method_is_protected(
         self,
@@ -510,6 +482,13 @@ class TestCodeStyle:
         for path in codebase.code_files():
             assert codebase.single_character_parameters(path) == [], path.relative_to(codebase.root)
 
+    def test_every_docstring_is_one_line(
+        self,
+        codebase,
+    ):
+        for path in codebase.code_files():
+            assert codebase.multi_line_docstrings(path) == [], path.relative_to(codebase.root)
+
     def test_the_rules_are_able_to_fail(
         self,
         codebase,
@@ -522,6 +501,7 @@ class TestCodeStyle:
         assert codebase.shared_argument_lines(planted_style) == ["16 Thing", "21 Path"]
         assert codebase.shared_import_lines(planted_style) == ["24 os"]
         assert codebase.literal_string_sets(planted_style) == [30]
+        assert codebase.multi_line_docstrings(planted_style) == ["34 Documented"]
         assert codebase.mutable_constants(planted_style) == ["23 mapping", "32 TABLE"]
         assert codebase.single_character_parameters(planted_style) == [
             "2 _protected(x)",

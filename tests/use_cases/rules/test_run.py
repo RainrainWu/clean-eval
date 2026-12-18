@@ -10,8 +10,7 @@ from fathom.use_cases.rules.run import (
 
 
 class TestRedact:
-    """What leaves the runner is cleaned of the secrets the environment names: their values, one that holds another
-    first, and the matches of their patterns, whole or (a pattern with a group) the group alone."""
+    """What leaves the runner is cleaned of the environment's secrets: values, nested ones and pattern matches."""
 
     def test_values_are_replaced_the_longest_first(
         self,
@@ -27,8 +26,7 @@ class TestRedact:
 
 
 class TestSanitizeReport:
-    """A report is made safe to publish: no fathom marker (not even one reassembled from nested ones), no hidden HTML
-    comment, and within MAX_REPORT_CHARS."""
+    """A report is made safe to publish: no fathom marker, no hidden HTML comment, within MAX_REPORT_CHARS."""
 
     def test_a_marker_is_stripped(
         self,

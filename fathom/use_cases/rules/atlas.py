@@ -1,5 +1,4 @@
-"""The atlas's rules: a card for each rated module, and the index that lists the modules as a folder tree, with what
-each folder's modules roll up to. Cards hold nothing that changes from one rating to the next but the module itself."""
+"""The atlas's rules: a card per rated module, and the index of their folder tree."""
 
 import hashlib
 import json
@@ -28,12 +27,12 @@ from fathom.use_cases.rules.labels import (
     driving_labels,
 )
 
-CARD_MARKER = "<!-- fathom:card -->"  # every card's first line: only a file that starts with it is ever deleted
-INDEX = "README.md"  # the index, at the top of the atlas folder
+CARD_MARKER = "<!-- fathom:card -->"  # only a file that starts with it is ever deleted
+INDEX = "README.md"
 INDEX_FINGERPRINT = re.compile(r"<!-- fathom:atlas fingerprint=([0-9a-f]{12}) -->")
-CARD_FILES = 20  # the files a card lists
-CARD_UNTESTED = 20  # the untested functions a card lists
-HOT_SPOTS = 5  # the functions a card shows as hot spots
+CARD_FILES = 20
+CARD_UNTESTED = 20
+HOT_SPOTS = 5
 
 
 def card_path(
@@ -75,8 +74,7 @@ def hot_spots(
     functions: list[ModuleFunction],
     policy: Policy,
 ) -> list[ModuleFunction]:
-    """The longest and most complex `functions`, worst first: each one's length and complexity measured against the
-    policy's long and complex limits, added."""
+    """The longest and most complex `functions`, worst first, measured against the policy's limits."""
     return sorted(
         functions,
         key=lambda function: (
@@ -168,8 +166,7 @@ def atlas_fingerprint(
     cards: Mapping[str, str],
     rows: list[IndexRow],
 ) -> str:
-    """Stable id of what the atlas holds, its cards' texts (`{path: text}`) and its index rows, independent of the
-    rating's commit and date."""
+    """Stable id of the atlas's cards and index rows, independent of the rating's commit and date."""
     shown = [sorted(cards.items()), [row.model_dump(mode="json") for row in rows]]
     return hashlib.sha1(json.dumps(shown).encode()).hexdigest()[:12]
 
@@ -195,8 +192,7 @@ def stale_cards(
     texts: Mapping[str, str],
     kept: Collection[str],
 ) -> list[str]:
-    """Which of the files `listed` under the atlas folder (paths relative to it, with their `texts`) are cards an
-    earlier run wrote that the atlas no longer holds: a file that doesn't start with the card marker is never one."""
+    """The `listed` files that are cards of modules the atlas no longer holds (only files with the card marker)."""
     return sorted(
         path
         for path in listed

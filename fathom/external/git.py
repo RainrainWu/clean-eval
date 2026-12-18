@@ -1,6 +1,4 @@
-"""The git CLI: every git command fathom runs, as the use cases' Git interface: the sources of a working tree or of
-any revision, and the ids git gives files' contents. Paths are passed raw (NUL-delimited output, literal pathspecs), so any
-filename survives; nothing in the repository is executed."""
+"""The git CLI: the sources of a working tree or a revision, and the ids git gives contents."""
 
 import hashlib
 import re

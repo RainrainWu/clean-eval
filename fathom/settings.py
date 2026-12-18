@@ -1,18 +1,4 @@
-"""fathom's settings: every value a run takes from its environment, in groups of what belongs together (the run's
-folders, the heat map's, the agent's, what GitHub sets, Claude's credentials, keyless federation). The GitHub Action passes its inputs as FATHOM_* variables beside what the runner sets, and the command line
-reads them once into `Settings`, then hands that on: the use cases and the Claude Code gateway take it as it is, and no
-other code reads a variable by name. Every layer but the domain may import this module; only the drivers
-(external/cli.py) build a `Settings`.
-
-Each setting keeps the variable it is read from (`settings.heatmap.readme` is FATHOM_README): the groups shape the settings, not the
-variables. Settings come from environment variables only, never from a .env file or a secrets folder: in CI the
-working directory is the checkout being rated, which its authors control.
-
-Not settings, on purpose:
-- a repository's own tuning (.fathom/risk-model.json), which the rating reads from the repository itself;
-- the variables that redaction scans (every one: a secret's name isn't known in advance) and the ones the agent gets
-  (patterns, since Bedrock's and Vertex's are open-ended);
-- the guard's two roots, which the Claude Code gateway sets for its own hook."""
+"""Everything a run reads from its environment, read once by the drivers and handed on as `Settings`."""
 
 from typing import Optional
 
@@ -33,11 +19,10 @@ from pydantic_settings import (
 
 CLAUDE_CODE_VERSION = "2.1.328"  # the Claude Code the action installs (action.yml's claude-code-version default)
 MAX_TURNS = 60
-DIAGRAM_PATH = "docs/risk-heatmap.svg"  # where the README's heat-map diagram goes, relative to the repository
-ATLAS_FOLDER = "docs/atlas"  # where the atlas's cards and index go, relative to the repository
+DIAGRAM_PATH = "docs/risk-heatmap.svg"
+ATLAS_FOLDER = "docs/atlas"
 
 
-# A group of settings: read-only, each field named by the variable it is read from.
 GROUP = ConfigDict(
     frozen=True,
 )
@@ -76,8 +61,7 @@ class RunSettings(BaseModel):
 
 
 class HeatmapSettings(BaseModel):
-    """The risk heat map's inputs: where its README, diagram and atlas go, whether the agent levels the aspects, which paths
-    it rates and the coverage report it reads."""
+    """The heat map's inputs: output paths, whether the agent levels it, paths rated, the coverage report."""
 
     model_config = GROUP
 
@@ -169,8 +153,7 @@ class GitHubSettings(BaseModel):
 
 
 class CredentialSettings(BaseModel):
-    """Claude's ways to sign in besides federation: an API key or token, an OAuth token, Bedrock or Vertex. Claude Code
-    reads them; fathom checks that one way is set, and only one."""
+    """Claude's ways to sign in besides federation; fathom checks that exactly one is set."""
 
     model_config = GROUP
 
@@ -209,8 +192,7 @@ class CredentialSettings(BaseModel):
 
 
 class FederationSettings(BaseModel):
-    """Keyless sign-in, by workload identity federation: the rule the job's OIDC token is traded under, the
-    organization, the service account and workspace, and the job's means to request its token (`id-token: write`)."""
+    """Keyless sign-in by workload identity federation, and the job's means to request its OIDC token."""
 
     model_config = GROUP
 
@@ -247,9 +229,7 @@ class FederationSettings(BaseModel):
 
 
 class GroupedEnvironment(EnvSettingsSource):
-    """The environment as Settings reads it: {group: {variable: value}}, each group given the variables its settings
-    name (names matched exactly, empty variables left out), so that one validation reports every setting that doesn't
-    fit."""
+    """The environment as {group: {variable: value}}, without empty variables, validated all at once."""
 
     def __call__(
         self,
@@ -261,9 +241,7 @@ class GroupedEnvironment(EnvSettingsSource):
 
 
 class Settings(BaseSettings):
-    """A run's settings, in groups. Each setting is read from the environment variable it names (or the first of them
-    that is set); an empty variable counts as unset, as action.yml passes an input nobody gave, and every value that
-    doesn't fit is refused, together."""
+    """A run's settings, in groups, each read from its own variable; an empty variable counts as unset."""
 
     model_config = SettingsConfigDict(
         frozen=True,
@@ -288,8 +266,7 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """The environment, grouped, and nothing from files: no .env file or secrets folder, which in CI the checkout
-        being rated would provide."""
+        """The environment only: in CI a .env file or secrets folder would come from the rated checkout."""
         return (
             init_settings,
             GroupedEnvironment(
@@ -314,8 +291,7 @@ class Settings(BaseSettings):
         cls,
         setting: str,
     ) -> list[str]:
-        """The environment variables the setting `setting` (a dotted name) is read from, in order: the first one set
-        wins."""
+        """The variables a dotted setting is read from, in order: the first one set wins."""
         field = cls.fields()[setting]
         if isinstance(field.validation_alias, AliasChoices):
             return [str(choice) for choice in field.validation_alias.choices]

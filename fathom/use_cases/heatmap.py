@@ -1,5 +1,4 @@
-"""Use cases of the risk heat map: rate a working tree (with its coverage report) or a revision, apply a reviewer's
-levels, summarize the heat map, put it into the README, and run the atlas in CI."""
+"""Use cases of the risk heat map: rate, level, summarize and publish it, and run the atlas in CI."""
 
 import json
 from collections import (
@@ -110,10 +109,6 @@ from fathom.use_cases.store import (
     write_run_output,
 )
 
-# The sources to rate, through the Git and FileSystem interfaces: the source files of a working tree, or of any revision
-# read straight from git objects, in the languages the rating reads. Files are only read as text; nothing from the
-# repository is imported or run.
-
 MAX_FILE_BYTES = 1_500_000
 
 
@@ -148,8 +143,7 @@ def read_tracked(
     fs: FileSystem,
     path: str,
 ) -> Optional[str]:
-    """The text of a tracked file of the working tree; None for a symlink (it could point outside the repository), a
-    file gone from the tree, one that is too large, or one that can't be read."""
+    """The text of a tracked file, or None for a symlink or a missing, too large or unreadable file."""
     if fs.is_link(path) or not fs.is_file(path) or fs.size(path) > MAX_FILE_BYTES:
         return None
     try:
@@ -188,8 +182,7 @@ def read_working_tree(
     languages: Sequence[SourceLanguage],
     policy: Policy,
 ) -> Sources:
-    """The Sources of the working tree: its tracked source files (none generated) as they are on disk now, each with
-    the id git gives its content, so working-tree and revision reads share caches."""
+    """The Sources of the working tree on disk, each with its git content id, so revision reads share caches."""
     snapshot, files = working_tree_snapshot(git), []
     for rel in git.ls_files():
         language = language_of(rel, languages)
@@ -209,8 +202,7 @@ def read_revision(
     policy: Policy,
     blobs: Optional[dict[str, str]] = None,
 ) -> Sources:
-    """The Sources of a revision, read from git objects (no checkout). `blobs` ({blob id: text}, e.g. a RatingCache's)
-    is shared across revisions, so each file version is read once."""
+    """The Sources of a revision, read from git objects, sharing `blobs` ({blob id: text}) across revisions."""
     blobs = {} if blobs is None else blobs
     entries = [
         (path, blob, language_of(path, languages))
@@ -227,10 +219,6 @@ def read_revision(
         snapshot=revision_snapshot(git, rev),
         files=files,
     )
-
-
-# What each file's language reads in it, cached by language and content, so rating many revisions of a repository
-# analyses each version of a file once: its syntax, for the knowledge graph, and its signals.
 
 
 def analysis_key(
@@ -250,8 +238,7 @@ def build_graph(
     languages: Sequence[SourceLanguage],
     cache: Optional[dict[str, FileSyntax]] = None,
 ) -> Graph:
-    """The built-in knowledge graph of the `sources`, from what each one's language reads in it. `cache` ({analysis
-    key: FileSyntax}, e.g. a RatingCache's) is shared across revisions."""
+    """The built-in knowledge graph of the `sources`, sharing `cache` ({analysis key: FileSyntax})."""
     cache = {} if cache is None else cache
     reader, syntax = readers(languages), {}
     for f in sources.files:
@@ -272,8 +259,7 @@ def signals_of(
     languages: Sequence[SourceLanguage],
     cache: Optional[dict[str, FileSignals]] = None,
 ) -> dict[str, FileSignals]:
-    """{path: FileSignals} of the `files`, from what each one's language reads in it. `cache` ({analysis key:
-    FileSignals}, e.g. a RatingCache's) is shared across revisions."""
+    """{path: FileSignals} of the `files`, sharing `cache` ({analysis key: FileSignals})."""
     cache = {} if cache is None else cache
     reader, out = readers(languages), {}
     for f in files:
@@ -283,11 +269,6 @@ def signals_of(
             cache[key] = file_signals(f.text, language.stats(f.text), language.effects(f.text))
         out[f.path] = cache[key]
     return out
-
-
-# Use cases: rate every sub-module of a repository on the four aspects. The working tree is read through the Git and
-# FileSystem interfaces, with the built-in graph and the line coverage of its CoverageReport; a revision (which has no
-# coverage report) is read straight from git objects. The rating date comes from the Clock.
 
 
 def rated_sources(
@@ -314,8 +295,7 @@ def coverage_note(
     coverage: Optional[LineCoverage],
     src: list[SourceFile],
 ) -> str:
-    """What the Unverified aspect read: the test links of the graph, and the coverage report, if any, with how many of
-    the rated files `src` it covered (none is almost always a path problem, so it is said)."""
+    """What the Unverified aspect read: the graph's test links, and how much of `src` the coverage report covered."""
     if coverage is None or coverage.report is None:
         return "Unverified uses test links from the graph; no coverage report found"
     covered = sum(1 for f in src if f.path in coverage.line_rates)
@@ -335,8 +315,7 @@ def outside_folders(
     files: list[SourceFile],
     file_mod: dict[str, str],
 ) -> dict[str, str]:
-    """The source files no module holds, {path: "outside:" + its folder}: they are not rated, but what they import
-    counts. The prefix keeps a folder from being taken for the module of the same name."""
+    """{path: `outside:` + folder} of the source files no module holds: not rated, but their imports count."""
     return {f.path: "outside:" + f.path.rpartition("/")[0] for f in files if not f.is_test and f.path not in file_mod}
 
 
@@ -344,8 +323,7 @@ def module_effects(
     mod_files: list[SourceFile],
     signals: dict[str, FileSignals],
 ) -> tuple[Counter[str], dict[str, str]]:
-    """The module's side effects, from its files' `signals`: how many of each kind, and where each kind first appears
-    (`path:line`, its files taken by path)."""
+    """The module's side effects from its files' `signals`: each kind's count and first `path:line`."""
     counts, examples = Counter(), {}
     for f in sorted(mod_files, key=lambda source_file: source_file.path):
         for kind, (count, line) in signals[f.path].effects.items():
@@ -367,8 +345,7 @@ def weighted_line_rate(
     mod_files: list[SourceFile],
     line_rates: dict[str, float],
 ) -> Optional[float]:
-    """A module's line rate from the coverage report's `line_rates`, its files weighted by their size; None when the
-    report covers none of them."""
+    """A module's line rate from `line_rates`, weighted by file size; None when the report covers none of its files."""
     rates = [(line_rates[f.path], f.loc) for f in mod_files if f.path in line_rates]
     return sum(r * w for r, w in rates) / max(sum(w for _, w in rates), 1) if rates else None
 
@@ -447,8 +424,7 @@ def module_functions(
     signals: dict[str, FileSignals],
     graph: Graph,
 ) -> list[ModuleFunction]:
-    """The functions of a module's files, by file in source order, each marked by whether the knowledge `graph` links a
-    test to it."""
+    """The functions of a module's files in source order, each marked by whether `graph` links a test to it."""
     return [
         ModuleFunction(
             **function.model_dump(),
@@ -468,8 +444,7 @@ def with_detail(
     fan_in: defaultdict[str, set[str]],
     fan_out: defaultdict[str, set[str]],
 ) -> ModuleRating:
-    """`rating` with what a module card shows besides its scores: the modules it depends on and those that depend on
-    it, its files and its functions."""
+    """`rating` with what a module card shows: its dependencies, dependents, files and functions."""
     return rating.model_copy(
         update={
             "depends_on": sorted(fan_out[rating.name]),
@@ -495,9 +470,7 @@ def rate_modules(
     total_loc: int,
     signals: dict[str, FileSignals],
 ) -> list[ModuleRating]:
-    """Each module's rating, largest first, from what the whole repository holds: each file's `signals`; the knowledge `graph`, with each module's functions and the modules each one is depended on by
-    and depends on; each test file's size and modules; the coverage report's `line_rates`; and the lines of rated code
-    (`total_loc`)."""
+    """Each module's rating, largest first, from the whole repository's signals, graph, tests and coverage."""
     file_mod = {f.path: m for m, fl in mods.items() for f in fl}
     fan_in, fan_out = dependents(graph, file_mod, outside_folders(files, file_mod))
     funcs_of, test_mods = functions_by_module(graph, file_mod), test_files_to_modules(graph, file_mod)
@@ -547,8 +520,7 @@ def rate(
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
 ) -> Heatmap:
-    """The Heatmap of the `sources`, given their knowledge graph, the `languages` they are in and the line coverage of
-    their report. `signals_cache` ({analysis key: FileSignals}, e.g. a RatingCache's) is shared across revisions."""
+    """The Heatmap of the `sources` in their `languages`, sharing `signals_cache` across revisions."""
     snapshot = sources.snapshot
     src = rated_sources(sources.files, policy)
     mods, notes = split_modules(src, policy, depth, max_modules)
@@ -591,8 +563,7 @@ def rate_working_tree(
     max_modules: Optional[int] = None,
     coverage_report: Optional[str] = None,
 ) -> Heatmap:
-    """The Heatmap of the working tree as it is on disk, in the `languages` it reads, with the line coverage its report
-    holds: `coverage_report` (relative to the tree) when given, else the one the CoverageReport finds."""
+    """The Heatmap of the working tree on disk, with the line coverage of `coverage_report` or the one found."""
     sources = read_working_tree(git, fs, languages, policy)
     if not rated_sources(sources.files, policy):
         raise no_source_error(sources.snapshot, languages, policy)
@@ -618,8 +589,7 @@ def rate_revision(
     depth: Optional[int] = None,
     max_modules: Optional[int] = None,
 ) -> Heatmap:
-    """The Heatmap of a revision, read from git objects, in the `languages` it reads. `cache` (a RatingCache) shares
-    file contents and analysis across revisions, so rating many of them reads and analyses each file version once."""
+    """The Heatmap of a revision from git objects; `cache` (a RatingCache) reads each file version once."""
     sources = read_revision(git, languages, rev, policy, cache.blobs)
     if not rated_sources(sources.files, policy):
         raise no_source_error(sources.snapshot, languages, policy)
@@ -635,10 +605,6 @@ def rate_revision(
     )
 
 
-# Use case: turn a rated heatmap into the one that is shown: apply the reviewer's levels (a Judgement, or None), then
-# recompute the overall scores.
-
-
 def finalize_heatmap(
     heatmap: Heatmap,
     judgement: Optional[Judgement],
@@ -647,9 +613,6 @@ def finalize_heatmap(
     if judgement is not None:
         apply_levels(heatmap, judgement)
     return refresh_overall(heatmap, policy.overall_peak_share)
-
-
-# Use case: a short summary of a finalized heatmap (levels applied), for the chat and the CI job summary.
 
 
 def summarize_heatmap(
@@ -661,13 +624,6 @@ def summarize_heatmap(
     """(the finalized Heatmap, its report from the ReportPresenter)."""
     heatmap = finalize_heatmap(heatmap, judgement, policy)
     return heatmap, presenter.report(heatmap)
-
-
-# Use case: put the heat map into the repository's README (the `## Risk Heat Map` section) and its diagram file,
-# through the FileSystem interface and a DiagramPresenter.
-#
-# Nothing is written when the ratings are the same as in the README already (same fingerprint, diagram present): a
-# scheduled refresh then has nothing to propose. The README keeps the commit and date of the last real change.
 
 
 def update_readme(
@@ -698,11 +654,6 @@ def update_readme(
         action=action,
         fingerprint=fp,
     )
-
-
-# Use case: write the atlas, a card per module and the index, into its folder, through the FileSystem interface and an
-# AtlasPresenter. Only a card whose text changed is written, the index only when what it shows changed (its
-# fingerprint), and a card of a module that is gone is removed: a refresh with the same ratings writes nothing.
 
 
 def publish_atlas(
@@ -742,11 +693,6 @@ def atlas_file(
     return fs.join(folder, *path.split("/"))
 
 
-# Use case: each folder's risk map in its AGENTS.md, between fathom's markers, through the FileSystem interface and an
-# AtlasPresenter. A folder's file is written only when its text changed; a section a folder no longer gets is taken out,
-# and a file left empty by that is removed. A module whose path could carry instructions is left out, and named.
-
-
 def publish_agents_md(
     fs: FileSystem,
     presenter: AtlasPresenter,
@@ -756,10 +702,7 @@ def publish_agents_md(
     atlas: str,
     summaries: Mapping[str, str],
 ) -> tuple[AtlasUpdate, list[str]]:
-    """Refresh the risk maps of the finalized `heatmap` in the AGENTS.md files under `root`, `depth` folder levels deep
-    (none when None), linking to the cards in the `atlas` folder (relative to `root`; no links when empty). Each
-    folder's summary is its sentence in `summaries` (a judgement's), else the one its section already holds. Returns
-    what it did, relative to `root`, and the module names it left out."""
+    """Refresh the AGENTS.md risk maps under `root`, `depth` levels deep: what it did, and the modules left out."""
     skipped = sorted(module.name for module in heatmap.modules if not safe_path(module.name))
     modules = [module for module in heatmap.modules if safe_path(module.name)]
     sectioned = set(section_folders(modules, depth))
@@ -804,8 +747,7 @@ def agents_text(
     existing: Optional[str],
     section: Optional[str],
 ) -> Optional[str]:
-    """A folder's AGENTS.md with its new `section`, or without fathom's when it gets none ("" when nothing is left);
-    None when there is nothing of fathom's to take out."""
+    """A folder's AGENTS.md with its new `section`, or without fathom's; None when there is none to take out."""
     if section is not None:
         return merge_section(existing, section)
     if existing is None or section_span(existing) is None:
@@ -818,14 +760,9 @@ def finalize_heatmap_report(
     env: Environment,
     out: str,
 ) -> None:
-    """The heat map's report in CI: the deterministic summary (`out`/heatmap.md, redacted: the agent only levels),
-    written to `out`/report.md."""
+    """Write the heat map's deterministic, redacted summary to `out`/report.md."""
     write_run_output(fs, out, fs.join(out, "heatmap.md"), env.secrets())
 
-
-# Use case: the atlas's CI run (the action): rate every module, let the agent level the
-# four aspects when asked to, publish the heat map into the README and its diagram, and report. Through the Git,
-# FileSystem, CoverageReport, Clock, Environment, Agent, Runner and RunLog interfaces and the two presenters.
 
 LEVEL_TASK = AgentTask(
     goal="Level the four risk aspects of every module in the heat map, and say what each folder in folders.json does.",
@@ -840,8 +777,7 @@ def save_summary_folders(
     heatmap: Heatmap,
     depth: Optional[int],
 ) -> None:
-    """The folders whose AGENTS.md gets a risk map at `depth`, by their key in a judgement's summaries, as a JSON list
-    at `path`: the ones the agent says what they do."""
+    """Write the folders that get a risk map at `depth`, by summary key, as a JSON list at `path`."""
     modules = [module for module in heatmap.modules if safe_path(module.name)]
     keys = [summary_key(folder) for folder in section_folders(modules, depth)]
     fs.write_text(path, json.dumps(keys, indent=1) + "\n")
@@ -853,9 +789,7 @@ def agent_judgement(
     log: RunLog,
     folders: RunFolders,
 ) -> Optional[Judgement]:
-    """The levels the agent wrote (judgement.json in its folder), redacted of the environment's secrets first. None,
-    with a warning, when it wrote none or wrote something other than a JSON object: the heat map then keeps its static
-    levels. The Judgement drops any entry that doesn't validate."""
+    """The agent's judgement.json, redacted, or None with a warning when it isn't a JSON object."""
     path = fs.join(folders.agent, "judgement.json")
     if not fs.is_file(path):
         log.warning("the agent wrote no judgement.json; publishing the static levels")
@@ -880,8 +814,7 @@ def level_with_the_agent(
     folders: RunFolders,
     settings: Settings,
 ) -> Optional[Judgement]:
-    """The levels the agent gives the four aspects of every module (LEVEL_TASK), when the settings say `use_claude`;
-    else None."""
+    """The agent's levels for every module's four aspects when the settings say `use_claude`, else None."""
     if not settings.heatmap.use_claude:
         return None
     agent.require()
@@ -899,8 +832,7 @@ def publish_maps(
     judgement: Optional[Judgement],
     policy: Policy,
 ) -> bool:
-    """Refresh the atlas (unless its setting is empty) and the AGENTS.md risk maps of the finalized `heatmap` in the
-    workspace, with the summaries of the `judgement` (None: the ones the maps hold); whether either changed a file."""
+    """Refresh the atlas and the AGENTS.md risk maps with the `judgement`'s summaries: whether a file changed."""
     changed = False
     atlas = settings.heatmap.atlas.strip("/")
     if atlas:
@@ -929,11 +861,9 @@ def publish_heatmap(
     judgement: Optional[Judgement],
     policy: Policy,
 ) -> StepOutputs:
-    """Put the heat map into the settings' README, diagram and atlas folder (relative to the workspace; no atlas when
-    the setting is empty) and write its report: the summary as the run's report, the finalized heat map as its result;
-    its step output `changed`, whether any of them changed, the AGENTS.md risk maps included. Each gets its own copy of the heat map, since
-    finalizing one applies the levels in place."""
+    """Publish the heat map to the README, diagram, atlas and AGENTS.md files, and write its report and result."""
     readme = settings.heatmap.readme
+    # each output gets its own copy: finalizing applies the levels in place
     update = update_readme(
         fs,
         diagram,
@@ -970,8 +900,7 @@ def run_heatmap_action(
     folders: RunFolders,
     settings: Settings,
 ) -> None:
-    """The risk heat map's CI run on `folders.workspace`: rate every module in the `languages`; when the settings say `use_claude`, let
-    the agent level the four aspects (level_with_the_agent); then publish and report the heat map (publish_heatmap)."""
+    """The heat map's CI run on `folders.workspace`: rate, let the agent level when asked, publish and report."""
     log.step("Rate every module")
     policy, source = load_policy(fs, folders.workspace)
     included = input_lines(settings.heatmap.include)

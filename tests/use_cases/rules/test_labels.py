@@ -1,5 +1,4 @@
-"""A module's labels (use_cases/rules/labels.py): what it does that makes it risky to change, from the terms of the
-aspect rules, weighed by the overall points they account for."""
+"""A module's labels (use_cases/rules/labels.py), weighed by the overall points they account for."""
 
 import pytest
 from pytest_lazy_fixtures import (
@@ -136,8 +135,7 @@ class TestNeutralTerms:
 
 
 class TestAspectWeights:
-    """How many overall points one more point of each aspect adds: the worst aspect and the stronger impact aspect
-    count, an aspect that doesn't apply counts for nothing."""
+    """How many overall points one more point of each aspect adds."""
 
     @pytest.mark.parametrize(
         ("scores", "counted", "uncounted"),

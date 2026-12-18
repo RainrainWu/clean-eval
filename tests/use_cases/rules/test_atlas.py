@@ -1,5 +1,4 @@
-"""The atlas's rules (use_cases/rules/atlas.py): each module's card, the index's folder tree and its roll-ups, the
-fingerprint that keeps a refresh from rewriting the same atlas, and which files are stale cards."""
+"""The atlas's rules (use_cases/rules/atlas.py): cards, the index, its fingerprint and stale cards."""
 
 import pytest
 from pytest_lazy_fixtures import lf
@@ -79,7 +78,7 @@ class TestModuleCard:
     ):
         spots = module_card(rating, {"src/api"}, policy).hot_spots
         assert len(spots) == HOT_SPOTS
-        assert spots[0].name == "f27"  # the longest of the most complex
+        assert spots[0].name == "f27"
         assert all(spot.lines >= 20 for spot in spots)
 
     def test_an_edge_links_to_a_card_only_when_there_is_one(
@@ -123,7 +122,7 @@ class TestIndexRows:
     ):
         folder = index_rows(heatmap)[0]
         assert (folder.band, folder.modules, folder.overall) == (band(90), 2, None)
-        assert folder.labels == [(Label.UNTESTED, 2), (Label.WRITES_DATABASE, 1)]  # todos drives nothing
+        assert folder.labels == [(Label.UNTESTED, 2), (Label.WRITES_DATABASE, 1)]
 
     def test_a_module_shows_the_labels_that_drive_it(
         self,

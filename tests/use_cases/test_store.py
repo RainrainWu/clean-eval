@@ -1,5 +1,4 @@
-"""The files of a run (use_cases/store.py), through a mock of the FileSystem interface: JSON, the heat map, a reviewer's
-judgement and the policy a checkout keeps."""
+"""The files of a run (use_cases/store.py): JSON, the heat map, a judgement and the checkout's policy."""
 
 import json
 
@@ -82,8 +81,7 @@ class TestLoadJudgement:
 
 
 class TestLoadPolicy:
-    """The policy of a run: a file given, else the repository's .fathom/risk-model.json unless it is a symlink, else
-    the defaults."""
+    """The policy: a file given, else the repository's .fathom/risk-model.json unless a symlink, else defaults."""
 
     def test_without_a_policy_file_the_defaults(
         self,

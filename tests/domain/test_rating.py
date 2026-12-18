@@ -1,5 +1,4 @@
-"""The rating models (domain/rating.py): score ranges, assignments that are validated, facts that survive JSON, and
-a reviewer's judgement, whose levels and summaries that don't validate are dropped, not raised, and a folder's summary."""
+"""The rating models (domain/rating.py): scores, facts, a judgement and a folder's summary."""
 
 import pytest
 from pydantic import ValidationError

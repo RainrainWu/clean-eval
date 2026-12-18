@@ -1,5 +1,4 @@
-"""The process environment and the clock: environment variables, the secrets they hold and the home folder
-(EnvironmentGateway), and today's date (ClockGateway)."""
+"""The process environment (its variables, secrets and home folder) and the clock."""
 
 import base64
 import datetime as dt
@@ -12,13 +11,6 @@ from fathom.use_cases.interfaces import (
     Environment,
 )
 
-# The process environment: its variables (the secrets to redact, the guard's roots, PATH) and the home folder. A run's
-# settings read their own variables (fathom/settings.py).
-#
-# What a secret looks like: the value of a variable named like one, and its base64 forms (e.g. the
-# `AUTHORIZATION: basic <b64("x-access-token:<token>")>` that actions/checkout persists in .git/config); and the
-# well-known credential formats, wherever the text came from: GitHub's tokens, Anthropic's API keys, AWS's access keys,
-# Slack's tokens, PEM private keys, and the credential of an authorization header (its group).
 SECRET_NAME = re.compile(r"TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|CREDENTIAL", re.I)
 TOKEN_PATTERNS = tuple(
     re.compile(p)
@@ -37,8 +29,8 @@ AUTH_HEADER = re.compile(r"(?i)authorization:\s*(?:basic|bearer|token)\s+([A-Za-
 def secret_values(
     variables: dict[str, str],
 ) -> tuple[str, ...]:
-    """The values to redact, from the environment's `variables`: every secret-looking variable's value (8+ characters)
-    and its base64 forms. Longest first, so a secret that contains another is replaced whole."""
+    """The values to redact: every secret-looking variable's value and its base64 forms, longest first."""
+    # Base64 of "x-access-token:<token>" is how actions/checkout persists its token in .git/config.
     values = {v for k, v in variables.items() if SECRET_NAME.search(k) and v and len(v) >= 8}
     encoded = {base64.b64encode(raw.encode()).decode() for v in values for raw in (v, "x-access-token:" + v)}
     return tuple(sorted(values | encoded, key=len, reverse=True))
@@ -70,9 +62,6 @@ class EnvironmentGateway(Environment):
         self,
     ) -> str:
         return os.path.expanduser("~")
-
-
-# The clock: today's date, the only time fathom reads it (the inner layers are given dates, never ask for them).
 
 
 class ClockGateway(Clock):

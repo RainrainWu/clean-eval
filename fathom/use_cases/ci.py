@@ -1,6 +1,4 @@
-"""The steps of the atlas's CI run (heatmap.py holds the run): its folders, made afresh; the agent's run on its task,
-with its transcript redacted; and the run's report to its runner. Through the Git, FileSystem, Environment, Agent,
-Runner and RunLog interfaces, with the run's Settings."""
+"""The steps every CI run shares: its folders, the agent's run with a redacted transcript, and its report."""
 
 from collections.abc import Sequence
 
@@ -25,8 +23,7 @@ from fathom.use_cases.interfaces import (
 from fathom.use_cases.rules.run import redact
 from fathom.use_cases.store import clear_path
 
-TRANSCRIPT = "claude.log"  # the agent's transcript, redacted, in the output folder (the name the action documents)
-# What an earlier run leaves in the output folder, besides the context and the agent's folder.
+TRANSCRIPT = "claude.log"  # the name the action documents
 LEFT_BEHIND = ("result.json", "report.md", TRANSCRIPT, "heatmap.md")
 
 
@@ -36,9 +33,7 @@ def start_run(
     runner: Runner,
     settings: Settings,
 ) -> RunFolders:
-    """The folders of a run on the settings' workspace (a full git checkout), with its outputs in their output folder,
-    made afresh: an earlier run's context, agent folder and outputs removed. The runner's step outputs name the output
-    folder and the result. RunFailed when the workspace is not a git checkout, or is a shallow one."""
+    """The run's folders on the workspace, made afresh; RunFailed unless it is a full git checkout."""
     try:
         git.toplevel()
     except HeatmapError:
@@ -78,8 +73,7 @@ def run_agent(
     task: AgentTask,
     writable: Sequence[str] = (),
 ) -> None:
-    """Run the agent on `task` (it may also write under `writable`), and keep its transcript in the output folder,
-    redacted of the environment's secrets. The log shows the transcript, and warns when the agent failed."""
+    """Run the agent on `task` and keep its transcript, redacted, in the output folder."""
     log.step("Run the agent: %s" % task.goal)
     run = agent.run(task, folders, list(writable))
     transcript, _ = redact(run.transcript, env.secrets())
@@ -96,8 +90,7 @@ def report_run(
     title: str,
     outputs: StepOutputs,
 ) -> None:
-    """Report the run to its runner: its step `outputs`, and its report (report.md in the output folder) in the job
-    summary, under `title`."""
+    """Report the run's step `outputs`, and its report under `title` in the job summary."""
     runner.set_outputs(outputs)
     runner.add_summary(title, fs.read_text(fs.join(folders.out, "report.md")))
 

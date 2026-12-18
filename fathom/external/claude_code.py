@@ -1,25 +1,4 @@
-"""Claude Code, the agent of a CI run: its CLI, installed with npm when it is missing, run sandboxed on a task. It is
-the use cases' Agent interface, and everything about the claude CLI stays here: its install, settings, flags,
-environment and prompt, and the skills it follows (fathom's own, copied into the run's context, where the prompt
-points it).
-
-The sandbox, in layers, since the agent reads untrusted text (PR diffs and bodies, commit messages, comments):
-- `claude --restricted --strict-mcp-config`: no shell, no web, no repository or user settings, hooks or MCP servers;
-- an environment of only what it needs to reach the API (never GH_TOKEN or a runner's token), and stdin from /dev/null;
-- no instructions from the checkout: no CLAUDE.md, AGENTS.md or .claude/rules, and no skills. Restricted mode already
-  skips them (Claude Code 2.1.328, verified with a canary checkout), but its docs don't promise it, so
-  CLAUDE_CODE_DISABLE_CLAUDE_MDS and CLAUDE_SETTINGS exclude them explicitly. Re-check with a canary checkout when
-  bumping CLAUDE_CODE_VERSION (fathom/settings.py);
-- file tools confined to the workspace and the context (read) and the agent's folders (write): by restricted mode, by
-  Edit() rules, and independently by the `fathom guard` PreToolUse hook (real paths), which denies on any failure.
-
-Credentials come from the run's Settings: an API key or an OAuth token, Bedrock or Vertex, or keyless workload identity
-federation. With federation, Claude Code trades this GitHub Actions job's OIDC token, read from a file, for a
-short-lived credential, and trades a new one before that expires. GitHub's tokens last five minutes and serve one trade
-each, so this gateway fetches them outside the sandbox, writes a new one every OIDC_REFRESH_SECONDS while the agent
-runs, and removes the file after. The file sits outside every folder the agent can reach, and the agent never gets the
-request token that mints new ones (it isn't PASSED_THROUGH).
-"""
+"""Claude Code, the CI agent: the claude CLI, installed with npm and run sandboxed on a task, and its credentials."""
 
 import json
 import os
@@ -48,21 +27,18 @@ from fathom.use_cases.interfaces import (
 from fathom.use_cases.store import clear_path
 
 PACKAGE = "@anthropic-ai/claude-code"
-# Only what Claude Code needs to authenticate and reach the API: never GH_TOKEN or a runner's token.
+# Only what Claude Code needs to reach the API: never GH_TOKEN or a runner's token.
 PASSED_THROUGH = re.compile(
     r"^(PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z]+|TMPDIR|TERM|ANTHROPIC_[A-Z0-9_]+|CLAUDE_CODE_USE_[A-Z]+"
     r"|CLAUDE_CODE_OAUTH_TOKEN|CLAUDE_CODE_SKIP_[A-Z]+_AUTH|AWS_[A-Z0-9_]+|GOOGLE_[A-Z0-9_]+|CLOUD_ML_REGION"
     r"|VERTEX_REGION_[A-Z0-9_]+|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE)$"
 )
-# Workload identity federation: the audience the job's OIDC token is for; how often a new one is written, so that each
-# of Claude Code's trades finds an unused, unexpired one (it trades again 2 minutes before its credential, which lasts
-# at most twice the token's remaining life, expires); and where it goes in the run's output folder, beside the context
-# and the agent's folder and so outside both.
+# GitHub's OIDC tokens last five minutes and serve one trade each, so a fresh one is written this often.
 OIDC_AUDIENCE = "https://api.anthropic.com"
 OIDC_REFRESH_SECONDS = 240
 IDENTITY_TOKEN = ("identity", "token")
 NO_ID_TOKEN = "workload identity federation needs the job's OIDC token: give the job `id-token: write`"
-# Claude Code's settings: no instructions from the checkout under review (memory files, AGENTS.md, rules or skills).
+# Restricted mode already skips the checkout's instructions, but its docs don't promise it: exclude them explicitly.
 CLAUDE_SETTINGS = frozendict(
     {
         "claudeMdExcludes": ("**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md", "**/.claude/rules/**"),
@@ -72,8 +48,6 @@ CLAUDE_SETTINGS = frozendict(
         "permissions": frozendict({"deny": ("Skill",)}),
     }
 )
-# A task's prompt: what to do, then the skill to follow (the atlas's SKILL.md in the context, with a section for CI),
-# what to read and what to write; and the settings' extra prompt.
 TASK_PROMPT = (
     "%(goal)s Read %(context)s/skills/fathom/SKILL.md and follow its 'CI mode' section. Precomputed context: "
     "%(inputs)s. Write %(outputs)s. %(extra)s"
@@ -91,8 +65,7 @@ def github_oidc_token(
     federation: FederationSettings,
     audience: str = OIDC_AUDIENCE,
 ) -> str:
-    """A fresh OIDC token (a JWT) of this GitHub Actions job, for `audience`, requested as the federation settings say.
-    HeatmapError when the job can't get one: it needs the `id-token: write` permission."""
+    """A fresh OIDC token of this GitHub Actions job for `audience`; HeatmapError without `id-token: write`."""
     url, bearer = federation.token_request_url, federation.token_request_token
     if not (url and bearer):
         raise HeatmapError(
@@ -138,8 +111,7 @@ def copy_skills(
     skills: str,
     folders: RunFolders,
 ) -> None:
-    """Put the skills (`skills`, their folder in the fathom checkout) into the run's context, where the prompt sends
-    claude to the one it follows; a copy already there is replaced."""
+    """Copy fathom's skills into the run's context, where the prompt points claude, replacing any copy there."""
     copy = fs.join(folders.context, "skills")
     clear_path(fs, copy)
     fs.copy_tree(skills, copy)
@@ -150,8 +122,7 @@ def write_claude_settings(
     folders: RunFolders,
     guard_command: str,
 ) -> str:
-    """Write Claude Code's settings into the run's context: CLAUDE_SETTINGS, with `guard_command` as the PreToolUse hook
-    of every tool. Their file."""
+    """Write CLAUDE_SETTINGS into the run's context, with `guard_command` hooking every tool; return the file."""
     settings_file = fs.join(folders.context, "claude-settings.json")
     hook = {"type": "command", "command": guard_command}
     fs.write_text(
@@ -166,8 +137,7 @@ def agent_environment(
     folders: RunFolders,
     write_roots: list[str],
 ) -> dict[str, str]:
-    """The agent's environment: the PASSED_THROUGH part of `variables`, the guard's roots (the workspace and the context
-    to read, `write_roots` to write), and no instructions from memory files."""
+    """The agent's environment: the PASSED_THROUGH variables, the guard's roots, and no memory files."""
     environment = {name: value for name, value in variables.items() if PASSED_THROUGH.match(name) and value}
     environment.update(
         FATHOM_GUARD_READ_ROOTS=os.pathsep.join([folders.workspace, folders.context]),
@@ -184,8 +154,7 @@ def claude_command(
     write_roots: list[str],
     agent: AgentSettings,
 ) -> list[str]:
-    """claude's command line for `prompt`: restricted, with the settings in `settings_file`, the CI context, the agent's
-    turn limit and model, the context and agent folders added, and only the read tools and Edit under `write_roots`."""
+    """claude's restricted command line for `prompt`: read tools, and Edit only under `write_roots`."""
     command = [
         "claude",
         "-p",
@@ -218,8 +187,7 @@ def identity_token_file(
     fs: FileSystem,
     folders: RunFolders,
 ) -> str:
-    """Where a federated run keeps the job's OIDC token: in the output folder, beside the context and the agent's
-    folder. HeatmapError when the output folder is in the checkout, where the agent could read the token."""
+    """Where a federated run keeps the job's OIDC token, outside every folder the agent reads; never in the checkout."""
     token = fs.join(folders.out, *IDENTITY_TOKEN)
     workspace = folders.workspace.rstrip(fs.sep) + fs.sep
     if fs.real_path(token).startswith(workspace):
@@ -235,20 +203,18 @@ def wait_for_claude(
     token: Optional[str],
     federation: FederationSettings,
 ) -> str:
-    """claude's transcript, once it ends. With an identity token, a new one is written every OIDC_REFRESH_SECONDS while
-    it runs; a failed refresh is let go, since Claude Code's credential outlives a token and the next refresh may come
-    in time. However the wait ends, claude is stopped if it still runs, and the token's file removed."""
+    """claude's transcript once it ends, refreshing the identity token while it runs and removing it after."""
     try:
         while True:
             try:
                 transcript, _ = process.communicate(timeout=OIDC_REFRESH_SECONDS if token else None)
                 return transcript
-            except subprocess.TimeoutExpired:  # only with a token: the time to refresh it
+            except subprocess.TimeoutExpired:
                 if token is None:
                     raise
                 try:
                     fs.write_text(token, github_oidc_token(federation))
-                except HeatmapError:
+                except HeatmapError:  # the credential outlives a token; the next refresh may come in time
                     pass
     finally:
         if process.poll() is None:
@@ -268,12 +234,12 @@ class ClaudeCodeGateway(Agent):
         install_dir: str,
         skills: str,
     ) -> None:
-        self.fs = fs  # writes the skills, Claude Code's settings and a federated run's identity token
-        self.settings = settings  # the run's: its credentials, the Claude Code, model and turn limit, the extra prompt
-        self.variables = variables  # this process's environment, which the agent gets only the PASSED_THROUGH part of
-        self.guard_command = guard_command  # the PreToolUse hook: fathom's guard, denying on any failure
-        self.install_dir = install_dir  # where npm runs, away from the checkout's .npmrc
-        self.skills = skills  # the skills' folder in the fathom checkout, never the checkout being rated
+        self.fs = fs
+        self.settings = settings
+        self.variables = variables
+        self.guard_command = guard_command
+        self.install_dir = install_dir  # away from the checkout's .npmrc
+        self.skills = skills  # fathom's own, never the rated checkout's
 
     def require(
         self,
@@ -330,7 +296,7 @@ class ClaudeCodeGateway(Agent):
             token = identity_token_file(self.fs, folders)
             try:
                 self.fs.write_text(token, github_oidc_token(self.settings.federation))
-            except HeatmapError as error:  # the agent can't sign in: a failed run, as when claude can't start
+            except HeatmapError as error:
                 return AgentRun(
                     status=1,
                     transcript="could not sign in to Claude: %s" % error,
@@ -347,7 +313,7 @@ class ClaudeCodeGateway(Agent):
                 errors="replace",
                 cwd=folders.workspace,
             )
-        except OSError as error:  # no claude on the agent's PATH
+        except OSError as error:
             if token:
                 self.fs.remove(token)
             return AgentRun(
