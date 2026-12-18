@@ -18,7 +18,7 @@
 | `hides-errors` | 0.5 | Entropy 2.4 | 1 | 0 broad and 1 swallowed exception handlers |
 | `big-files` | 0.4 | Entropy 1.7 | 1 | 1 files over 800 lines |
 | `complex-logic` | 0.3 | Entropy 1.3 | 2 | 2 of 206 functions over complexity 15, mean 3.2 |
-| `mutates-data` | 0.0 | Side Effects & Reversibility 15.5 | 10 | fathom/use_cases/ci.py:80 |
+| `writes-data` | 0.0 | Side Effects & Reversibility 15.5 | 10 | fathom/use_cases/ci.py:80 |
 
 ## Files
 
@@ -64,7 +64,7 @@
 ## Tests
 
 - 97 of 206 functions are reached by a test (47%).
-- 14 linked test files, 3207 lines (1.18 per source line).
+- 14 linked test files, 3210 lines (1.18 per source line).
 - By scale: unit 14.
 
 Functions no test reaches, largest first:

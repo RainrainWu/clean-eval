@@ -16,8 +16,8 @@
 | `hides-errors` | 1.6 | Entropy 20.0 | 1 | 0 broad and 1 swallowed exception handlers |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
 | `complex-logic` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
-| `mutates-data` | 0.0 | Side Effects & Reversibility 4.9 | 3 | fathom/external/claude_code.py:128 |
 | `spawns-processes` | 0.0 | Side Effects & Reversibility 3.3 | 2 | fathom/external/claude_code.py:269 |
+| `writes-data` | 0.0 | Side Effects & Reversibility 4.9 | 3 | fathom/external/claude_code.py:128 |
 
 ## Files
 
@@ -39,7 +39,7 @@
 ## Tests
 
 - 3 of 11 functions are reached by a test (27%).
-- 2 linked test files, 447 lines (1.49 per source line).
+- 2 linked test files, 450 lines (1.50 per source line).
 - By scale: unit 2.
 
 Functions no test reaches, largest first:

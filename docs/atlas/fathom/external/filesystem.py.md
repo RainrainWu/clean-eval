@@ -10,11 +10,11 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 26.3 | Unverified 42.3 | 22 | 4 of 26 functions linked to tests |
-| `mutates-data` | 3.2 | Side Effects & Reversibility 12.7 | 4 | fathom/external/filesystem.py:202; fathom/external/filesystem.py:159 |
+| `writes-data` | 3.2 | Side Effects & Reversibility 12.7 | 4 | fathom/external/filesystem.py:202; fathom/external/filesystem.py:159 |
 | `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.5 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
-| `large-module` | 0.0 | Business Impact 3.1 | 178 | 3% of the repository's code |
+| `large-module` | 0.0 | Business Impact 3.0 | 178 | 3% of the repository's code |
 
 ## Files
 
@@ -35,7 +35,7 @@
 ## Tests
 
 - 4 of 26 functions are reached by a test (15%).
-- 1 linked test files, 183 lines (1.03 per source line).
+- 1 linked test files, 186 lines (1.04 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:
