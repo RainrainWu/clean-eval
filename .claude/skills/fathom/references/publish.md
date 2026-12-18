@@ -44,17 +44,22 @@ deleted, so the folder can hold pages of your own.
 
 `readme` also puts a risk map into the `AGENTS.md` of the root and of every folder that holds a module, down to
 `--agents-md-depth` levels below the root (a whole number, `0` for the root only, or `off`; default: the risk model's
-`agents_md_depth`, else 2). It is a section between `<!-- fathom:agents:start -->` and `<!-- fathom:agents:end -->`:
-a table of each module and subfolder the folder holds directly, riskiest first, with its band and score (a subfolder's
+`agents_md_depth`, else 2). It is a section between `<!-- fathom:agents:start -->` and `<!-- fathom:agents:end -->`
+that holds only two things: one sentence on what the folder does (the root: the repository), from the judgement's
+`summaries` ([rate.md](rate.md#judgement)), then a blank line; and a table of each module and subfolder the folder
+holds directly, riskiest first, with its band and score (a subfolder's
 is its riskiest module's, with its module count) and the top 3 labels that drive it. A module links to its card, a
 subfolder to its own `AGENTS.md`, or to the atlas index below the depth. It holds labels only, no evidence: ask for
 that, or open the card.
 
+- A run without a new summary for a folder (no judgement, or none for it) keeps the one its section holds, checked
+  again; a section without one is just the table.
 - The section replaces fathom's earlier one in place, or is appended to the file, or makes a new file; nothing outside
   the markers changes, and a file is written only when its text changed.
 - A folder that no longer gets a map (beyond the depth, or `off`) loses its section, and a file left empty is
   deleted. Only folders that hold rated code are looked at, and a symlinked `AGENTS.md` is never touched.
-- Agents read `AGENTS.md` as instructions, so a map holds only bands, numbers, labels and module paths of plain
+- Agents read `AGENTS.md` as instructions, so a map holds only a summary of plain prose, bands, numbers, labels and
+  module paths of plain
   characters (letters, digits, `.`, `_`, `-`, parentheses; no `..`, at most 200 characters). A module with any other
   path is left out, and `readme` names it.
 - Claude Code reads `CLAUDE.md`, not `AGENTS.md`: a Claude Code repository imports it with a `CLAUDE.md` of `@AGENTS.md`

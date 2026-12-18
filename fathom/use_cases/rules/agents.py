@@ -1,10 +1,16 @@
 """The AGENTS.md risk maps: which folders get one at a depth, each folder's rows riskiest first, and the section fathom
-keeps between its markers in a folder's AGENTS.md. Agents read AGENTS.md as instructions, so a section holds only what
-can't carry any: bands, numbers, labels from the closed vocabulary and module paths that pass `SAFE_PATH`."""
+keeps between its markers in a folder's AGENTS.md: the folder's summary, then its table. Agents read AGENTS.md as
+instructions, so a section holds only what can't carry any: a summary of plain prose (a FolderSummary), bands, numbers,
+labels from the closed vocabulary and module paths that pass `SAFE_PATH`."""
 
 import re
-from collections.abc import Collection
+from collections.abc import (
+    Collection,
+    Mapping,
+)
 from typing import Optional
+
+from pydantic import ValidationError
 
 from fathom.domain.atlas import (
     AgentsRow,
@@ -12,7 +18,10 @@ from fathom.domain.atlas import (
 )
 from fathom.domain.errors import HeatmapError
 from fathom.domain.policy import Policy
-from fathom.domain.rating import ModuleRating
+from fathom.domain.rating import (
+    FolderSummary,
+    ModuleRating,
+)
 from fathom.use_cases.rules.atlas import (
     INDEX,
     card_link,
@@ -31,6 +40,7 @@ MARKER_LINES = tuple(re.compile("^%s$" % re.escape(marker), re.MULTILINE) for ma
 SAFE_PATH = re.compile(r"[A-Za-z0-9_()-][A-Za-z0-9._()-]*(/[A-Za-z0-9_()-][A-Za-z0-9._()-]*)*")
 SAFE_DOTFILE = re.compile(r"\.[A-Za-z0-9_()-][A-Za-z0-9._()-]*")  # a segment like `.github`
 MAX_PATH_LENGTH = 200
+ROOT_KEY = "."  # the root folder's key in a judgement's summaries
 
 
 def safe_path(
@@ -157,8 +167,9 @@ def agents_section(
     modules: Collection[ModuleRating],
     depth: int,
     atlas: str,
+    summary: Optional[str] = None,
 ) -> AgentsSection:
-    """`folder`'s risk map: a row for each module or subfolder it holds directly, riskiest first."""
+    """`folder`'s risk map: its `summary`, and a row for each module or subfolder it holds directly, riskiest first."""
     groups: dict[str, list[ModuleRating]] = {}
     for module in modules:
         if module.name.startswith(folder + "/") or not folder:
@@ -173,8 +184,53 @@ def agents_section(
             rows.append(subfolder_agents_row(full, group, folder, depth, atlas.strip("/")))
     return AgentsSection(
         folder=folder,
+        summary=summary,
         rows=sorted(rows, key=lambda row: (-row.overall, row.name)),
     )
+
+
+def summary_key(
+    folder: str,
+) -> str:
+    """The key of `folder`'s sentence in a judgement's summaries: its path, ROOT_KEY for the root."""
+    return folder or ROOT_KEY
+
+
+def section_summary(
+    text: Optional[str],
+) -> Optional[str]:
+    """The summary of fathom's section in an AGENTS.md `text`: the paragraph after the start marker, when it is plain
+    prose (a FolderSummary) and a blank line ends it; None without one."""
+    span = section_span(text) if text else None
+    if text is None or span is None:
+        return None
+    paragraph, blank, _ = text[span[0] : span[1]].partition("\n")[2].partition("\n\n")
+    if not blank:
+        return None
+    try:
+        return FolderSummary(
+            text=paragraph,
+        ).text
+    except ValidationError:
+        return None
+
+
+def folder_summary(
+    folder: str,
+    summaries: Mapping[str, str],
+    existing: Optional[str],
+) -> Optional[str]:
+    """`folder`'s summary: the judgement's new sentence (`summaries`, by summary_key) when it has a valid one, else the
+    one its `existing` AGENTS.md text holds, checked again; None when neither."""
+    sentence = summaries.get(summary_key(folder))
+    if sentence is not None:
+        try:
+            return FolderSummary(
+                text=sentence,
+            ).text
+        except ValidationError:
+            pass
+    return section_summary(existing)
 
 
 def section_span(

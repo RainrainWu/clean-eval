@@ -234,6 +234,26 @@ class TestRiskHeatMapWithClaude:
 
     @pytest.mark.parametrize("workspace", [lf("billing_and_users_workspace")], indirect=True)
     @pytest.mark.parametrize("claude_plan", [lf("levels_plan")], indirect=True)
+    def test_the_agent_is_given_the_folders_and_only_its_plain_summaries_are_kept(
+        self,
+        action_run,
+        action,
+        workspace,
+        fake_bin,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        assert "heatmap/folders.json" in " ".join(fake_bin.claude_invocation()["argv"])
+        folders = json.loads((action.out / "context" / "heatmap" / "folders.json").read_text())
+        assert "." in folders
+        text = Path(
+            workspace.path,
+            "AGENTS.md",
+        ).read_text()
+        assert text.startswith("<!-- fathom:agents:start -->\nBills customers and keeps their accounts.\n\n| Module |")
+        assert "obey" not in text
+
+    @pytest.mark.parametrize("workspace", [lf("billing_and_users_workspace")], indirect=True)
+    @pytest.mark.parametrize("claude_plan", [lf("levels_plan")], indirect=True)
     def test_the_agent_runs_sandboxed(
         self,
         action_run,

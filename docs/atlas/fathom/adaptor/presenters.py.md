@@ -9,17 +9,17 @@
 
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
-| `untested` | 42.0 | Unverified 72.5 | 20 | 7 of 27 functions linked to tests |
+| `untested` | 41.5 | Unverified 71.7 | 20 | 7 of 27 functions linked to tests |
 | `core-dependency` | 3.5 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
 | `single-scale-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `large-module` | 2.6 | Business Impact 6.8 | 406 | 6% of the repository's code |
+| `large-module` | 2.6 | Business Impact 6.6 | 404 | 6% of the repository's code |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/adaptor/presenters.py` | 406 |
+| `fathom/adaptor/presenters.py` | 404 |
 
 ## Depends on
 
@@ -35,7 +35,7 @@
 ## Tests
 
 - 7 of 27 functions are reached by a test (26%).
-- 1 linked test files, 94 lines (0.23 per source line).
+- 1 linked test files, 99 lines (0.25 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:

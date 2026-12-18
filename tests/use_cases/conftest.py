@@ -246,17 +246,18 @@ def report_presenter(
 def atlas_presenter(
     request,
 ):
-    """An AtlasPresenter: a card is the card marker and its module's name, the index its fingerprint's comment;
-    `request.param` configures it (configure_mock's keywords)."""
+    """An AtlasPresenter: a card is the card marker and its module's name, the index its fingerprint's comment, an
+    AGENTS.md section its summary and a blank line (when it has one), then each row's name and link; `request.param` configures it (configure_mock's keywords)."""
     mock = create_autospec(AtlasPresenter, instance=True)
     mock.configure_mock(
         **{
             "card.side_effect": lambda card: "%s\n# %s\n" % (CARD_MARKER, card.module),
             "index.side_effect": lambda index: "<!-- fathom:atlas fingerprint=%s -->\n" % index.fingerprint,
             "agents_section.side_effect": lambda section: (
-                "%s\n%s\n%s\n"
+                "%s\n%s%s\n%s\n"
                 % (
                     AGENTS_MARKERS[0],
+                    section.summary + "\n\n" if section.summary else "",
                     " ".join("%s=%s" % (row.name, row.link) for row in section.rows),
                     AGENTS_MARKERS[1],
                 )
@@ -602,6 +603,13 @@ def agents_md_files():
         "/repo/src/core/AGENTS.md": stale,
         "/repo/src/api/AGENTS.md": "# The API\n",
     }
+
+
+@pytest.fixture
+def folder_summaries():
+    """A judgement's summaries of the atlas ratings' folders: the root's (by its key ".") and src's, plus one of a
+    folder deeper than any map (src/core)."""
+    return {".": "Rates the shop.", "src": "Serves the shop.", "src/core": "The core."}
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
 """The rating models (domain/rating.py): score ranges, assignments that are validated, facts that survive JSON, and
-a reviewer's judgement, whose levels that don't validate are dropped, not raised."""
+a reviewer's judgement, whose levels and summaries that don't validate are dropped, not raised, and a folder's summary."""
 
 import pytest
 from pydantic import ValidationError
@@ -7,6 +7,7 @@ from pytest_lazy_fixtures import lf
 
 from fathom.domain.rating import (
     Facts,
+    FolderSummary,
     Label,
     ModuleLabel,
     ModuleRating,
@@ -136,3 +137,50 @@ class TestJudgement:
         judgement,
     ):
         assert judgement.modules == {}
+
+    @pytest.mark.parametrize("judgement", [lf("hostile_summaries")], indirect=True, ids=["hostile"])
+    def test_only_plain_summaries_are_kept(
+        self,
+        judgement,
+    ):
+        assert judgement.summaries == {".": "Rates how risky each module is, and maps it for people and agents."}
+
+
+class TestFolderSummary:
+    """A folder's summary is plain prose of at most 3 lines and 300 characters, its whitespace collapsed."""
+
+    @pytest.mark.parametrize(
+        ("text", "kept"),
+        [
+            ("Rates risk.", "Rates risk."),
+            ("Lit le rôle: «»", None),
+            ("Le rôle d'un dossier (ses modules) & tests? Oui!", "Le rôle d'un dossier (ses modules) & tests? Oui!"),
+            ("Runs `fathom action`; see a/b.", "Runs `fathom action`; see a/b."),
+            ("one\ntwo\nthree", "one two three"),
+            ("x" * 300, "x" * 300),
+            ("x" * 301, None),
+            ("snake_case", None),
+            ("a\u200bb", None),
+        ],
+        ids=[
+            "plain",
+            "guillemets",
+            "unicode letters",
+            "backticks",
+            "three lines",
+            "300",
+            "301",
+            "underscore",
+            "zero width",
+        ],
+    )
+    def test_the_text(
+        self,
+        text,
+        kept,
+    ):
+        if kept is None:
+            with pytest.raises(ValidationError):
+                FolderSummary.model_validate({"text": text})
+        else:
+            assert FolderSummary.model_validate({"text": text}).text == kept

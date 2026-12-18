@@ -82,11 +82,11 @@ Notes:
 ## Risk Heat Map
 
 <!-- fathom:start -->
-<!-- fathom:fingerprint=578ad8f635b8 -->
+<!-- fathom:fingerprint=9b9242a2adce -->
 
-![Risk heat map of fathom at 8f9360d](docs/risk-heatmap.svg)
+![Risk heat map of fathom at ac6329b](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/agents-md` at `8f9360d` (2026-12-17), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/agents-md` at `ac6329b` (2026-12-18), not a verdict. Regenerate with the `fathom` skill.
 
 What drives the riskiest modules:
 
@@ -94,7 +94,7 @@ What drives the riskiest modules:
 - 🟠 `fathom/domain/atlas.py` 69: `untested`, `core-dependency`
 - 🟠 `fathom/use_cases` 64: `core-dependency`, `large-module`, `untested`
 - 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`
-- 🟠 `fathom/external/cli.py` 54: `untested`, `core-dependency`, `large-module`
+- 🟠 `fathom/external/cli.py` 53: `untested`, `core-dependency`, `large-module`
 - 🟠 `fathom/adaptor/presenters.py` 51: `untested`, `core-dependency`, `single-scale-tests`
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100

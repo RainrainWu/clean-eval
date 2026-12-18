@@ -225,7 +225,26 @@ class TestRateTwoLanguages:
 @pytest.mark.parametrize("history", [lf("app_with_readme_history")], indirect=True)
 class TestReadme:
     """`readme` writes the heat map into the README's section and the diagram once, then leaves them alone while the
-    ratings stay the same."""
+    ratings stay the same; an AGENTS.md keeps the summary a judgement gave it."""
+
+    def test_a_summary_is_kept_by_a_run_without_a_judgement(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        data, judgement = str(tmp_path / "data.json"), tmp_path / "judgement.json"
+        judgement.write_text(json.dumps({"summaries": {".": "An app."}}))
+        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
+        assert run_cli("readme", data, "--judgement", str(judgement), cwd=repo.path).returncode == 0
+        agents = Path(
+            repo.path,
+            "AGENTS.md",
+        )
+        first = agents.read_text()
+        assert first.startswith("<!-- fathom:agents:start -->\nAn app.\n\n| Module |")
+        assert run_cli("readme", data, cwd=repo.path).returncode == 0
+        assert agents.read_text() == first
 
     def test_readme_is_written_once_then_left_alone(
         self,
@@ -240,8 +259,9 @@ class TestReadme:
         assert json.loads(status.read_text())["readme_changed"]
         assert json.loads(status.read_text())["atlas_changed"]
         assert json.loads(status.read_text())["agents_changed"]
+        assert json.loads((tmp_path / "folders.json").read_text()) == ["."]
         assert (
-            "## Risk map"
+            "| Module | Risk | What drives it |"
             in Path(
                 repo.path,
                 "AGENTS.md",

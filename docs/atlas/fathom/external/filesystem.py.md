@@ -15,7 +15,7 @@
 | `deletes-files` | 2.4 | Side Effects & Reversibility 9.5 | 2 | fathom/external/filesystem.py:213 |
 | `writes-files` | 0.8 | Side Effects & Reversibility 3.2 | 2 | fathom/external/filesystem.py:168 |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
-| `large-module` | 0.0 | Business Impact 3.0 | 179 | 3% of the repository's code |
+| `large-module` | 0.0 | Business Impact 2.9 | 179 | 3% of the repository's code |
 
 ## Files
 

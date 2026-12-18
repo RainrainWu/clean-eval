@@ -511,8 +511,8 @@ class AtlasPresenter(ABC):
         section: AgentsSection,
     ) -> str:
         """A folder's risk map, the section fathom keeps in its AGENTS.md: between the two AGENTS_MARKERS
-        (`use_cases/rules/agents.py`), ending with a newline, and holding only the section's bands, numbers, labels and
-        names, which agents read as instructions."""
+        (`use_cases/rules/agents.py`), ending with a newline: the folder's summary when there is one, a blank line, and
+        the table of its rows, holding only their bands, numbers, labels and names. Agents read it as instructions."""
 
 
 class RunLog(ABC):

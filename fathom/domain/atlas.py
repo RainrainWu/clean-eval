@@ -2,7 +2,10 @@
 
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import (
+    BaseModel,
+    field_validator,
+)
 
 from fathom.domain.policy import (
     Band,
@@ -10,6 +13,7 @@ from fathom.domain.policy import (
     Score,
 )
 from fathom.domain.rating import (
+    FolderSummary,
     Label,
     ModuleFile,
     ModuleFunction,
@@ -86,11 +90,26 @@ class AgentsRow(BaseModel):
 
 
 class AgentsSection(BaseModel):
-    """A folder's risk map, the section fathom keeps in its AGENTS.md: the modules and subfolders it holds, riskiest
-    first."""
+    """A folder's risk map, the section fathom keeps in its AGENTS.md: what the folder does in one sentence (a
+    FolderSummary's text, when there is one), and the modules and subfolders it holds, riskiest first."""
 
     folder: str  # relative to the repository; "" is its root
+    summary: Optional[str] = None
     rows: list[AgentsRow] = []
+
+    @field_validator("summary", mode="before")
+    @classmethod
+    def plain_summary(
+        cls,
+        summary: object,
+    ) -> Optional[str]:
+        return (
+            None
+            if summary is None
+            else FolderSummary(
+                text=summary,
+            ).text
+        )
 
 
 class AtlasUpdate(BaseModel):
