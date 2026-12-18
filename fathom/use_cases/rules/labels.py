@@ -124,7 +124,7 @@ def structure_detail(
                 % (round(long_share * n), n, policy.long_func_lines, longest)
             ],
         ),
-        Label.BRANCHY: (
+        Label.INTRICATE_LOGIC: (
             round(cx_share * n),
             [
                 "%d of %d functions over complexity %d, mean %.1f"

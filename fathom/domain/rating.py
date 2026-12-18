@@ -225,7 +225,7 @@ class Label(StrEnum):
     BUSINESS_CRITICAL = "business-critical"
     LARGE_MODULE = "large-module"
     LONG_FUNCTIONS = "long-functions"
-    BRANCHY = "branchy"
+    INTRICATE_LOGIC = "intricate-logic"
     SILENT_FAILURES = "silent-failures"
     UNTYPED = "untyped"
     TANGLED = "tangled"
@@ -257,8 +257,8 @@ TERM_LABELS = frozendict(
         (Aspect.EFFECTS, "dependents"): Label.CORE_DEPENDENCY,
         (Aspect.ENTROPY, "long_funcs"): Label.LONG_FUNCTIONS,
         (Aspect.ENTROPY, "longest_func"): Label.LONG_FUNCTIONS,
-        (Aspect.ENTROPY, "complex_funcs"): Label.BRANCHY,
-        (Aspect.ENTROPY, "avg_complexity"): Label.BRANCHY,
+        (Aspect.ENTROPY, "complex_funcs"): Label.INTRICATE_LOGIC,
+        (Aspect.ENTROPY, "avg_complexity"): Label.INTRICATE_LOGIC,
         (Aspect.ENTROPY, "exceptions"): Label.SILENT_FAILURES,
         (Aspect.ENTROPY, "untyped"): Label.UNTYPED,
         (Aspect.ENTROPY, "coupling"): Label.TANGLED,

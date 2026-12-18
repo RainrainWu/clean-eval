@@ -90,7 +90,7 @@ Each label gathers terms of the four static formulas above:
 | Side Effects | migrations | `schema` |
 | Side Effects | dependents | `core-dependency` |
 | Entropy | long functions, longest function | `long-functions` |
-| Entropy | complex functions, mean complexity | `branchy` |
+| Entropy | complex functions, mean complexity | `intricate-logic` |
 | Entropy | exceptions | `silent-failures` |
 | Entropy | untyped | `untyped` |
 | Entropy | coupling | `tangled` |
