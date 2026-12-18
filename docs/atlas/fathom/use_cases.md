@@ -17,7 +17,7 @@
 | `tangled` | 0.9 | Entropy 4.2 | 6 | depends on 6 modules |
 | `silent-failures` | 0.5 | Entropy 2.4 | 1 | 0 broad and 1 swallowed exception handlers |
 | `big-files` | 0.4 | Entropy 1.7 | 1 | 1 files over 800 lines |
-| `branchy` | 0.3 | Entropy 1.3 | 2 | 2 of 206 functions over complexity 15, mean 3.2 |
+| `intricate-logic` | 0.3 | Entropy 1.3 | 2 | 2 of 206 functions over complexity 15, mean 3.2 |
 | `writes-data` | 0.0 | Side Effects & Reversibility 15.5 | 10 | fathom/use_cases/ci.py:80 |
 
 ## Files

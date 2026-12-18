@@ -17,7 +17,7 @@
 | `launches-jobs` | 1.5 | Side Effects & Reversibility 4.0 | 1 | fathom/external/claude_code.py:306 |
 | `calls-services` | 0.6 | Side Effects & Reversibility 1.6 | 1 | fathom/external/claude_code.py:269 |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
-| `branchy` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
+| `intricate-logic` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
 | `large-module` | 0.0 | Business Impact 5.1 | 300 | 5% of the repository's code |
 
 ## Files

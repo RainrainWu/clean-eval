@@ -12,7 +12,7 @@
 | `business-critical` | 13.0 | Business Impact 18.2 |  | its name matches a core-flow keyword |
 | `core-dependency` | 13.0 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
 | `untested` | 3.6 | Unverified 25.0 | 3 | 3 of 6 functions linked to tests |
-| `branchy` | 2.2 | Entropy 15.3 | 1 | 1 of 6 functions over complexity 15, mean 6.7 |
+| `intricate-logic` | 2.2 | Entropy 15.3 | 1 | 1 of 6 functions over complexity 15, mean 6.7 |
 | `silent-failures` | 1.6 | Entropy 11.1 | 1 | 1 broad and 0 swallowed exception handlers |
 | `large-module` | 1.3 | Business Impact 1.9 | 109 | 2% of the repository's code |
 | `narrow-tests` | 0.7 | Unverified 5.0 |  | its linked tests reach one scale at most |
