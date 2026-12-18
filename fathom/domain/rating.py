@@ -408,7 +408,7 @@ class AspectLevel(BaseModel):
 # few punctuation marks, nothing that makes a link, an image, HTML or fathom's markers.
 MAX_SUMMARY = 300
 MAX_SUMMARY_LINES = 3
-SUMMARY_TEXT = re.compile(r"(?:[^\W_]|[ .,;:'\"()/&`?!-])+")
+SUMMARY_TEXT = re.compile(r"(?:\w|[ .,;:'\"()/&`?!-])+")
 
 
 class FolderSummary(BaseModel):

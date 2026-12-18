@@ -159,7 +159,7 @@ class TestFolderSummary:
             ("one\ntwo\nthree", "one two three"),
             ("x" * 300, "x" * 300),
             ("x" * 301, None),
-            ("snake_case", None),
+            ("snake_case", "snake_case"),
             ("a\u200bb", None),
         ],
         ids=[
