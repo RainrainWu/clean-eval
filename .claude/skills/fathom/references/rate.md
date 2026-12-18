@@ -86,7 +86,7 @@ Each label gathers terms of the four static formulas above:
 | Business Impact | dependents | `core-dependency` |
 | Business Impact | core-flow name | `business-critical` |
 | Business Impact | size | `large-module` |
-| Side Effects | each kind of write call | `writes-storage`, `mutates-resources`, `updates-index`, `calls-services`, `deletes-data`, `writes-files`, `spawns-processes`, `bypasses-safety` |
+| Side Effects | each kind of write call | `mutates-data` (storage, indexes, files: writes and deletes), `mutates-resources`, `calls-services`, `spawns-processes`, `bypasses-safety` |
 | Side Effects | migrations | `changes-schema` |
 | Side Effects | dependents | `core-dependency` |
 | Entropy | long functions, longest function | `long-functions` |

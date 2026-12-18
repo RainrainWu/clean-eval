@@ -70,8 +70,8 @@ class TestEveryLabel:
     ):
         rating = rate_module(facts, [], policy)
         labels = {label.label: label for label in module_labels(facts, policy, rating.baseline)}
-        assert (labels[Label.WRITES_STORAGE].count, labels[Label.WRITES_STORAGE].evidence) == (
-            3,
+        assert (labels[Label.MUTATES_DATA].count, labels[Label.MUTATES_DATA].evidence) == (
+            8,
             ["src/x/repo.py:88"],
         )
         assert labels[Label.CORE_DEPENDENCY].points.keys() == {Aspect.BUSINESS, Aspect.EFFECTS}

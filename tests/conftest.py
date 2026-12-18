@@ -381,7 +381,7 @@ def atlas_ratings():
             "entropy": 30,
             "unverified": 70,
             "labels": (
-                {"label": "writes-storage", "weight": 30.0, "points": {"effects": 60.0}},
+                {"label": "mutates-data", "weight": 30.0, "points": {"effects": 60.0}},
                 {"label": "untested", "weight": 20.0, "points": {"unverified": 70.0}},
                 {"label": "known-debt", "weight": 0.5, "points": {"entropy": 2.0}},
             ),

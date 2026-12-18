@@ -93,12 +93,16 @@ def effect_detail(
     facts: Facts,
     label: Label,
 ) -> Optional[tuple[Optional[int], list[str]]]:
-    """(count, evidence) of a label of an effect kind, or None for another label."""
-    for (aspect, kind), named in TERM_LABELS.items():
-        if aspect is Aspect.EFFECTS and named is label and kind in facts.effect_counts:
-            example = facts.effect_examples.get(kind)
-            return facts.effect_counts[kind], [example] if example else []
-    return None
+    """(count, evidence) of a label of effect kinds, summed over its kinds, or None for another label."""
+    kinds = [
+        kind
+        for (aspect, kind), named in TERM_LABELS.items()
+        if aspect is Aspect.EFFECTS and named is label and kind in facts.effect_counts
+    ]
+    if not kinds:
+        return None
+    examples = [facts.effect_examples[kind] for kind in kinds if facts.effect_examples.get(kind)]
+    return sum(facts.effect_counts[kind] for kind in kinds), examples
 
 
 def structure_detail(
