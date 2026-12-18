@@ -14,7 +14,7 @@
 | `large-module` | 3.1 | Business Impact 7.8 | 457 | 7% of the repository's code |
 | `narrow-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.5 | Entropy 7.0 | 16 | depends on 16 modules |
-| `writes-files` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/cli.py:417 |
+| `mutates-data` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/cli.py:417 |
 
 ## Files
 

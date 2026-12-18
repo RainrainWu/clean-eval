@@ -10,10 +10,9 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 26.3 | Unverified 42.3 | 22 | 4 of 26 functions linked to tests |
+| `mutates-data` | 3.2 | Side Effects & Reversibility 12.7 | 4 | fathom/external/filesystem.py:202; fathom/external/filesystem.py:159 |
 | `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `core-dependency` | 2.5 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
-| `deletes-data` | 2.4 | Side Effects & Reversibility 9.5 | 2 | fathom/external/filesystem.py:202 |
-| `writes-files` | 0.8 | Side Effects & Reversibility 3.2 | 2 | fathom/external/filesystem.py:159 |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 | `large-module` | 0.0 | Business Impact 3.1 | 178 | 3% of the repository's code |
 

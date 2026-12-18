@@ -12,7 +12,7 @@
 | `core-dependency` | 13.4 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
 | `large-module` | 2.2 | Business Impact 3.0 | 177 | 3% of the repository's code |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
-| `writes-storage` | 0.0 | Side Effects & Reversibility 9.8 | 2 | fathom/external/language_profiles.py:40 |
+| `mutates-data` | 0.0 | Side Effects & Reversibility 9.8 | 2 | fathom/external/language_profiles.py:40 |
 
 ## Files
 
