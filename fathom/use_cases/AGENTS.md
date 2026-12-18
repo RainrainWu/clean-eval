@@ -1,47 +1,43 @@
 # fathom/use_cases
 
-This layer holds exactly two things; `UseCasesHoldInterfacesAndFunctions` in `tests/test_architecture.py` checks it.
-It is business logic only: it knows no external tool. What git, GitHub Actions, Claude Code or a coverage
-report look like (their commands, formats, field names, conventions, limits and error codes) is their gateway's, and
-reaches this layer as domain models.
+Business logic only: it knows no external tool, and receives what git, GitHub Actions, Claude Code or a coverage
+report say as domain models. `UseCasesHoldInterfacesAndFunctions` (`tests/test_architecture.py`) checks its shape.
 
-**1. `interfaces.py`:** the abstract classes of every external utility the business logic uses. Every method is an
-`@abstractmethod`, and its docstring is the contract implementations follow.
-- `Git`, `FileSystem`, `CoverageReport`, `SourceLanguage`, `Agent`, `Environment`, `Clock` and `Runner`
-  are implemented by the gateways in `fathom/external/`.
-- `DiagramPresenter`, `ReportPresenter` and `AtlasPresenter` are implemented by the presenters in `fathom/adaptor/`.
-- `RunLog`, a CI run's log, is implemented by the command line (`fathom/external/cli.py`): the console is the
-  driver's.
+| Module | Holds |
+|---|---|
+| `interfaces.py` | the abstract classes of every external utility; each method's docstring is its contract |
+| `heatmap.py` | the feature: rate, level, summarize and publish the heat map, the atlas and the AGENTS.md risk maps; the CI run (`run_heatmap_action`) |
+| `store.py` | the files of a run |
+| `ci.py` | what every CI run shares: its folders, the agent's run and redacted transcript, the report to its `Runner` |
+| `rules/` | pure functions over domain models, no interfaces: `heatmap.py`, `labels.py`, `atlas.py`, `agents.py`, `run.py`, `analysis.py` |
 
-**2. Everything else: module-level functions, no classes.**
-- **Use cases** take implementations of the interfaces as parameters, e.g. `rate_working_tree(git, fs, languages,
-  coverage, clock, policy)`. They call only the interfaces' abstract methods, and never build a gateway or import an
-  outer layer. They never name a language either: the command line hands them the languages a rating reads.
-- **The feature:** `heatmap.py` (rate, level, summarize and publish the heat map, the atlas and the AGENTS.md risk
-  maps). It also holds the CI run (`run_heatmap_action`), which the `action` command runs.
-- **Shared:** `store.py` holds the files of a run, and `ci.py` the steps every CI run shares (its folders, the agent's
-  run on its `AgentTask` and its redacted transcript, what the run reports to its `Runner`).
-- **`rules/`** holds the business rules: pure functions over domain models that take no interfaces. They follow the
-  same feature (`heatmap.py`; `labels.py`: what drives each module's risk; `atlas.py`: each module's card and the
-  index; `agents.py`: each folder's risk map in its AGENTS.md, and the only module paths it may render), plus `run.py`
-  (what a CI run's report is cleaned of) and `analysis.py` for reading code.
+**Interfaces and who implements them:**
+- `fathom/external/` gateways: `Git`, `FileSystem`, `CoverageReport`, `SourceLanguage`, `Agent`, `Environment`,
+  `Clock`, `Runner`.
+- `fathom/adaptor/` presenters: `DiagramPresenter`, `ReportPresenter`, `AtlasPresenter`.
+- `fathom/external/cli.py`: `RunLog`, a CI run's log.
 
-**Constraints**
-- Import only the domain, this layer, the stdlib modules in `PURE_IMPORTS`, pydantic, and `fathom.settings`. A use
-  case takes the run's `Settings` as a parameter and never builds one, since building it reads the environment.
-- No I/O and no clock reads; today's date comes from a `Clock`.
-- Take only `sys.stdlib_module_names` from `sys`.
+## Rules
 
-**When a use case needs something new from the outside world**
-1. Declare it as an abstract method in `interfaces.py`, with its contract as the docstring, in the domain's terms: a
-   neutral model in, a neutral model out (`StepOutputs`, never the runner's file format).
-2. Implement it in the gateway or presenter. Implementations expose nothing beyond their interface, and the
-   architecture tests reject extra public methods.
-3. Let the tests stand in for it. A new interface gets a mock fixture in `tests/use_cases/conftest.py`. A new method
-   of `Git`, `FileSystem` or `SourceLanguage` gets the same behavior in the in-memory fakes behind the `git`, `fs` and
-   `language` mocks (`MemoryGit`, `MemoryFileSystem`, `MemoryLanguage` in `tests/use_cases/fakes.py`).
-4. For those three, add a check to the contract tests in `tests/external/test_git.py`, `test_filesystem.py` or
-   `test_languages.py`, which run against both the fake and the gateway.
+- **Module-level functions, no classes** (outside `interfaces.py`).
+- **A use case takes implementations of the interfaces** as parameters (`rate_working_tree(git, fs, languages,
+  coverage, clock, policy)`), calls only their abstract methods, and never builds a gateway or names a language.
+- **Imports:** the domain, this layer, the stdlib modules in `PURE_IMPORTS`, pydantic and `fathom.settings`. A use
+  case takes `Settings` as a parameter and never builds one.
+- **No I/O, no clock reads;** today comes from a `Clock`. From `sys`, only `sys.stdlib_module_names`.
+- **`rules/agents.py`** decides the only module paths a risk map may render, since agents read AGENTS.md as
+  instructions.
 
-**Tests** go in `tests/use_cases/test_<module>.py` and `tests/use_cases/rules/test_<module>.py`. A use case's tests
-pass it the MagicMock fixtures of `tests/use_cases/conftest.py`, never real git or files.
+## Extending: something new from the outside world
+
+1. Declare an abstract method in `interfaces.py`, in domain terms: a neutral model in and out (`StepOutputs`, never
+   the runner's file format).
+2. Implement it in the gateway or presenter, which exposes nothing beyond its interface.
+3. Give it a stand-in: a mock fixture in `tests/use_cases/conftest.py`, and for `Git`, `FileSystem` or
+   `SourceLanguage` the same behaviour in `MemoryGit`, `MemoryFileSystem` or `MemoryLanguage`.
+4. For those three, add a contract check in `tests/external/test_git.py`, `test_filesystem.py` or `test_languages.py`.
+
+## Tests
+
+`tests/use_cases/test_<module>.py` and `tests/use_cases/rules/test_<module>.py`, with the MagicMock fixtures of
+`tests/use_cases/conftest.py`, never real git or files.

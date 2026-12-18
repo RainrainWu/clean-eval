@@ -1,45 +1,34 @@
 # tests
 
-The tests are written for pytest, laid out like the package, and held to the same dependency rule.
-`test_architecture.py` checks them:
-- `TestsMirrorThePackage` checks the layout and the imports;
-- `TestsFollowTheConventions` checks the shape described under "Writing tests";
-- `TestCodeStyle` checks the code style of the root AGENTS.md here as everywhere: no `def _name`, no function over
-  50 lines, none defined inside another, one parameter per line, one argument per line in a class constructor call,
-  one name per line in an import of several, no `Literal` of names where a `StrEnum` belongs, no mutable constant, no
-  single-character parameter names.
+pytest, laid out like the package and held to the same dependency rule. `tests/test_architecture.py` checks the
+layout and imports (`TestsMirrorThePackage`), the shape below (`TestsFollowTheConventions`) and the code style of the
+root `AGENTS.md` (`TestCodeStyle`).
 
 ```bash
-uv run pytest                                            # everything, ~20 s; no network (a fake claude)
-uv run pytest -m "not e2e"                               # skip the subprocess end-to-end tests, ~5 s
-uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestClass::test_x for one test, -k to filter
+uv run pytest                                   # everything, ~20 s, no network (a fake claude)
+uv run pytest -m "not e2e"                      # without the subprocess end-to-end tests, ~5 s
+uv run pytest tests/use_cases/test_heatmap.py   # one module; ::TestClass::test_x for one test, -k to filter
 ```
 
 ## Layout
 
-- **Naming.** `tests/<layer>/.../test_<module>.py` tests `fathom/<layer>/.../<module>.py`. Name a new test module
-  after the module it tests.
-- **Imports.** A layer's tests import only that layer and the inner ones, from `fathom` and from `tests` alike. So
-  use-case tests run against mocks of the interfaces, never real git or files.
-- **Fakes and gateways agree.** In `tests/external/test_git.py`, `test_filesystem.py` and `test_languages.py`,
-  the contract checks take a fixture parametrized over the in-memory fake and the gateway, so each check runs on both.
-  When either changes, extend the contract.
-- **Top-level tests** span the layers: `test_architecture.py` (the architecture rules), `test_action.py`
-  (the GitHub Action's command end to end, run by `action.yml`'s line with a fake `claude`),
-  `test_settings.py` (`fathom/settings.py`, which sits beside the layers, and its match with `action.yml`) and
-  `test_release.py` (the release check).
-- **Packages.** Every test folder needs an `__init__.py`: the layers' test modules share names (`test_heatmap.py`),
-  and the tests import `tests.*`.
-- **Support** holds classes and constants only, no functions. Read and write files with pathlib.
-  - `tests/helpers.py` (no package imports): `Repo`, `FakeBin`, `Dates`, `Contents` (files written into a folder) and
-    `CommandLine` (behind `run_cli`).
-  - `tests/external/fakes.py`: `ClaudeProcess` and `TokenEndpoint`, the claude process and the OIDC endpoint behind
-    `claude_runs` and `oidc_tokens`.
-  - `tests/use_cases/fakes.py`: `MemoryFileSystem`, `MemoryGit` and `MemoryLanguage`.
-  - `tests/architecture.py`: `Codebase`, the code as `test_architecture.py` reads it.
-  - `tests/action.py`: `Action`, which runs the action's command for `test_action.py`.
+- **`tests/<layer>/.../test_<module>.py`** tests `fathom/<layer>/.../<module>.py`, and imports only that layer and
+  the inner ones, so use-case tests run on mocks, never real git or files.
+- **Every test folder has an `__init__.py`:** test modules share names across layers, and tests import `tests.*`.
+- **Top-level tests** span the layers: `test_architecture.py`, `test_action.py` (the action's command end to end,
+  with a fake `claude`), `test_settings.py` (`Settings` and its match with `action.yml`), `test_release.py`.
+- **Fakes and gateways agree:** the contract checks in `tests/external/test_git.py`, `test_filesystem.py` and
+  `test_languages.py` run on both the in-memory fake and the gateway. Extend them when either changes.
 
-## Where the fixtures are
+| Support module | Holds (classes and constants only, no functions) |
+|---|---|
+| `tests/helpers.py` | `Repo`, `FakeBin`, `Dates`, `Contents`, `CommandLine` (no package imports) |
+| `tests/external/fakes.py` | `ClaudeProcess`, `TokenEndpoint` |
+| `tests/use_cases/fakes.py` | `MemoryFileSystem`, `MemoryGit`, `MemoryLanguage` |
+| `tests/architecture.py` | `Codebase`, the code as `test_architecture.py` reads it |
+| `tests/action.py` | `Action`, which runs the action's command |
+
+## Fixtures
 
 | conftest.py | Fixtures |
 |---|---|
@@ -54,71 +43,47 @@ uv run pytest tests/use_cases/test_heatmap.py            # one module; ::TestCla
 
 ### A test module
 
-- **What it holds:** a docstring, imports and `Test*` classes, plus `pytestmark` when it needs one. Nothing else at
-  module level: no constant, no helper, no fixture, no test outside a class.
-- **Static assets are fixtures.** What a test feeds the code or checks against (an environment, files, a repository's
-  history, a payload, a model, an expected structure) is a fixture in the conftest.py at the level of its tests, with
-  a docstring saying what it is. A decorator names it with pytest-lazy-fixtures' `lf`, directly or as an indirect
-  param, and derives a variant with `lfc`:
-  - `@pytest.mark.parametrize("environ", [lf("federated_job")], indirect=True)`;
-  - `lfc(lambda job: {**job, "ANTHROPIC_ORGANIZATION_ID": None}, lf("federated_job"))`.
-  A case's own scalars (an expected message, a variable's name, a count), its `ids`, and a small literal only that
-  case uses stay inline, in its decorator or its test.
-- **One class per unit or behaviour** (`TestPolicyAt`, `TestCollectHistory`), with a docstring saying what it covers.
-  A class holds only `test_*` methods: no helper methods, no fixtures, no setup.
-- **Plain `assert`** and `pytest.raises`. From unittest, only `unittest.mock`.
-- **`@pytest.mark.parametrize`** for a table of cases, so each row runs and reports on its own. Give rows readable
-  `ids`.
-- **Mark subprocess end-to-end tests `e2e`** (`pytestmark = pytest.mark.e2e`), so `-m "not e2e"` stays fast.
+- **Holds only** a docstring, imports, `Test*` classes, and `pytestmark` if needed: no module-level constant, helper,
+  fixture or test.
+- **One class per unit or behaviour** (`TestPolicyAt`), with a docstring. It holds only `test_*` methods.
+- **Plain `assert` and `pytest.raises`.** From unittest, only `unittest.mock`.
+- **A table of cases is `@pytest.mark.parametrize`,** with readable `ids`.
+- **Subprocess end-to-end tests are marked `e2e`** (`pytestmark = pytest.mark.e2e`).
+- **Files** are read and written with pathlib.
 
 ### Fixtures
 
-- **Fixtures live in `conftest.py`**, at the level of the tests that share them:
-  - `tests/conftest.py` for every layer (domain models, repositories, fake executables) and for the top-level tests;
-  - `tests/<layer>/conftest.py` for one layer, and a deeper `conftest.py` for one folder.
-  Put a fixture as low as its users allow, and move it up when another folder needs it.
-- **Customise a fixture through `request.param`.**
-  - The fixture reads `getattr(request, "param", <default>)`.
-  - A test sets it with `@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)`, on the test method or on
-    the class (every test in the class gets it).
-  - pytest refuses a method that parametrizes a name its class already does, so give such a test a class of its own.
-  - `indirect=["history"]` mixes an indirect param with plain ones.
-- **Data fixtures feed dependency fixtures.**
-  - Data fixtures hold the inputs: `files`, `history`, `today`, `environ`, `policy`, `facts`, `source_files`,
-    `ratings`, `judgement`.
-  - The fixtures built on them follow their customisation: `fs` from `files`, `git` and `shas` from `history`,
-    `clock` from `today`, `heatmap` and `rating` from `ratings`.
-- **Design a fixture for reuse:** a sensible default, one obvious shape for its param, and a docstring that says both.
-- **Several variants in one test:** derive them from the fixture's value with the model's own API
-  (`facts.model_copy(update={"tooling": True})`).
-- **Expensive shared state** gets a wider `scope` (`"module"`, `"class"`). Parametrize it with `scope="class"` when its
-  input varies by class.
+- **Static assets are fixtures** in the `conftest.py` at the level of their tests, with a docstring: an environment,
+  files, a history, a payload, a model, an expected structure. A case's own scalars, `ids` and small one-off literals
+  stay inline.
+- **Name them in a decorator** with pytest-lazy-fixtures: `lf("federated_job")`, or a variant with
+  `lfc(lambda job: {**job, "ANTHROPIC_ORGANIZATION_ID": None}, lf("federated_job"))`.
+- **Put a fixture as low as its users allow;** move it up when another folder needs it.
+- **Customise through `request.param`:** the fixture reads `getattr(request, "param", <default>)`, and a test sets it
+  with `@pytest.mark.parametrize("<fixture>", [<value>], indirect=True)` (`indirect=["history"]` mixes in plain params).
+  pytest refuses a method that parametrizes a name its class already does: give that test its own class.
+- **Data fixtures feed dependency fixtures:** `fs` from `files`, `git` and `shas` from `history`, `clock` from
+  `today`, `heatmap` and `rating` from `ratings`.
+- **Design for reuse:** a sensible default, one obvious param shape, a docstring that says both.
+- **Variants in one test** come from the model's own API (`facts.model_copy(update={"tooling": True})`).
+- **Expensive shared state** gets a wider `scope`, parametrized with `scope="class"` when its input varies by class.
 
 ### Mocks
 
-- **External dependencies are MagicMocks, injected.** A use case takes its dependencies as arguments, and its tests
-  pass the fixtures of `tests/use_cases/conftest.py`:
-  - `fs` and `git` are `MagicMock(spec=<interface>, wraps=<in-memory fake>)`. They answer like a file system and a
-    repository, with contents from `files` / `links` and `history`. `memory_fs` and `memory_git` are the fakes
-    behind them, to check what was left behind without recording a call.
-  - `clock` (from `today`), `env` (from `environ`), `agent`, `run_log`, `diagram_presenter` and
-    `report_presenter` are `create_autospec(<interface>, instance=True)`, so a call that doesn't match the interface
-    fails. `request.param` configures them, as `configure_mock`'s keywords:
-    `{"run.return_value": AgentRun(status=1, transcript="..."), "readme_block.return_value": "..."}`.
-- **Assert on the calls** (`runner.add_summary.assert_called_once_with(...)`, `fs.write_text.call_args_list`), and make
-  one call fail with `side_effect`.
-- **Gateways** (`tests/external/`):
-  - Mock what a gateway calls out to (`subprocess.run` of `npm`, `subprocess.Popen` of `claude`, the environment)
-    when the test is about the gateway's own logic.
-  - The git and file-system gateways run against real throwaway repositories and folders, and the language gateways on
-    source text. Their contract tests check that the in-memory fakes behave like the real thing, which a mock can't.
-- **End to end** (`test_action.py`): the action's command runs in a subprocess with a fake `claude` executable
-  (`fake_bin`), so the real Claude Code gateway's sandbox (flags, environment, settings, hook) is checked
-  as a whole.
+- **Use cases get their dependencies injected** as the fixtures of `tests/use_cases/conftest.py`:
+  - `fs` and `git` are `MagicMock(spec=<interface>, wraps=<in-memory fake>)`; `memory_fs` and `memory_git` are the
+    fakes behind them, to check what was left behind.
+  - `clock`, `env`, `agent`, `run_log` and the presenters are `create_autospec(<interface>, instance=True)`,
+    configured through `request.param` as `configure_mock` keywords
+    (`{"run.return_value": AgentRun(status=1, transcript="...")}`).
+- **Assert on the calls** (`runner.add_summary.assert_called_once_with(...)`); make one fail with `side_effect`.
+- **Gateways** mock what they call out to (`subprocess`, the environment) when the test is about their own logic.
+  Git, the file system and the languages run on real repositories, folders and source text.
+- **End to end** (`test_action.py`): the action's command runs in a subprocess with a fake `claude` (`fake_bin`), so
+  the Claude Code gateway's sandbox is checked as a whole.
 
 ### Strictness and types
 
-- **Strictness.** Warnings fail the suite, and markers must be registered in `pyproject.toml`.
-- **Types.** ty checks the tests too, though their own functions need no annotations.
-  - Narrow a value before you use it: `assert x is not None` for an `Optional`, `isinstance` for a union.
-  - Build a deliberately invalid model with `Model.model_validate({...})`, so the call itself type-checks.
+- **Warnings fail the suite;** markers must be registered in `pyproject.toml`.
+- **ty checks the tests,** though their functions need no annotations. Narrow before use (`assert x is not None`,
+  `isinstance`), and build a deliberately invalid model with `Model.model_validate({...})`.
