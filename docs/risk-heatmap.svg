@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-<title id="t">clean-eval risk heat map</title><desc id="d">Tile area is lines of code; colour is the overall risk band at 2c3e39a.</desc>
+<title id="t">clean-eval risk heat map</title><desc id="d">Tile area is lines of code; colour is the overall risk band at 8517509.</desc>
 <style>.t{fill:#e6edf3}</style>
 <rect width="960" height="540" rx="6" fill="#0d1117"/>
 <g><title>fathom/use_cases: overall 64 (High), 2722 lines. Business Impact 82 · Side Effects &amp; Reversibility 45 · Entropy 11 · Unverified 41. Why: core-dependency, large-module, untested</title>
@@ -22,7 +22,7 @@
 <text class="t" x="386.1" y="390.1" font-size="13" font-weight="600">domain/policy.py</text>
 <text class="t" x="386.1" y="407.1" font-size="12">! 35 · 401</text>
 </g>
-<g><title>fathom/domain/rating.py: overall 81 (Critical), 351 lines. Business Impact 61 · Side Effects &amp; Reversibility 30 · Entropy 24 · Unverified 100. Why: untested, core-dependency, hides-errors</title>
+<g><title>fathom/domain/rating.py: overall 81 (Critical), 351 lines. Business Impact 61 · Side Effects &amp; Reversibility 30 · Entropy 24 · Unverified 100. Why: untested, core-dependency, silent-failures</title>
 <rect x="552.2" y="2.0" width="144.0" height="172.9" rx="4" fill="#d03b3b" fill-opacity="0.35" stroke="#d03b3b" stroke-width="2"/>
 <text class="t" x="560.2" y="22.0" font-size="13" font-weight="600">domain/rating.py</text>
 <text class="t" x="560.2" y="39.0" font-size="12">✕ 81 · 351</text>
@@ -76,7 +76,7 @@
 <g><title>fathom/domain/run.py: overall 37 (Moderate), 51 lines. Business Impact 46 · Side Effects &amp; Reversibility 25 · Entropy 16 · Unverified 20. Why: core-dependency</title>
 <rect x="868.5" y="273.4" width="89.5" height="72.7" rx="4" fill="#fab219" fill-opacity="0.35" stroke="#fab219" stroke-width="2"/>
 </g>
-<g><title>fathom/domain/errors.py: overall 42 (Moderate), 33 lines. Business Impact 55 · Side Effects &amp; Reversibility 30 · Entropy 6 · Unverified 25. Why: core-dependency, untested, complex-logic</title>
+<g><title>fathom/domain/errors.py: overall 42 (Moderate), 33 lines. Business Impact 55 · Side Effects &amp; Reversibility 30 · Entropy 6 · Unverified 25. Why: core-dependency, untested, branchy</title>
 <rect x="775.0" y="350.1" width="89.5" height="72.7" rx="4" fill="#fab219" fill-opacity="0.35" stroke="#fab219" stroke-width="2"/>
 </g>
 <g><title>fathom/external/github_actions.py: overall 16 (Low), 31 lines. Business Impact 10 · Side Effects &amp; Reversibility 5 · Entropy 1 · Unverified 22. Why: untested, narrow-tests, core-dependency</title>

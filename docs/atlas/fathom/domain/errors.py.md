@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `core-dependency` | 34.5 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 7 | 7 modules depend on it |
 | `untested` | 4.6 | Unverified 19.7 | 0 | 1 of 1 functions linked to tests |
-| `complex-logic` | 1.5 | Entropy 6.2 | 0 | 0 of 1 functions over complexity 15, mean 10.0 |
+| `branchy` | 1.5 | Entropy 6.2 | 0 | 0 of 1 functions over complexity 15, mean 10.0 |
 | `narrow-tests` | 1.2 | Unverified 5.0 |  | its linked tests reach one scale at most |
 
 ## Files
