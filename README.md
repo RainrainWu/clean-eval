@@ -87,7 +87,7 @@ Tile area is module size (lines of code, tests excluded); colour is the overall 
 
 What drives the riskiest modules:
 
-- 🔴 `fathom/domain/rating.py` 81: `untested`, `core-dependency`, `hides-errors`
+- 🔴 `fathom/domain/rating.py` 81: `untested`, `core-dependency`, `silent-failures`
 - 🟠 `fathom/domain/atlas.py` 69: `untested`, `core-dependency`
 - 🟠 `fathom/use_cases` 64: `core-dependency`, `large-module`, `untested`
 - 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`

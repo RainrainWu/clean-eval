@@ -220,17 +220,17 @@ class Label(StrEnum):
     CALLS_SERVICES = "calls-services"
     LAUNCHES_JOBS = "launches-jobs"
     BYPASSES_SAFETY = "bypasses-safety"
-    CHANGES_SCHEMA = "changes-schema"
+    SCHEMA = "schema"
     CORE_DEPENDENCY = "core-dependency"
     BUSINESS_CRITICAL = "business-critical"
     LARGE_MODULE = "large-module"
     LONG_FUNCTIONS = "long-functions"
-    COMPLEX_LOGIC = "complex-logic"
-    HIDES_ERRORS = "hides-errors"
+    BRANCHY = "branchy"
+    SILENT_FAILURES = "silent-failures"
     UNTYPED = "untyped"
     TANGLED = "tangled"
     BIG_FILES = "big-files"
-    KNOWN_DEBT = "known-debt"
+    TECH_DEBT = "tech-debt"
     UNTESTED = "untested"
     NARROW_TESTS = "narrow-tests"
     NO_INTEGRATION_TESTS = "no-integration-tests"
@@ -253,17 +253,17 @@ TERM_LABELS = frozendict(
         (Aspect.EFFECTS, "subprocess"): Label.CALLS_SERVICES,
         (Aspect.EFFECTS, "job_launch"): Label.LAUNCHES_JOBS,
         (Aspect.EFFECTS, "unsafe"): Label.BYPASSES_SAFETY,
-        (Aspect.EFFECTS, "migrations"): Label.CHANGES_SCHEMA,
+        (Aspect.EFFECTS, "migrations"): Label.SCHEMA,
         (Aspect.EFFECTS, "dependents"): Label.CORE_DEPENDENCY,
         (Aspect.ENTROPY, "long_funcs"): Label.LONG_FUNCTIONS,
         (Aspect.ENTROPY, "longest_func"): Label.LONG_FUNCTIONS,
-        (Aspect.ENTROPY, "complex_funcs"): Label.COMPLEX_LOGIC,
-        (Aspect.ENTROPY, "avg_complexity"): Label.COMPLEX_LOGIC,
-        (Aspect.ENTROPY, "exceptions"): Label.HIDES_ERRORS,
+        (Aspect.ENTROPY, "complex_funcs"): Label.BRANCHY,
+        (Aspect.ENTROPY, "avg_complexity"): Label.BRANCHY,
+        (Aspect.ENTROPY, "exceptions"): Label.SILENT_FAILURES,
         (Aspect.ENTROPY, "untyped"): Label.UNTYPED,
         (Aspect.ENTROPY, "coupling"): Label.TANGLED,
         (Aspect.ENTROPY, "big_files"): Label.BIG_FILES,
-        (Aspect.ENTROPY, "todo"): Label.KNOWN_DEBT,
+        (Aspect.ENTROPY, "todo"): Label.TECH_DEBT,
         (Aspect.UNVERIFIED, "links"): Label.UNTESTED,
         (Aspect.UNVERIFIED, "ratio"): Label.UNTESTED,
         (Aspect.UNVERIFIED, "line_rate"): Label.UNTESTED,

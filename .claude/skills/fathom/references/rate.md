@@ -87,15 +87,15 @@ Each label gathers terms of the four static formulas above:
 | Business Impact | core-flow name | `business-critical` |
 | Business Impact | size | `large-module` |
 | Side Effects | each kind of write call | `writes-data` (storage, indexes, files and cloud data such as S3 objects: writes and deletes), `mutates-resources` (cloud infrastructure and configuration), `calls-services` (HTTP writes, messages, invocations, commands run to completion), `launches-jobs` (background processes, task queues, cloud jobs: work that outlives the call), `bypasses-safety` |
-| Side Effects | migrations | `changes-schema` |
+| Side Effects | migrations | `schema` |
 | Side Effects | dependents | `core-dependency` |
 | Entropy | long functions, longest function | `long-functions` |
-| Entropy | complex functions, mean complexity | `complex-logic` |
-| Entropy | exceptions | `hides-errors` |
+| Entropy | complex functions, mean complexity | `branchy` |
+| Entropy | exceptions | `silent-failures` |
 | Entropy | untyped | `untyped` |
 | Entropy | coupling | `tangled` |
 | Entropy | big files | `big-files` |
-| Entropy | TODOs | `known-debt` |
+| Entropy | TODOs | `tech-debt` |
 | Unverified | links, ratio, line rate | `untested` |
 | Unverified | one scale | `narrow-tests` |
 | Unverified | no integration test | `no-integration-tests` |

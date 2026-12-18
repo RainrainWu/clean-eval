@@ -116,7 +116,7 @@ def structure_detail(
         Label.CORE_DEPENDENCY: (facts.fan_in, ["%d modules depend on it" % facts.fan_in]),
         Label.BUSINESS_CRITICAL: (None, ["its name matches a core-flow keyword"]),
         Label.LARGE_MODULE: (facts.loc, ["%d%% of the repository's code" % round(facts.share * 100)]),
-        Label.CHANGES_SCHEMA: (facts.migrations, ["%d migration files" % facts.migrations]),
+        Label.SCHEMA: (facts.migrations, ["%d migration files" % facts.migrations]),
         Label.LONG_FUNCTIONS: (
             round(long_share * n),
             [
@@ -124,21 +124,21 @@ def structure_detail(
                 % (round(long_share * n), n, policy.long_func_lines, longest)
             ],
         ),
-        Label.COMPLEX_LOGIC: (
+        Label.BRANCHY: (
             round(cx_share * n),
             [
                 "%d of %d functions over complexity %d, mean %.1f"
                 % (round(cx_share * n), n, policy.complex_func, avg_cx)
             ],
         ),
-        Label.HIDES_ERRORS: (
+        Label.SILENT_FAILURES: (
             facts.broad + facts.swallow,
             ["%d broad and %d swallowed exception handlers" % (facts.broad, facts.swallow)],
         ),
         Label.UNTYPED: (None, ["%d%% of functions fully typed" % round((facts.typed_share or 0) * 100)]),
         Label.TANGLED: (facts.fan_out, ["depends on %d modules" % facts.fan_out]),
         Label.BIG_FILES: (facts.big_files, ["%d files over %d lines" % (facts.big_files, policy.big_file_lines)]),
-        Label.KNOWN_DEBT: (facts.todo, ["%d TODO markers" % facts.todo]),
+        Label.TECH_DEBT: (facts.todo, ["%d TODO markers" % facts.todo]),
     }
     return details.get(label, (None, []))
 

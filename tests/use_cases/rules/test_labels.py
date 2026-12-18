@@ -98,7 +98,7 @@ class TestUntestedModule:
         policy,
     ):
         rating = rate_module(facts, [], policy)
-        assert Label.KNOWN_DEBT not in {label.label for label in module_labels(facts, policy, rating.baseline)}
+        assert Label.TECH_DEBT not in {label.label for label in module_labels(facts, policy, rating.baseline)}
 
 
 class TestNeutralTerms:
@@ -117,7 +117,7 @@ class TestNeutralTerms:
     ):
         rating = rate_module(facts, [], policy)
         given = {label.label for label in module_labels(facts, policy, rating.baseline)}
-        assert given.isdisjoint({Label.LONG_FUNCTIONS, Label.COMPLEX_LOGIC, Label.UNTYPED, Label.UNTESTED})
+        assert given.isdisjoint({Label.LONG_FUNCTIONS, Label.BRANCHY, Label.UNTYPED, Label.UNTESTED})
 
     @pytest.mark.parametrize(
         "facts",
