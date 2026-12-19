@@ -394,11 +394,6 @@ class Environment(ABC):
     ) -> list[str]:
         """The paths an os.pathsep-separated variable lists."""
 
-    @abstractmethod
-    def home(
-        self,
-    ) -> str: ...
-
 
 class Clock(ABC):
     @abstractmethod

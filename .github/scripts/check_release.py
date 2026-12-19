@@ -3,11 +3,14 @@
 import re
 import subprocess
 import tomllib
+from typing import Optional
 
 import click
 
 TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?")
 PEP440_PRE = frozendict({"alpha": "a", "beta": "b", "rc": "rc"})
+
+Version = tuple[int, int, int, Optional[str], Optional[int]]  # major, minor, patch, pre-release kind and number
 
 
 class ReleaseError(Exception):
@@ -15,8 +18,8 @@ class ReleaseError(Exception):
 
 
 def parse(
-    tag,
-):
+    tag: str,
+) -> Optional[Version]:
     """(major, minor, patch, pre-release kind or None, pre-release number or None) of a release tag; None otherwise."""
     m = TAG.fullmatch(tag)
     if not m:
@@ -26,24 +29,26 @@ def parse(
 
 
 def precedence(
-    version,
-):
+    version: Version,
+) -> tuple[int, int, int, int, str, int]:
     """Sort key in semver precedence: a pre-release before its release, alpha < beta < rc, then by number."""
     major, minor, patch, kind, number = version
-    return (major, minor, patch, 1, "", 0) if kind is None else (major, minor, patch, 0, kind, number)
+    if kind is None or number is None:
+        return major, minor, patch, 1, "", 0
+    return major, minor, patch, 0, kind, number
 
 
 def python_version(
-    version,
-):
+    version: Version,
+) -> str:
     """The version `uv version` writes to pyproject.toml for a release tag: 1.2.0, or 1.3.0rc1 for v1.3.0-rc.1."""
     major, minor, patch, kind, number = version
     return "%d.%d.%d" % (major, minor, patch) + ("" if kind is None else "%s%d" % (PEP440_PRE[kind], number))
 
 
 def git(
-    *args,
-):
+    *args: str,
+) -> str:
     r = subprocess.run(["git", *args], capture_output=True, text=True)
     if r.returncode:
         raise ReleaseError(
@@ -53,9 +58,9 @@ def git(
 
 
 def check(
-    tag,
-    branch="origin/main",
-):
+    tag: str,
+    branch: str = "origin/main",
+) -> dict[str, str]:
     """The step outputs for releasing `tag`; ReleaseError says why it can't be released."""
     version = parse(tag)
     if version is None:
@@ -84,13 +89,10 @@ def check(
             "%s needs version %s in pyproject.toml, which says %s at that commit: run `uv version %s` "
             "in a PR and tag its merge commit" % (tag, python_version(version), declared, tag[1:])
         )
+    tags = {other: parse(other) for other in git("tag", "--list", "v*").split() if other != tag}
     newer = sorted(
-        (
-            t
-            for t in git("tag", "--list", "v*").split()
-            if t != tag and parse(t) and precedence(parse(t)) >= precedence(version)
-        ),
-        key=lambda tag: precedence(parse(tag)),
+        (other for other, parsed in tags.items() if parsed and precedence(parsed) >= precedence(version)),
+        key=lambda other: precedence(tags[other] or version),
     )
     if newer:
         raise ReleaseError(
@@ -109,10 +111,10 @@ def check(
 @click.option("--branch", default="origin/main", show_default=True, help="the branch releases are cut from")
 @click.pass_context
 def main(
-    context,
-    tag,
-    branch,
-):
+    context: click.Context,
+    tag: str,
+    branch: str,
+) -> None:
     try:
         outputs = check(tag, branch)
     except ReleaseError as error:
