@@ -28,7 +28,7 @@ from fathom.domain.policy import (
 
 
 class Scale(StrEnum):
-    """How widely a test file's tests reach, read from its path."""
+    """How widely a test file's tests reach, read from its path and its tests' marks."""
 
     UNIT = "unit"
     INTEGRATION = "integration"
@@ -100,6 +100,7 @@ class SourceStats(BaseModel):
     typed: Count = 0  # functions with every parameter and the result typed
     broad: Count = 0  # handlers that catch any error
     swallow: Count = 0  # handlers that drop the error and carry on
+    marks: frozenset[str] = frozenset()  # the marks its tests carry ("e2e", "parametrize")
 
 
 class FileSignals(BaseModel):

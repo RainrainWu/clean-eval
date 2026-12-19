@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/external/languages.py`
 
-🟢 **Low 13** · 470 lines in 1 file
+🟢 **Low 13** · 472 lines in 1 file
 
 | Aspect | Score |
 |---|---|
@@ -35,7 +35,7 @@ Minor: 🌀 `tangled` 0.5, 🌀 `intricate-logic` 0.3.
 ## Tests
 
 - 43 of 43 functions are reached by a test (100%).
-- 3 linked test files, 418 lines (0.89 per source line).
+- 3 linked test files, 425 lines (0.90 per source line).
 - By scale: unit 3.
 
 ## Hot spots
@@ -46,4 +46,4 @@ Minor: 🌀 `tangled` 0.5, 🌀 `intricate-logic` 0.3.
 | `resolve` | `fathom/external/languages.py:419` | 19 | 10 |
 | `expand` | `fathom/external/languages.py:303` | 17 | 10 |
 | `import_list` | `fathom/external/languages.py:322` | 16 | 9 |
-| `decorated_from` | `fathom/external/languages.py:155` | 16 | 8 |
+| `stats` | `fathom/external/languages.py:482` | 24 | 7 |

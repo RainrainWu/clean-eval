@@ -500,6 +500,8 @@ class LanguageGateway(SourceLanguage):
         stats.swallow = sum(
             1 for found in self.profile.swallow.finditer(code) if not explained(found, text, self.profile)
         )
+        if self.profile.test_mark is not None:
+            stats.marks = frozenset(found.group("mark") for found in self.profile.test_mark.finditer(code))
         return stats
 
     def effects(

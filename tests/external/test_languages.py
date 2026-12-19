@@ -283,6 +283,20 @@ class TestPythonConstructors:
 
 
 @pytest.mark.parametrize("python_language", ["LanguageGateway", "MemoryLanguage"], indirect=True)
+class TestTestMarks:
+    """The pytest marks a test file's tests carry, for the module or a test; a mark in a string doesn't count."""
+
+    def test_the_marks_of_its_tests(
+        self,
+        python_language,
+        marked_tests,
+    ):
+        stats = python_language.stats(marked_tests)
+        assert stats is not None
+        assert stats.marks == frozenset({"e2e", "parametrize"})
+
+
+@pytest.mark.parametrize("python_language", ["LanguageGateway", "MemoryLanguage"], indirect=True)
 class TestHasCode:
     """A file of only blank lines, comments and string literals holds no code."""
 

@@ -82,7 +82,8 @@ when the graph links a test to it, `ratio` is the linked test files' lines over 
 a Cobertura coverage report in the working tree, averaged with `1 - line rate`. Its file names are mapped to repository
 paths through the report's `<source>` folders, so `--cov=src` reports match; the heat map's notes say which report was
 read and how many rated files it covered. +5 for one test scale only, +10 when Side Effects
-score 40+ and no integration or e2e test is linked. **N/A** (no score, no level): build manifests (GHA workflows,
+score 40+ and no integration or e2e test is linked. A test file's scale comes from its path and its tests' marks
+(pytest's `pytest.mark.e2e`): `e2e` or `end_to_end` is e2e, `integration`, `live` or `smoke` integration; the widest wins. **N/A** (no score, no level): build manifests (GHA workflows,
 pre-commit hooks), infrastructure manifests (terraform, kustomize, helm, k8s) and test code.
 
 ## Labels

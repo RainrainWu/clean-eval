@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/domain/rating.py`
 
-🔴 **Critical 80** · 346 lines in 1 file
+🔴 **Critical 80** · 347 lines in 1 file
 
 | Aspect | Score |
 |---|---|
@@ -44,16 +44,16 @@ Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `keep_valid_entries` | `fathom/domain/rating.py:418` | 31 | 15 |
-| `plain_prose` | `fathom/domain/rating.py:396` | 12 | 8 |
-| `shorten_reason` | `fathom/domain/rating.py:376` | 5 | 2 |
-| `kloc` | `fathom/domain/rating.py:179` | 4 | 1 |
+| `keep_valid_entries` | `fathom/domain/rating.py:419` | 31 | 15 |
+| `plain_prose` | `fathom/domain/rating.py:397` | 12 | 8 |
+| `shorten_reason` | `fathom/domain/rating.py:377` | 5 | 2 |
+| `kloc` | `fathom/domain/rating.py:180` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `keep_valid_entries` | `fathom/domain/rating.py:418` | 31 | 15 |
-| `plain_prose` | `fathom/domain/rating.py:396` | 12 | 8 |
-| `shorten_reason` | `fathom/domain/rating.py:376` | 5 | 2 |
-| `kloc` | `fathom/domain/rating.py:179` | 4 | 1 |
+| `keep_valid_entries` | `fathom/domain/rating.py:419` | 31 | 15 |
+| `plain_prose` | `fathom/domain/rating.py:397` | 12 | 8 |
+| `shorten_reason` | `fathom/domain/rating.py:377` | 5 | 2 |
+| `kloc` | `fathom/domain/rating.py:180` | 4 | 1 |

@@ -341,6 +341,15 @@ def weighted_line_rate(
     return sum(r * w for r, w in rates) / max(sum(w for _, w in rates), 1) if rates else None
 
 
+def test_marks(
+    signals: dict[str, FileSignals],
+    path: str,
+) -> frozenset[str]:
+    """The marks the tests of the test file at `path` carry, if its signals were read."""
+    found = signals.get(path)
+    return found.stats.marks if found is not None and found.stats is not None else frozenset()
+
+
 def module_facts(
     name: str,
     mod_files: list[SourceFile],
@@ -385,7 +394,7 @@ def module_facts(
         linked_test_files=len(test_files),
         linked_test_loc=sum(test_loc.get(t, 0) / max(len(test_mods[t]), 1) for t in test_files),
         test_scales=Counter(
-            (analysis.classify_scale(t) for t in sorted(test_files)),
+            (analysis.classify_scale(t, test_marks(signals, t)) for t in sorted(test_files)),
         ),
         line_rate=weighted_line_rate(mod_files, line_rates),
         na_reason=analysis.not_applicable(name, policy),
@@ -528,7 +537,8 @@ def rate(
         )
     total_loc = sum(f.loc for f in src) or 1
     line_rates = coverage.line_rates if coverage else {}
-    signals = signals_of([f for files in mods.values() for f in files], languages, signals_cache)
+    tests = [f for f in sources.files if f.is_test]
+    signals = signals_of([f for files in mods.values() for f in files] + tests, languages, signals_cache)
     ratings = rate_modules(mods, sources.files, graph, policy, line_rates, total_loc, signals)
     notes.append(coverage_note(coverage, src))
     return Heatmap(

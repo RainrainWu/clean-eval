@@ -128,6 +128,20 @@ class TestRate:
         assert rated.loc_total == 700
 
     @pytest.mark.parametrize(
+        ("source_files", "graph"), [(lf("api_and_core_e2e_sources"), lf("api_and_core_graph"))], indirect=True
+    )
+    def test_a_test_files_marks_set_its_scale(
+        self,
+        demo_sources,
+        graph,
+        language,
+        policy,
+        today,
+    ):
+        api = rate(demo_sources, graph, [language], policy, today, None, None, 2).modules[0]
+        assert api.tests.scales == {"e2e": 1}
+
+    @pytest.mark.parametrize(
         ("source_files", "graph"),
         [
             (
