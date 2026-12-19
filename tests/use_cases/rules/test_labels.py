@@ -18,6 +18,7 @@ from fathom.use_cases.rules.heatmap import (
 from fathom.use_cases.rules.labels import (
     aspect_weights,
     module_labels,
+    structure_detail,
     with_labels,
 )
 
@@ -186,3 +187,16 @@ class TestWithLabels:
         policy,
     ):
         assert with_labels(rating, policy).labels == []
+
+
+@pytest.mark.parametrize("facts", [{"fan_in": 1, "fan_out": 1}], indirect=True, ids=["one each way"])
+class TestOneDependency:
+    """A count of one reads in the singular."""
+
+    def test_one_module_each_way(
+        self,
+        facts,
+        policy,
+    ):
+        assert structure_detail(facts, policy, Label.CORE_DEPENDENCY) == (1, ["1 module depends on it"])
+        assert structure_detail(facts, policy, Label.TANGLED) == (1, ["depends on 1 module"])

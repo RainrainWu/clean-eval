@@ -23,8 +23,8 @@ $dependents
 
 ## Tests
 
-- $reached of $functions functions are reached by a test$coverage.
-- $test_files linked test files, $test_loc lines ($ratio per source line).$scales
+- $reached of $functions reached by a test$coverage.
+- $test_files, $test_loc ($ratio per source line).$scales
 
 $untested## Hot spots
 

@@ -65,16 +65,16 @@ The gateways to git, GitHub Actions, Claude Code, coverage reports, source langu
 | Module | Risk | What drives it |
 |---|---|---|
 | [`coverprofile.py`](../../docs/atlas/fathom/external/coverprofile.py.md) | 🟠 High 61 | `untested`, `core-dependency` |
-| [`cli.py`](../../docs/atlas/fathom/external/cli.py.md) | 🟠 High 53 | `untested`, `core-dependency`, `large-module` |
-| [`agent_guard.py`](../../docs/atlas/fathom/external/agent_guard.py.md) | 🟡 Moderate 36 | `business-critical`, `core-dependency`, `untested` |
+| [`cli.py`](../../docs/atlas/fathom/external/cli.py.md) | 🟠 High 51 | `untested`, `core-dependency`, `large-module` |
 | [`filesystem.py`](../../docs/atlas/fathom/external/filesystem.py.md) | 🟡 Moderate 35 | `untested`, `writes-data`, `narrow-tests` |
-| [`cobertura.py`](../../docs/atlas/fathom/external/cobertura.py.md) | 🟡 Moderate 33 | `untested`, `core-dependency`, `narrow-tests` |
-| [`claude_code.py`](../../docs/atlas/fathom/external/claude_code.py.md) | 🟡 Moderate 32 | `untested`, `narrow-tests`, `core-dependency` |
-| [`languages.py`](../../docs/atlas/fathom/external/languages.py.md) | 🟡 Moderate 26 | `untested`, `narrow-tests`, `core-dependency` |
-| [`environment.py`](../../docs/atlas/fathom/external/environment.py.md) | 🟢 Low 24 | `untested`, `core-dependency`, `narrow-tests` |
-| [`templates.py`](../../docs/atlas/fathom/external/templates.py.md) | 🟢 Low 24 | `untested`, `core-dependency`, `narrow-tests` |
+| [`agent_guard.py`](../../docs/atlas/fathom/external/agent_guard.py.md) | 🟡 Moderate 34 | `business-critical`, `core-dependency`, `untested` |
 | [`language_profiles.py`](../../docs/atlas/fathom/external/language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |
+| [`claude_code.py`](../../docs/atlas/fathom/external/claude_code.py.md) | 🟢 Low 20 | `silent-failures`, `tangled`, `core-dependency` |
+| [`environment.py`](../../docs/atlas/fathom/external/environment.py.md) | 🟢 Low 19 | `untested`, `core-dependency`, `narrow-tests` |
 | [`github_actions.py`](../../docs/atlas/fathom/external/github_actions.py.md) | 🟢 Low 16 | `untested`, `narrow-tests`, `core-dependency` |
-| [`git.py`](../../docs/atlas/fathom/external/git.py.md) | 🟢 Low 15 | `untested`, `narrow-tests`, `core-dependency` |
+| [`languages.py`](../../docs/atlas/fathom/external/languages.py.md) | 🟢 Low 12 | `core-dependency`, `large-module`, `narrow-tests` |
+| [`templates.py`](../../docs/atlas/fathom/external/templates.py.md) | 🟢 Low 12 | `untested`, `narrow-tests`, `core-dependency` |
 | [`__init__.py`](../../docs/atlas/fathom/external/__init__.py.md) | 🟢 Low 10 |  |
+| [`cobertura.py`](../../docs/atlas/fathom/external/cobertura.py.md) | 🟢 Low 10 | `core-dependency`, `untested`, `narrow-tests` |
+| [`git.py`](../../docs/atlas/fathom/external/git.py.md) | 🟢 Low 9 | `core-dependency`, `large-module` |
 <!-- fathom:agents:end -->

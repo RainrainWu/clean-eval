@@ -28,6 +28,10 @@ from fathom.domain.rating import (
     Scores,
     TopFile,
 )
+from fathom.use_cases.rules.wording import (
+    dependents,
+    plural,
+)
 
 
 def clamp(
@@ -96,7 +100,7 @@ def business(
     ev = []
     if facts.tooling:
         ev.append("Tooling path: business impact x %g" % policy.tooling_factor)
-    ev.append("%d modules depend on it; %d%% of repo code" % (facts.fan_in, round(facts.share * 100)))
+    ev.append("%s on it; %d%% of repo code" % (dependents(facts.fan_in), round(facts.share * 100)))
     if facts.keyword:
         ev.append("Name matches a core-flow keyword (pipeline, api, agent, ...)")
     return score, ev
@@ -195,8 +199,15 @@ def entropy(
     ev = []
     if n:
         ev.append(
-            "%d functions: %d%% over %d lines, longest %d lines, %d%% over complexity %d"
-            % (n, round(long_share * 100), policy.long_func_lines, maxfn, round(cx_share * 100), policy.complex_func)
+            "%s: %d%% over %d lines, longest %s, %d%% over complexity %d"
+            % (
+                plural(n, "function"),
+                round(long_share * 100),
+                policy.long_func_lines,
+                plural(maxfn, "line"),
+                round(cx_share * 100),
+                policy.complex_func,
+            )
         )
         ev.append(
             "%d broad and %d swallowed exceptions; %d%% of functions fully typed"
@@ -205,8 +216,13 @@ def entropy(
     else:
         ev.append("No functions to measure (constants, models or empty files); size terms use a neutral value")
     ev.append(
-        "Depends on %d other modules; %d files over %d lines; %d TODO markers"
-        % (facts.fan_out, facts.big_files, policy.big_file_lines, facts.todo)
+        "Depends on %s; %s over %d lines; %s"
+        % (
+            plural(facts.fan_out, "other module"),
+            plural(facts.big_files, "file"),
+            policy.big_file_lines,
+            plural(facts.todo, "TODO marker"),
+        )
     )
     return score, ev
 
@@ -274,9 +290,10 @@ def unverified_evidence(
         ev = ["No functions in the graph; nothing to test"]
     else:
         ev = [
-            "%d of %d functions are linked to tests in the graph" % (facts.linked_functions, facts.graph_functions),
-            "%d lines in the linked test files, shared across the modules they cover (ratio %.2f to %d source lines)"
-            % (round(facts.linked_test_loc), ratio, facts.loc),
+            "%d of %s linked to tests in the graph"
+            % (facts.linked_functions, plural(facts.graph_functions, "function is", "functions are")),
+            "%s in the linked test files, shared across the modules they cover (ratio %.2f to %s)"
+            % (plural(round(facts.linked_test_loc), "line"), ratio, plural(facts.loc, "source line")),
         ]
     if facts.line_rate is not None:
         ev.append("Coverage report: %d%% line rate" % round(facts.line_rate * 100))
