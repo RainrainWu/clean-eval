@@ -311,3 +311,55 @@ class TestReachThroughCalls:
         }
         built = knowledge_graph(source_files, syntax, {"tests/test_core.py": {"src/core.py"}}, set())
         assert built.tested == {"src/core.py::%s" % name: {"tests/test_core.py"} for name in ("run", "step", "detail")}
+
+
+@pytest.mark.parametrize(
+    "source_files",
+    [[{"path": "src/core.py", "loc": 10}, {"path": "tests/test_core.py", "loc": 5, "is_test": True}]],
+    indirect=True,
+)
+class TestTestsThatNameAPath:
+    """A test file that names a source file's path in a string links to it, as an import would."""
+
+    @pytest.mark.parametrize(
+        ("named", "linked"),
+        [
+            ("src/core.py", True),
+            ("/home/runner/work/app/src/core.py", True),
+            ("core.py", False),
+            ("lib/core.py", False),
+        ],
+        ids=["the path", "an absolute path", "a bare file name", "another folder"],
+    )
+    def test_a_named_path_links_the_test(
+        self,
+        source_files,
+        named,
+        linked,
+    ):
+        syntax = {
+            "src/core.py": FileSyntax(
+                defs=("run",),
+            ),
+            "tests/test_core.py": FileSyntax(
+                defs=("test_run",),
+                refs=frozenset({"run"}),
+                paths=frozenset({named}),
+            ),
+        }
+        built = knowledge_graph(source_files, syntax, {}, set())
+        assert ("src/core.py::run" in built.tested) is linked
+        assert ("src/core.py" in built.links.get("tests/test_core.py", set())) is linked
+
+    def test_a_source_file_naming_a_path_gets_no_link(
+        self,
+        source_files,
+    ):
+        syntax = {
+            "src/core.py": FileSyntax(
+                defs=("run",),
+                paths=frozenset({"src/core.py"}),
+            ),
+            "tests/test_core.py": FileSyntax(),
+        }
+        assert knowledge_graph(source_files, syntax, {}, set()).links == {}

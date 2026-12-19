@@ -28,7 +28,7 @@ Minor: `narrow-tests` 1.0.
 
 ## Depended on by
 
-- [`fathom/adaptor/presenters.py`](../adaptor/presenters.py.md)
+- [`fathom/adaptor`](../adaptor.md)
 - [`fathom/domain/atlas.py`](atlas.py.md)
 - [`fathom/domain/rating.py`](rating.py.md)
 - [`fathom/use_cases`](../use_cases.md)
@@ -36,7 +36,7 @@ Minor: `narrow-tests` 1.0.
 ## Tests
 
 - 5 of 10 functions are reached by a test (50%).
-- 5 linked test files, 1013 lines (2.56 per source line).
+- 5 linked test files, 661 lines (1.67 per source line).
 - By scale: unit 5.
 
 Functions no test reaches, largest first:

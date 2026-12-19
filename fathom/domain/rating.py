@@ -74,6 +74,7 @@ class SourceFile(BaseModel):
     language: Language
     test_loc: Count = 0
     blob: str = ""  # when known, to reuse per-file analysis across revisions
+    has_code: bool = True  # False for a file of only comments and string literals (an empty `__init__.py`)
 
 
 class Sources(BaseModel):
@@ -122,6 +123,7 @@ class FileSyntax(BaseModel):
     refs: frozenset[str] = frozenset()  # identifiers, attribute names and imported names used
     test_refs: frozenset[str] = frozenset()  # the names its own test code uses, when it holds any
     calls: dict[str, frozenset[str]] = {}  # each function's name -> the file's other functions its body names
+    paths: frozenset[str] = frozenset()  # source file paths its string literals name ("scripts/check.py")
 
 
 class LineCoverage(BaseModel):

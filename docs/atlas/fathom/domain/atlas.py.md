@@ -28,7 +28,7 @@ Minor: `large-module` 0.7, `tangled` 0.1.
 
 ## Depended on by
 
-- [`fathom/adaptor/presenters.py`](../adaptor/presenters.py.md)
+- [`fathom/adaptor`](../adaptor.md)
 - [`fathom/use_cases`](../use_cases.md)
 
 ## Tests

@@ -309,6 +309,16 @@ def reach_through_calls(
                     pending.append(callee)
 
 
+def names_path(
+    named: Iterable[str],
+    path: str,
+) -> bool:
+    """Whether one of the `named` paths is the repository `path`: the same, or ending in it, or a folder and file of it."""
+    return any(
+        name == path or name.endswith("/" + path) or ("/" in name and path.endswith("/" + name)) for name in named
+    )
+
+
 def knowledge_graph(
     files: list[SourceFile],
     syntax: dict[str, FileSyntax],
@@ -318,6 +328,11 @@ def knowledge_graph(
     """The Graph of the source `files`: imports as links, functions as nodes, and the test files that name them."""
     nodes = {"%s::%s" % (f.path, qual): ("Function", f.path, f.is_test) for f in files for qual in syntax[f.path].defs}
     links = {path: set(targets) for path, targets in links.items() if targets}
+    sources = [f.path for f in files if not f.is_test]
+    for f in files:
+        named = {source for source in sources if names_path(syntax[f.path].paths, source)} if f.is_test else set()
+        if named:
+            links.setdefault(f.path, set()).update(named)
     tested = tested_functions([f.path for f in files if f.is_test], syntax, links, reexports)
     for f in files:
         for qual in syntax[f.path].defs:

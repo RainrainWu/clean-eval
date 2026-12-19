@@ -466,6 +466,16 @@ class MemoryLanguage(SourceLanguage):
     ):
         return 0
 
+    def has_code(
+        self,
+        text,
+    ):
+        try:
+            body = ast.parse(text).body
+        except SyntaxError:
+            return True
+        return any(not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)) for node in body)
+
     def stats(
         self,
         text,

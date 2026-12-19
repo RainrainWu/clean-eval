@@ -135,14 +135,47 @@ def functions(
 def calls_within(
     code: str,
     found: list[tuple[str, int, int]],
+    profile: Profile,
 ) -> dict[str, frozenset[str]]:
-    """{each function's name: the other functions of `code` its body names}; functions sharing a name are merged."""
+    """{each function's name: the other functions of `code` its body names, and its class's constructor}."""
     lines, names = code.splitlines(), {name for name, _, _ in found}
     calls = defaultdict(set)
     for name, first, last in found:
         body = "\n".join(lines[first + 1 : last + 1])
         calls[name] |= (names & set(IDENTIFIER.findall(body))) - {name}
+    for name, constructor in constructor_calls(code, found, profile).items():
+        calls[name] |= constructor
     return {name: frozenset(called) for name, called in calls.items() if called}
+
+
+def constructor_calls(
+    code: str,
+    found: list[tuple[str, int, int]],
+    profile: Profile,
+) -> dict[str, frozenset[str]]:
+    """{each method: its class's constructor}, since a method runs on an instance; the methods are indented."""
+    if profile.constructor is None:
+        return {}
+    lines, owners = code.splitlines(), defaultdict(set)
+    for name, first, _ in found:
+        if lines[first][:1].isspace():
+            owner = max((number for number in range(first) if lines[number][:1].strip()), default=-1)
+            owners[owner].add(name)
+    calls = {}
+    for names in owners.values():
+        if profile.constructor in names:
+            for name in names - {profile.constructor}:
+                calls[name] = frozenset({profile.constructor})
+    return calls
+
+
+def named_paths(
+    text: str,
+    profile: Profile,
+) -> frozenset[str]:
+    """The paths of source files in this language that `text`'s string literals name."""
+    pattern = re.compile(r"[\w./-]+(?:%s)\b" % "|".join(re.escape(extension) for extension in profile.extensions))
+    return frozenset(path for literal in profile.strings.findall(text) for path in pattern.findall(literal))
 
 
 def used_names(
@@ -324,6 +357,12 @@ class LanguageGateway(SourceLanguage):
     ) -> int:
         return count_lines(lines_of_code(text, self.profile))
 
+    def has_code(
+        self,
+        text: str,
+    ) -> bool:
+        return count_lines(code_of(text, self.profile)) > 0
+
     def test_loc(
         self,
         text: str,
@@ -366,7 +405,8 @@ class LanguageGateway(SourceLanguage):
         defs = tuple(name for name, _, _ in found)
         return FileSyntax(
             defs=defs,
-            calls=calls_within(code, found),
+            calls=calls_within(code, found, self.profile),
+            paths=named_paths(text, self.profile),
             imports=import_list(text, self.profile),
             refs=used_names(code + tests, self.profile),
             test_refs=used_names(tests, self.profile),
