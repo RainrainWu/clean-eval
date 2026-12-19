@@ -10,6 +10,7 @@ from pytest_lazy_fixtures import (
 from fathom.domain.errors import InvalidPolicy
 from fathom.domain.policy import (
     BANDS,
+    Aspect,
     Band,
     Policy,
 )
@@ -155,6 +156,35 @@ class TestCardMinorShare:
     ):
         with pytest.raises(InvalidPolicy):
             Policy.from_overrides({"card_minor_share": value})
+
+
+class TestAspectWeights:
+    """How much each aspect weighs in the overall score: 1 each by default; an override names only what it changes."""
+
+    def test_every_aspect_weighs_one_by_default(
+        self,
+        policy,
+    ):
+        assert policy.aspect_weights == dict.fromkeys(Aspect, 1.0)
+
+    @pytest.mark.parametrize("policy", [{"aspect_weights": {"entropy": 0.5}}], indirect=True)
+    def test_an_override_keeps_the_other_weights(
+        self,
+        policy,
+    ):
+        assert policy.aspect_weights == {**dict.fromkeys(Aspect, 1.0), Aspect.ENTROPY: 0.5}
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [{"aspect_weights": {"speed": 1}}, {"aspect_weights": {"entropy": -1}}, {"aspect_weights": 2}],
+        ids=["an unknown aspect", "a negative weight", "no object"],
+    )
+    def test_a_bad_weight_is_refused(
+        self,
+        overrides,
+    ):
+        with pytest.raises(InvalidPolicy):
+            Policy.from_overrides(overrides)
 
 
 class TestCardFunctions:

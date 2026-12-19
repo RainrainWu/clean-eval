@@ -1,5 +1,6 @@
 """A module's labels: what makes it risky to change, weighed by the overall points they account for."""
 
+from collections.abc import Mapping
 from typing import Optional
 
 from fathom.domain.policy import (
@@ -38,18 +39,19 @@ FUNCTION_TERMS = frozenset(("longest_func", "complex_funcs", "avg_complexity"))
 def aspect_weights(
     scores: AspectScores,
     peak_share: float,
+    weights: Optional[Mapping[Aspect, float]] = None,
 ) -> dict[Aspect, float]:
     """How many overall points one more point of each aspect adds, at `scores`."""
     values = {aspect: getattr(scores, aspect.score_key) for aspect in Aspect}
-    base = overall_value(*values.values(), peak_share)
-    weights = {}
+    base = overall_value(*values.values(), peak_share, weights)
+    points = {}
     for aspect, value in values.items():
         if value is None:
-            weights[aspect] = 0.0
+            points[aspect] = 0.0
             continue
         raised = {**values, aspect: value + 1}
-        weights[aspect] = overall_value(*raised.values(), peak_share) - base
-    return weights
+        points[aspect] = overall_value(*raised.values(), peak_share, weights) - base
+    return points
 
 
 def term_points(
@@ -187,7 +189,7 @@ def module_labels(
     scores: AspectScores,
 ) -> list[ModuleLabel]:
     """The labels of a module rated `scores` from its `facts`, most weight first, from LABEL_FLOOR aspect points."""
-    weights = aspect_weights(scores, policy.overall_peak_share)
+    weights = aspect_weights(scores, policy.overall_peak_share, policy.aspect_weights)
     gathered = label_points(term_points(facts, policy))
     labels = []
     for label, points in gathered.items():

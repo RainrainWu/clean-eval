@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/use_cases`
 
-🟠 **High 60** · 2599 lines in 10 files
+🟠 **High 60** · 2618 lines in 10 files
 
 | Aspect | Score |
 |---|---|
@@ -18,9 +18,8 @@
 |---|---|---|---|
 | 💼 `core-dependency` | `██████▊` 33.7 | Business Impact, Side Effects | 13 modules depend on it |
 | 💼 `large-module` | `███▍` 16.9 | Business Impact | 40% of the repository's code |
-| 🧪 `untested` | `▋` 3.0 | Unverified | 154 of 199 functions linked to tests |
 
-Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
+Minor: 🧪 `untested` 2.9, 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
 
 ## Depends on
 
@@ -50,8 +49,8 @@ Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 
 
 ## Tests
 
-- 154 of 199 functions are reached by a test (77%).
-- 17 linked test files, 3237 lines (1.25 per source line).
+- 155 of 200 functions are reached by a test (78%).
+- 17 linked test files, 3251 lines (1.24 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:

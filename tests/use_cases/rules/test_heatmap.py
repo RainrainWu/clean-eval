@@ -65,6 +65,37 @@ class TestOverall:
         assert overall(aspect_scores) == overall(aspect_scores.model_copy(update={"unverified": 20}))
 
 
+@pytest.mark.parametrize("aspect_scores", [{"biz": 60, "effects": 20, "entropy": 80, "unverified": 40}], indirect=True)
+class TestAspectWeights:
+    """Each aspect's score times its weight enters the overall score, which stays at most 100."""
+
+    @pytest.mark.parametrize(
+        ("weights", "expected"),
+        [
+            ({}, 70),
+            ({Aspect.ENTROPY: 0.0}, 47),
+            ({Aspect.ENTROPY: 0.5, Aspect.BUSINESS: 0.5}, 37),
+            ({Aspect.UNVERIFIED: 5.0}, 100),
+        ],
+        ids=["unweighted", "entropy left out", "entropy and business halved", "capped at 100"],
+    )
+    def test_the_weights_move_the_overall_score(
+        self,
+        aspect_scores,
+        weights,
+        expected,
+    ):
+        assert overall(aspect_scores, 0.5, weights) == expected
+
+    def test_the_aspect_scores_stay_as_they_are(
+        self,
+        aspect_scores,
+    ):
+        before = aspect_scores.model_dump()
+        overall(aspect_scores, 0.5, {Aspect.ENTROPY: 0.0})
+        assert aspect_scores.model_dump() == before
+
+
 class TestBands:
     """Scores map to bands, and a reviewer's levels to the score ranges of the bands, most severe first."""
 

@@ -1,6 +1,7 @@
 """The heat map's rules: the aspects, the overall score and bands, a module's rating and its levels."""
 
 import math
+from collections.abc import Mapping
 from typing import (
     Any,
     Optional,
@@ -41,9 +42,20 @@ def clamp(
 def overall(
     scores: AspectScores,
     peak_share: float = 0.5,
+    weights: Optional[Mapping[Aspect, float]] = None,
 ) -> int:
     """The overall score: the geometric mean of impact and weakness, blended by peak_share with the worst aspect."""
-    return round(overall_value(scores.biz, scores.effects, scores.entropy, scores.unverified, peak_share))
+    value = overall_value(scores.biz, scores.effects, scores.entropy, scores.unverified, peak_share, weights)
+    return round(min(100.0, value))
+
+
+def weighted(
+    value: float,
+    aspect: Aspect,
+    weights: Optional[Mapping[Aspect, float]],
+) -> float:
+    """An aspect's `value` times its weight (1 when unweighted)."""
+    return value * (weights or {}).get(aspect, 1.0)
 
 
 def overall_value(
@@ -52,8 +64,14 @@ def overall_value(
     entropy: float,
     unverified: Optional[float],
     peak_share: float,
+    weights: Optional[Mapping[Aspect, float]] = None,
 ) -> float:
-    """overall() before rounding, of any four aspect values (unverified None when N/A)."""
+    """overall() before rounding, of any four aspect values (unverified None when N/A), each weighed."""
+    biz, effects, entropy = (
+        weighted(value, aspect, weights)
+        for value, aspect in ((biz, Aspect.BUSINESS), (effects, Aspect.EFFECTS), (entropy, Aspect.ENTROPY))
+    )
+    unverified = weighted(unverified, Aspect.UNVERIFIED, weights) if unverified is not None else None
     impact = max(biz, effects)
     rated = [v for v in (entropy, unverified) if v is not None]
     weakness = sum(rated) / len(rated)
@@ -346,7 +364,7 @@ def score_facts(
     )
     scores = Scores(
         **aspect.model_dump(),
-        overall=overall(aspect, policy.overall_peak_share),
+        overall=overall(aspect, policy.overall_peak_share, policy.aspect_weights),
     )
     return (
         scores,
@@ -409,7 +427,8 @@ def apply_levels(
 def refresh_overall(
     heatmap: Heatmap,
     peak_share: float = 0.5,
+    weights: Optional[Mapping[Aspect, float]] = None,
 ) -> Heatmap:
     for m in heatmap.modules:
-        m.scores.overall = overall(m.scores, peak_share)
+        m.scores.overall = overall(m.scores, peak_share, weights)
     return heatmap

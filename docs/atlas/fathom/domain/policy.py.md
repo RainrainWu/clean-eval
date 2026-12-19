@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/domain/policy.py`
 
-🟡 **Moderate 33** · 395 lines in 1 file
+🟡 **Moderate 33** · 398 lines in 1 file
 
 | Aspect | Score |
 |---|---|
@@ -36,24 +36,24 @@ Minor: 🧪 `narrow-tests` 1.1.
 ## Tests
 
 - 6 of 10 functions are reached by a test (60%).
-- 6 linked test files, 713 lines (1.81 per source line).
+- 6 linked test files, 752 lines (1.89 per source line).
 - By scale: unit 6.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `merge_overrides` | `fathom/domain/policy.py:344` | 26 | 12 |
-| `check_reasons_compile` | `fathom/domain/policy.py:387` | 12 | 3 |
-| `check_patterns_compile` | `fathom/domain/policy.py:373` | 11 | 2 |
-| `check_weights_mix_something` | `fathom/domain/policy.py:401` | 9 | 3 |
+| `merge_overrides` | `fathom/domain/policy.py:348` | 26 | 12 |
+| `check_reasons_compile` | `fathom/domain/policy.py:391` | 12 | 3 |
+| `check_patterns_compile` | `fathom/domain/policy.py:377` | 11 | 2 |
+| `check_weights_mix_something` | `fathom/domain/policy.py:405` | 9 | 3 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `merge_overrides` | `fathom/domain/policy.py:344` | 26 | 12 |
-| `from_text` | `fathom/domain/policy.py:424` | 13 | 4 |
-| `check_reasons_compile` | `fathom/domain/policy.py:387` | 12 | 3 |
-| `from_overrides` | `fathom/domain/policy.py:412` | 10 | 3 |
-| `check_weights_mix_something` | `fathom/domain/policy.py:401` | 9 | 3 |
+| `merge_overrides` | `fathom/domain/policy.py:348` | 26 | 12 |
+| `from_text` | `fathom/domain/policy.py:428` | 13 | 4 |
+| `check_reasons_compile` | `fathom/domain/policy.py:391` | 12 | 3 |
+| `from_overrides` | `fathom/domain/policy.py:416` | 10 | 3 |
+| `check_weights_mix_something` | `fathom/domain/policy.py:405` | 9 | 3 |
