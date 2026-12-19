@@ -903,3 +903,26 @@ def go_helper_calls():
 def rust_helper_calls():
     """Rust source: `run` calls `step`, and `orphan` calls nothing."""
     return "fn run() -> i32 {\n    step()\n}\n\nfn step() -> i32 {\n    1\n}\n\nfn orphan() -> i32 {\n    2\n}\n"
+
+
+@pytest.fixture
+def python_classes():
+    """Python source: `Store` with a constructor and `add`, `Empty` with a constructor alone, and a `build` function."""
+    return (
+        "class Store:\n"
+        "    def __init__(self):\n"
+        "        self.items = []\n\n"
+        "    def add(self, item):\n"
+        "        self.items.append(item)\n\n\n"
+        "class Empty:\n"
+        "    def __init__(self):\n"
+        "        pass\n\n\n"
+        "def build():\n"
+        "    return Store()\n"
+    )
+
+
+@pytest.fixture
+def python_path_strings():
+    """Python source whose strings name a Python file, a nested one in a docstring, and a Go file."""
+    return '"""Tests of fathom/external/git.py."""\n\nSCRIPT = "scripts/check.py"\nOTHER = "main.go"\n'

@@ -311,6 +311,13 @@ class SourceLanguage(ABC):
         """How many lines of code a source file holds, its test code included: neither blank nor only a comment."""
 
     @abstractmethod
+    def has_code(
+        self,
+        text: str,
+    ) -> bool:
+        """Whether a source file holds code: more than blank lines, comments and string literals."""
+
+    @abstractmethod
     def test_loc(
         self,
         text: str,

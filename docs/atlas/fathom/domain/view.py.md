@@ -24,7 +24,7 @@ None.
 
 ## Depended on by
 
-- [`fathom/adaptor/presenters.py`](../adaptor/presenters.py.md)
+- [`fathom/adaptor`](../adaptor.md)
 - [`fathom/external/templates.py`](../external/templates.py.md)
 - [`fathom/use_cases`](../use_cases.md)
 

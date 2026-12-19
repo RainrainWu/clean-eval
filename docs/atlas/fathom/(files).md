@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/(files)`
 
-🟡 **Moderate 25** · 271 lines in 3 files
+🟡 **Moderate 25** · 270 lines in 2 files
 
 | Aspect | Score |
 |---|---|
@@ -36,7 +36,7 @@ Minor: 🧪 `narrow-tests` 1.1, 🌀 `tangled` 0.3.
 ## Tests
 
 - 5 of 7 functions are reached by a test (71%).
-- 4 linked test files, 1052 lines (3.88 per source line).
+- 4 linked test files, 700 lines (2.59 per source line).
 - By scale: unit 4.
 
 Functions no test reaches, largest first:

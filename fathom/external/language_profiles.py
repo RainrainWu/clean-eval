@@ -34,6 +34,7 @@ class Profile(NamedTuple):
     same_package_tests: Optional[re.Pattern[str]]  # test files that reach their own folder's files
     inline_tests: Optional[re.Pattern[str]]  # where a source file's own test code starts; it runs to the end
     writes: tuple[WritePattern, ...]  # the calls that write outside the process, by kind
+    constructor: Optional[str] = None  # the method that builds an instance, reached when another method is
 
 
 SQL_WRITES = re.compile(
@@ -109,6 +110,7 @@ PYTHON = Profile(
         ("job_launch", re.compile(r"\.(delay|apply_async)\("), re.compile(r"\bcelery\b")),
         ("job_launch", re.compile(r"\.(%s)\(" % CLOUD_JOBS_SNAKE), re.compile(r"boto3|botocore")),
     ),
+    constructor="__init__",
 )
 
 GO = Profile(
