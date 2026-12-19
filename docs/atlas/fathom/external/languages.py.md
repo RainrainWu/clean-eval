@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/external/languages.py`
 
-🟢 **Low 13** · 438 lines in 1 file
+🟢 **Low 13** · 440 lines in 1 file
 
 | Aspect | Score |
 |---|---|
@@ -17,7 +17,7 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `█▏` 5.9 | Business Impact, Side Effects | 1 module depends on it |
-| 💼 `large-module` | `█` 4.7 | Business Impact | 7% of the repository's code |
+| 💼 `large-module` | `█` 4.8 | Business Impact | 7% of the repository's code |
 | 🧪 `narrow-tests` | `▎` 1.0 | Unverified | its linked tests reach one scale at most |
 | 🌀 `intricate-logic` | `▏` 0.8 | Entropy | 1 of 41 functions over complexity 15, mean 4.1 |
 
@@ -36,7 +36,7 @@ Minor: 🌀 `tangled` 0.4.
 ## Tests
 
 - 41 of 41 functions are reached by a test (100%).
-- 3 linked test files, 659 lines (1.50 per source line).
+- 3 linked test files, 672 lines (1.53 per source line).
 - By scale: unit 3.
 
 ## Hot spots
@@ -47,4 +47,4 @@ Minor: 🌀 `tangled` 0.4.
 | `resolve` | `fathom/external/languages.py:384` | 19 | 10 |
 | `expand` | `fathom/external/languages.py:268` | 17 | 10 |
 | `import_list` | `fathom/external/languages.py:287` | 16 | 9 |
-| `decorated_from` | `fathom/external/languages.py:152` | 16 | 8 |
+| `stats` | `fathom/external/languages.py:447` | 24 | 7 |

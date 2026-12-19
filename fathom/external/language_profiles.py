@@ -38,6 +38,7 @@ class Profile(NamedTuple):
     class_header: Optional[re.Pattern[str]] = None  # a class's first line: its `name`, and the `bases` it extends
     decorator: Optional[re.Pattern[str]] = None  # a line that starts a decorator of the function below it
     command: Optional[re.Pattern[str]] = None  # a decorator that makes its function a command, with its `name` if given
+    test_mark: Optional[re.Pattern[str]] = None  # a mark on tests, its `mark` naming it (a scale among others)
 
 
 SQL_WRITES = re.compile(
@@ -116,6 +117,7 @@ PYTHON = Profile(
     constructor="__init__",
     class_header=re.compile(r"^class\s+(?P<name>\w+)\s*(?:\((?P<bases>[^)]*)\))?\s*:"),
     decorator=re.compile(r"^\s*@"),
+    test_mark=re.compile(r"\bpytest\.mark\.(?P<mark>\w+)"),
     command=re.compile(r"^\s*@(?:\w+\.)+command\b(?:\(\s*(?:name\s*=\s*)?[\"'](?P<name>[\w-]+)[\"'])?"),
 )
 

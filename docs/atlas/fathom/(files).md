@@ -17,7 +17,7 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `███▌` 17.5 | Business Impact, Side Effects | 3 modules depend on it |
-| 💼 `large-module` | `▋` 3.2 | Business Impact | 5% of the repository's code |
+| 💼 `large-module` | `▋` 3.1 | Business Impact | 4% of the repository's code |
 | 🧪 `untested` | `▋` 3.1 | Unverified | 5 of 7 functions linked to tests |
 
 Minor: 🧪 `narrow-tests` 1.1, 🌀 `tangled` 0.3.

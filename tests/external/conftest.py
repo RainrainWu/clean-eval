@@ -958,6 +958,18 @@ def python_word_strings():
 
 
 @pytest.fixture
+def marked_tests():
+    """A pytest module marked e2e, with a parametrized test and a string that only spells a mark."""
+    return (
+        "import pytest\n\n"
+        "pytestmark = pytest.mark.e2e\n\n\n"
+        "@pytest.mark.parametrize('case', [1])\n"
+        "def test_a(case):\n"
+        "    assert 'pytest.mark.smoke'\n"
+    )
+
+
+@pytest.fixture
 def python_path_strings():
     """Python source whose strings name a Python file, a nested one in a docstring, and a Go file."""
     return '"""Tests of fathom/external/git.py."""\n\nSCRIPT = "scripts/check.py"\nOTHER = "main.go"\n'

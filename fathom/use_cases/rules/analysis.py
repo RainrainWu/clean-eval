@@ -39,13 +39,15 @@ def is_test(
 
 def classify_scale(
     path: str,
+    marks: Iterable[str] = (),
 ) -> Scale:
-    """How widely the tests of the test file at `path` reach, read from its path."""
-    p = path.lower()
-    if "e2e" in p or "end_to_end" in p:
+    """How widely the tests of the test file at `path` reach, read from its path and its tests' `marks`."""
+    cues = [path.lower(), *(mark.lower() for mark in marks)]
+    if any("e2e" in cue or "end_to_end" in cue for cue in cues):
         return Scale.E2E
-    if "integration" in p or "live" in p or "smoke" in p:
+    if any("integration" in cue or "live" in cue or "smoke" in cue for cue in cues):
         return Scale.INTEGRATION
+    p = cues[0]
     if "unit" in p or "/tests/" in "/" + p or "/test/" in "/" + p:
         return Scale.UNIT
     return Scale.OTHER

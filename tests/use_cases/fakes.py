@@ -499,6 +499,10 @@ class MemoryLanguage(SourceLanguage):
                 )
                 arguments = [a for a in node.args.args + node.args.kwonlyargs if a.arg not in ("self", "cls")]
                 stats.typed += int(node.returns is not None and all(a.annotation for a in arguments))
+            elif (
+                isinstance(node, ast.Attribute) and isinstance(node.value, ast.Attribute) and node.value.attr == "mark"
+            ):
+                stats.marks |= {node.attr}
             elif isinstance(node, ast.ExceptHandler):
                 stats.broad += int(node.type is None or getattr(node.type, "id", "") in ("Exception", "BaseException"))
                 stats.swallow += int(all(isinstance(body, (ast.Pass, ast.Continue)) for body in node.body))

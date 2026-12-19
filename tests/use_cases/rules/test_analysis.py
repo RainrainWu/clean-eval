@@ -41,6 +41,31 @@ class TestClassifyPaths:
     ):
         assert analysis.classify_scale("tests/%s/test_a.py" % scale) == scale
 
+    @pytest.mark.parametrize(
+        ("path", "marks", "scale"),
+        [
+            ("tests/test_action.py", ("e2e",), "e2e"),
+            ("tests/test_db.py", ("parametrize", "live_db"), "integration"),
+            ("tests/integration/test_api.py", ("e2e",), "e2e"),
+            ("tests/e2e/test_flow.py", ("integration",), "e2e"),
+            ("tests/test_core.py", ("parametrize",), "unit"),
+        ],
+        ids=[
+            "an e2e mark",
+            "an integration mark",
+            "a mark wider than the path",
+            "a path wider than the mark",
+            "no scale",
+        ],
+    )
+    def test_a_mark_names_its_scale(
+        self,
+        path,
+        marks,
+        scale,
+    ):
+        assert analysis.classify_scale(path, marks) == scale
+
     @pytest.mark.parametrize("name", ["terraform/lambda_src", ".github/scripts", "k8s/overlays", "src/testing"])
     def test_manifests_and_test_code_are_not_applicable(
         self,
