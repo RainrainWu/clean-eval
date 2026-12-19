@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/external/language_profiles.py`
 
-🟢 **Low 21** · 219 lines in 1 file
+🟢 **Low 21** · 221 lines in 1 file
 
 | Aspect | Score |
 |---|---|

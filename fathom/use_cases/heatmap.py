@@ -126,6 +126,7 @@ def source_file(
         language=language.language(),
         test_loc=test_loc,
         blob=blob,
+        has_code=language.has_code(text),
     )
 
 
@@ -265,8 +266,8 @@ def rated_sources(
     files: list[SourceFile],
     policy: Policy,
 ) -> list[SourceFile]:
-    """The files the ratings cover: source (not tests) that the policy includes and does not exclude."""
-    return [f for f in files if not f.is_test and not analysis.excluded(f.path, policy)]
+    """The files the ratings cover: source (not tests) with code, that the policy includes and does not exclude."""
+    return [f for f in files if not f.is_test and f.has_code and not analysis.excluded(f.path, policy)]
 
 
 def no_source_error(
