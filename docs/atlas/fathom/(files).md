@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `core-dependency` | 17.5 | Business Impact 27.3, Side Effects & Reversibility 15.0 | 3 | 3 modules depend on it |
 | `untested` | 3.1 | Unverified 14.3 | 2 | 5 of 7 functions linked to tests |
-| `large-module` | 3.0 | Business Impact 4.7 | 287 | 4% of the repository's code |
+| `large-module` | 3.0 | Business Impact 4.7 | 271 | 4% of the repository's code |
 | `narrow-tests` | 1.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.3 | Entropy 1.4 | 2 | depends on 2 modules |
 
@@ -19,7 +19,7 @@
 
 | File | Lines |
 |---|---|
-| `fathom/settings.py` | 266 |
+| `fathom/settings.py` | 250 |
 | `fathom/__main__.py` | 20 |
 | `fathom/__init__.py` | 1 |
 
@@ -37,22 +37,22 @@
 ## Tests
 
 - 5 of 7 functions are reached by a test (71%).
-- 4 linked test files, 1076 lines (3.75 per source line).
+- 4 linked test files, 1052 lines (3.88 per source line).
 - By scale: unit 4.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `settings_customise_sources` | `fathom/settings.py:261` | 15 | 1 |
-| `__call__` | `fathom/settings.py:234` | 7 | 5 |
+| `settings_customise_sources` | `fathom/settings.py:245` | 15 | 1 |
+| `__call__` | `fathom/settings.py:218` | 7 | 5 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `fields` | `fathom/settings.py:278` | 10 | 5 |
-| `__call__` | `fathom/settings.py:234` | 7 | 5 |
-| `variables` | `fathom/settings.py:290` | 9 | 3 |
-| `group_variables` | `fathom/settings.py:301` | 8 | 3 |
-| `settings_customise_sources` | `fathom/settings.py:261` | 15 | 1 |
+| `fields` | `fathom/settings.py:262` | 10 | 5 |
+| `__call__` | `fathom/settings.py:218` | 7 | 5 |
+| `variables` | `fathom/settings.py:274` | 9 | 3 |
+| `group_variables` | `fathom/settings.py:285` | 8 | 3 |
+| `settings_customise_sources` | `fathom/settings.py:245` | 15 | 1 |

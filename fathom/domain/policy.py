@@ -246,8 +246,6 @@ class Policy(BaseModel):
     split_max_files: AtLeastOne = 25
     include: tuple[str, ...] = ()
     exclude: tuple[str, ...] = ()
-    # 0: the root only; None ("off"): no risk maps.
-    agents_md_depth: Optional[Whole] = 2
     card_functions: AtLeastOne = 5  # a card's untested functions and hot spots, each
     # Regular expressions over repo-relative paths.
     test_dirs: tuple[str, ...] = ("tests", "test", "spec", "specs", "e2e")
@@ -382,14 +380,6 @@ class Policy(BaseModel):
                 "not a valid regular expression: %s" % e,
             )
         return pattern
-
-    @field_validator("agents_md_depth", mode="before")
-    @classmethod
-    def read_off_as_none(
-        cls,
-        depth: object,
-    ) -> object:
-        return None if depth == "off" else depth
 
     @field_validator("not_applicable")
     @classmethod

@@ -18,14 +18,11 @@ from fathom.adaptor.presenters import (
     MarkdownReportPresenter,
     SvgDiagramPresenter,
 )
-from fathom.domain.atlas import AtlasUpdate
 from fathom.domain.errors import HeatmapError
 from fathom.domain.rating import (
     Heatmap,
     Judgement,
     RatingCache,
-    ReadmeAction,
-    ReadmeUpdate,
 )
 from fathom.domain.run import RunFolders
 from fathom.external import agent_guard
@@ -43,19 +40,17 @@ from fathom.external.languages import LanguageGateway
 from fathom.external.templates import TemplateGateway
 from fathom.settings import (
     ATLAS_FOLDER,
-    DIAGRAM_PATH,
     Settings,
 )
 from fathom.use_cases.ci import start_run
 from fathom.use_cases.heatmap import (
-    publish_agents_md,
+    finalize_heatmap,
     publish_atlas,
     rate_revision,
     rate_working_tree,
     run_heatmap_action,
     save_summary_folders,
     summarize_heatmap,
-    update_readme,
 )
 from fathom.use_cases.interfaces import (
     Agent,
@@ -67,7 +62,6 @@ from fathom.use_cases.interfaces import (
     RunLog,
     Runner,
 )
-from fathom.use_cases.rules.agents import agents_depth
 from fathom.use_cases.store import (
     load_heatmap,
     load_judgement,
@@ -293,19 +287,14 @@ def heatmap_options(
 
 @fathom.command(
     short_help="Rate every module on the four aspects.",
-    help="Rate every module on the four aspects, into <out>/data.json; <out>/folders.json lists the folders whose "
-    "AGENTS.md gets a risk map.",
+    help="Rate every module on the four aspects, into <out>/data.json; <out>/folders.json lists the folders that get "
+    "a page in the atlas.",
 )
 @repository_options
 @click.option("--rev", help="rate this revision, read from git objects (default: the working tree)")
 @click.option("--depth", type=int, help="levels of modules: 1 is the top-level folders (default from the policy: 3)")
 @click.option("--max-modules", type=int, help="at most this many modules (default from the policy: 60)")
 @click.option("--coverage", help="the coverage report (coverage.xml), relative to --repo (default: found)")
-@click.option(
-    "--agents-md-depth",
-    default="",
-    help="the AGENTS.md depth readme will use, for folders.json (default: the risk model's, else 2)",
-)
 @click.option("--out", required=True, help="folder for data.json and folders.json")
 def rate(
     repo: str,
@@ -314,7 +303,6 @@ def rate(
     depth: Optional[int],
     max_modules: Optional[int],
     coverage: Optional[str],
-    agents_md_depth: str,
     out: str,
 ) -> None:
     policy, source = load_policy(FS, repo, model)
@@ -334,7 +322,7 @@ def rate(
         )
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(FS, heatmap, FS.join(out, "data.json"))
-    save_summary_folders(FS, FS.join(out, "folders.json"), heatmap, agents_depth(agents_md_depth, policy))
+    save_summary_folders(FS, FS.join(out, "folders.json"), heatmap)
     print(
         "%s @ %s (%s): %d modules, %d source lines -> %s"
         % (heatmap.repo, heatmap.ref, heatmap.sha, len(heatmap.modules), heatmap.loc_total, FS.join(out, "data.json"))
@@ -358,103 +346,49 @@ def rate(
 
 
 @fathom.command(
-    short_help="Put the heat map into the README.",
-    help="Put the heat map into the README section and its diagram file, and write the atlas: a card per module and "
-    "its index; nothing changes when the ratings are the same. DATA is the data.json from rate.",
+    short_help="Write the atlas: the heat map, a page per folder, a card per module.",
+    help="Write the atlas folder: the root page with the heat map, a page per folder and a card per module; nothing "
+    "outside it changes, and a page whose content is the same is left alone. DATA is the data.json from rate.",
 )
 @repository_options
 @heatmap_options
-@click.option("--readme", "readme_path", default="README.md", help="README path, relative to --repo")
-@click.option(
-    "--svg", "svg_path", default=DIAGRAM_PATH, help="diagram path, relative to --repo (default %s)" % DIAGRAM_PATH
-)
 @click.option(
     "--atlas",
     "atlas_folder",
     default=ATLAS_FOLDER,
-    help="atlas folder, relative to --repo (default %s; empty: no atlas)" % ATLAS_FOLDER,
+    help="atlas folder, relative to --repo (default %s)" % ATLAS_FOLDER,
 )
-@click.option(
-    "--agents-md-depth",
-    default="",
-    help="how many folder levels below the root get a risk map in their AGENTS.md: a whole number, or off "
-    "(default: the risk model's, else 2)",
-)
-@click.option(
-    "--status-json", help="write {readme_changed, atlas_changed, agents_changed, action, fingerprint, modules} here"
-)
-def readme(
+@click.option("--status-json", help="write {changed, written, removed, modules} here")
+def publish(
     repo: str,
     model: Optional[str],
     data: str,
     judgement: Optional[str],
-    readme_path: str,
-    svg_path: str,
     atlas_folder: str,
-    agents_md_depth: str,
     status_json: Optional[str],
 ) -> None:
+    if not atlas_folder.strip("/"):
+        raise HeatmapError(
+            "--atlas takes a folder",
+        )
     heatmap, levels = heatmap_and_judgement(data, judgement)
-    root = FS.absolute(repo)
     policy = load_policy(FS, repo, model)[0]
-    depth = agents_depth(agents_md_depth, policy)
-    result = update_readme(
-        FS,
-        diagram_presenter(),
-        FS.join(root, readme_path),
-        FS.join(root, svg_path),
-        heatmap.model_copy(deep=True),
-        levels,
-        policy,
-    )
-    atlas_folder = atlas_folder.strip("/")
-    atlas = AtlasUpdate()
-    if atlas_folder:
-        atlas = publish_atlas(FS, atlas_presenter(), FS.join(root, atlas_folder), result.heatmap, policy)
+    final = finalize_heatmap(heatmap, levels, policy)
     summaries = levels.summaries if levels is not None else {}
-    agents, skipped = publish_agents_md(FS, atlas_presenter(), root, result.heatmap, depth, atlas_folder, summaries)
+    folder = FS.join(FS.absolute(repo), atlas_folder.strip("/"))
+    atlas = publish_atlas(FS, diagram_presenter(), atlas_presenter(), folder, final, policy, summaries)
     if status_json:
         status = {
-            "readme_changed": result.changed,
-            "atlas_changed": atlas.changed,
-            "agents_changed": agents.changed,
-            "action": result.action,
-            "fingerprint": result.fingerprint,
-            "modules": len(result.heatmap.modules),
+            "changed": atlas.changed,
+            "written": atlas.written,
+            "removed": atlas.removed,
+            "modules": len(final.modules),
         }
         FS.write_text(status_json, json.dumps(status))
-    print_readme_outcome(result, readme_path, svg_path)
-    print_atlas_outcome(atlas, atlas_folder, agents, skipped)
-
-
-def print_readme_outcome(
-    result: ReadmeUpdate,
-    readme_path: str,
-    svg_path: str,
-) -> None:
-    if result.changed:
-        verb = "added" if result.action == ReadmeAction.ADD else "updated"
-        print("%s the heat map in %s and %s (%d modules)" % (verb, readme_path, svg_path, len(result.heatmap.modules)))
-    else:
-        print("unchanged: %s already shows these ratings (fingerprint %s)" % (readme_path, result.fingerprint))
-
-
-def print_atlas_outcome(
-    atlas: AtlasUpdate,
-    atlas_folder: str,
-    agents: AtlasUpdate,
-    skipped: list[str],
-) -> None:
     if atlas.changed:
         print("atlas %s: %d written, %d removed" % (atlas_folder, len(atlas.written), len(atlas.removed)))
-    elif atlas_folder:
-        print("unchanged: %s already shows these ratings" % atlas_folder)
-    for name in skipped:
-        print("warning: left out of the AGENTS.md risk maps, its path could carry instructions: %r" % name)
-    if agents.changed:
-        print("AGENTS.md: %d written, %d removed" % (len(agents.written), len(agents.removed)))
     else:
-        print("unchanged: the AGENTS.md risk maps")
+        print("unchanged: %s already shows these ratings" % atlas_folder)
 
 
 @fathom.command(

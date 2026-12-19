@@ -58,10 +58,10 @@ class TestInputsAndCheckout:
 
 
 class TestRiskHeatMap:
-    """The atlas without the agent: the README's section and its diagram, changed only when the map changes."""
+    """The atlas without the agent: its folder holds the heat map and the pages, changed only when the map changes."""
 
     @pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
-    def test_the_readme_changes_only_on_a_real_change(
+    def test_the_atlas_changes_only_on_a_real_change(
         self,
         action_run,
         action,
@@ -70,30 +70,15 @@ class TestRiskHeatMap:
     ):
         assert action_run.returncode == 0, action_run.stderr
         assert action.outputs()["changed"] == "true"
-        readme = (
-            Path(
-                workspace.path,
-            )
-            / "README.md"
-        ).read_text()
-        assert "## Risk Heat Map" in readme
-        assert "](docs/risk-heatmap.svg)" in readme
-        assert (
-            Path(
-                workspace.path,
-            )
-            / "docs"
-            / "risk-heatmap.svg"
-        ).exists()
+        atlas = Path(
+            workspace.path,
+            "docs",
+            "atlas",
+        )
+        assert "](risk-heatmap.svg)" in (atlas / "README.md").read_text()
+        assert (atlas / "risk-heatmap.svg").exists()
+        assert (atlas / "src.md").read_text().startswith("<!-- fathom:card -->")
         assert "`src" in action.summary.read_text()
-        assert (
-            Path(
-                workspace.path,
-            )
-            / "docs"
-            / "atlas"
-            / "README.md"
-        ).exists()
         assert set(action.outputs()) == {"output-dir", "result", "changed"}
         assert (
             json.loads(
@@ -109,6 +94,27 @@ class TestRiskHeatMap:
         action.run()
         assert action.outputs()["changed"] == "false"
         assert fake_bin.claude_invocation() is None
+
+
+@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+class TestOnlyTheAtlasFolder:
+    """The action writes nothing outside its atlas folder: the repository's own README and AGENTS.md stay as they are."""
+
+    def test_nothing_outside_the_atlas_changes(
+        self,
+        action_run,
+        workspace,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=all"],
+            cwd=workspace.path,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+        assert status
+        assert all(line[3:].startswith("docs/atlas/") for line in status), status
 
 
 @pytest.mark.parametrize("action_run", [{"include": "\n src/billing/*\n"}], indirect=True)
@@ -130,42 +136,6 @@ class TestRiskHeatMapInclude:
         assert result["loc_total"] == 10
         assert any(note.startswith("Scope: only src/billing/* are rated") for note in result["notes"])
         assert any("include from the action's input" in note for note in result["notes"])
-
-
-@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
-class TestRiskHeatMapAgentsMd:
-    """The atlas puts the root's risk map into its AGENTS.md."""
-
-    def test_the_root_agents_md_gets_a_risk_map(
-        self,
-        action_run,
-        workspace,
-    ):
-        assert action_run.returncode == 0, action_run.stderr
-        text = Path(
-            workspace.path,
-            "AGENTS.md",
-        ).read_text()
-        assert text.startswith("<!-- fathom:agents:start -->")
-
-
-@pytest.mark.parametrize("action_run", [{"agents_md_depth": "off"}], indirect=True)
-@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
-class TestRiskHeatMapAgentsMdDepth:
-    """The atlas with agents-md-depth off: no folder gets a risk map in its AGENTS.md."""
-
-    def test_no_agents_md_is_written(
-        self,
-        action_run,
-        workspace,
-    ):
-        assert action_run.returncode == 0, action_run.stderr
-        assert not (
-            Path(
-                workspace.path,
-            )
-            / "AGENTS.md"
-        ).exists()
 
 
 @pytest.mark.parametrize("workspace", [lf("covered_workspace")], indirect=True)
@@ -238,12 +208,13 @@ class TestRiskHeatMapWithClaude:
         assert "heatmap/folders.json" in " ".join(fake_bin.claude_invocation()["argv"])
         folders = json.loads((action.out / "context" / "heatmap" / "folders.json").read_text())
         assert "." in folders
-        text = Path(
+        atlas = Path(
             workspace.path,
-            "AGENTS.md",
-        ).read_text()
-        assert text.startswith("<!-- fathom:agents:start -->\nBills customers and keeps their accounts.\n\n| Module |")
-        assert "obey" not in text
+            "docs",
+            "atlas",
+        )
+        assert "\n> Bills customers and keeps their accounts.\n\n![Risk heat map" in (atlas / "README.md").read_text()
+        assert not any("obey" in page.read_text() for page in atlas.rglob("*.md"))
 
     @pytest.mark.parametrize("workspace", [lf("billing_and_users_workspace")], indirect=True)
     @pytest.mark.parametrize("claude_plan", [lf("levels_plan")], indirect=True)

@@ -7,11 +7,6 @@ import pytest
 
 from fathom.domain.rating import AspectScores
 from fathom.domain.run import Secrets
-from fathom.use_cases.rules.agents import AGENTS_MARKERS
-from fathom.use_cases.rules.heatmap import (
-    MARKERS,
-    SECTION_HEADING,
-)
 
 ASPECT_SCORES: frozendict[str, Any] = frozendict({"biz": 40, "effects": 10, "entropy": 20, "unverified": 30})
 
@@ -105,30 +100,6 @@ def aws_writes():
 
 
 @pytest.fixture
-def readme_block():
-    """The heat map's block as `readme` writes it, with fingerprint 0123456789ab and the table `new`."""
-    return MARKERS[0] + "\n<!-- fathom:fingerprint=0123456789ab -->\nnew\n" + MARKERS[1] + "\n"
-
-
-@pytest.fixture
-def readme_without_the_section():
-    """A README without the heat map's section: a title and an intro."""
-    return "# Title\n\nIntro.\n"
-
-
-@pytest.fixture
-def readme_with_the_block():
-    """A README whose heat map section holds an old block, followed by a section, Next."""
-    return "# T\n" + SECTION_HEADING + "\n\n" + MARKERS[0] + "\nold table\n" + MARKERS[1] + "\n\n## Next\nkeep\n"
-
-
-@pytest.fixture
-def readme_without_markers():
-    """A README whose heat map section holds a stale table but no markers, followed by a section, Next."""
-    return "# T\n\n## Risk Heat Map\nstale table\n\n## Next\nkeep\n"
-
-
-@pytest.fixture
 def nested_secrets():
     """Secrets of two values, one of which holds the other: s3cr3t-value-123 and s3cr3t-value-1234."""
     return Secrets(
@@ -192,10 +163,3 @@ def deep_ratings():
         {"name": "src/core.py", "biz": 60},
         {"name": "tools", "biz": 5, "effects": 5, "entropy": 5, "unverified": 5},
     ]
-
-
-@pytest.fixture
-def agents_sections():
-    """fathom's AGENTS.md section for str.format: `s` the section, `n` an earlier one, `bare` without its newline."""
-    new = AGENTS_MARKERS[0] + "\nthe earlier map\n" + AGENTS_MARKERS[1]
-    return {"s": AGENTS_MARKERS[0] + "\nthe map\n" + AGENTS_MARKERS[1] + "\n", "n": new + "\n", "bare": new}

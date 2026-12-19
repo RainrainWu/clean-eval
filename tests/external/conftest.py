@@ -307,27 +307,21 @@ def go_signals():
 @pytest.fixture
 def billing_ratings():
     """The working tree of `billing_history` as rated before languages."""
-    return (
-        {
-            "src/billing/core.py": (123, {"biz": 45, "effects": 3, "entropy": 12, "unverified": 100, "overall": 75}),
-            "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
-            "src/users": (2, {"biz": 1, "effects": 0, "entropy": 12, "unverified": 100, "overall": 54}),
-        },
-        "59178a21c18c",
-    )
+    return {
+        "src/billing/core.py": (123, {"biz": 45, "effects": 3, "entropy": 12, "unverified": 100, "overall": 75}),
+        "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
+        "src/users": (2, {"biz": 1, "effects": 0, "entropy": 12, "unverified": 100, "overall": 54}),
+    }
 
 
 @pytest.fixture
 def billing_first_ratings():
     """The first commit of `billing_history` as rated before languages."""
-    return (
-        {
-            "src/billing/core.py": (123, {"biz": 55, "effects": 8, "entropy": 12, "unverified": 100, "overall": 78}),
-            "src/users": (90, {"biz": 27, "effects": 0, "entropy": 13, "unverified": 100, "overall": 70}),
-            "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
-        },
-        "dd826557393d",
-    )
+    return {
+        "src/billing/core.py": (123, {"biz": 55, "effects": 8, "entropy": 12, "unverified": 100, "overall": 78}),
+        "src/users": (90, {"biz": 27, "effects": 0, "entropy": 13, "unverified": 100, "overall": 70}),
+        "src/billing/models.py": (80, {"biz": 45, "effects": 0, "entropy": 16, "unverified": 20, "overall": 37}),
+    }
 
 
 @pytest.fixture
@@ -548,8 +542,8 @@ def cli_commands():
     return [
         "action",
         "guard",
+        "publish",
         "rate",
-        "readme",
         "report",
     ]
 
@@ -585,11 +579,11 @@ def billing_history():
 
 @pytest.fixture
 def app_with_readme_history():
-    """An app module and a README, committed two days ago."""
+    """An app module and the owner's README and AGENTS.md, committed two days ago."""
     return [
         {
             "subject": "init",
-            "files": {"app/a.py": "def a():\n    return 1\n", "README.md": "# App\n"},
+            "files": {"app/a.py": "def a():\n    return 1\n", "README.md": "# App\n", "AGENTS.md": "# Rules\n"},
             "when": Dates.days_ago(2),
         }
     ]

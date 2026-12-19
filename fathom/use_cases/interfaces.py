@@ -7,8 +7,8 @@ from abc import (
 from typing import Optional
 
 from fathom.domain.atlas import (
-    AgentsSection,
     AtlasIndex,
+    FolderPage,
     ModuleCard,
 )
 from fathom.domain.rating import (
@@ -444,16 +444,7 @@ class DiagramPresenter(ABC):
         self,
         heatmap: Heatmap,
     ) -> str:
-        """The static treemap for a README."""
-
-    @abstractmethod
-    def readme_block(
-        self,
-        heatmap: Heatmap,
-        image_link: str,
-        fingerprint: str,
-    ) -> str:
-        """The README block, between the heat-map markers, that shows the treemap."""
+        """The heat map as a static treemap."""
 
 
 class ReportPresenter(ABC):
@@ -466,7 +457,7 @@ class ReportPresenter(ABC):
 
 
 class AtlasPresenter(ABC):
-    """The atlas as pages: a module's card, starting with the card marker, and the index with its fingerprint."""
+    """The atlas as pages: a module's card and a folder's page, each starting with its marker, and the root page."""
 
     @abstractmethod
     def card(
@@ -480,14 +471,14 @@ class AtlasPresenter(ABC):
         self,
         index: AtlasIndex,
     ) -> str:
-        """The atlas index: every module as a folder tree, linking to its card."""
+        """The root page: its fingerprint, the summary, the heat map, the riskiest modules and the whole folder tree."""
 
     @abstractmethod
-    def agents_section(
+    def folder_page(
         self,
-        section: AgentsSection,
+        page: FolderPage,
     ) -> str:
-        """A folder's AGENTS.md risk map between the AGENTS_MARKERS: its summary, then the table of its rows."""
+        """A folder's page: its summary, then the table of the modules and subfolders it holds."""
 
 
 class RunLog(ABC):

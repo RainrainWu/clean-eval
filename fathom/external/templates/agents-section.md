@@ -1,3 +1,0 @@
-$start
-$summary$table
-$end

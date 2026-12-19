@@ -1,10 +1,13 @@
-"""The atlas: a card for every rated module, and the index that lists the modules as a folder tree."""
+"""The atlas: a card for every rated module, a page for every folder, and the root page with the heat map."""
 
-from typing import Optional
+from typing import (
+    Annotated,
+    Optional,
+)
 
 from pydantic import (
     BaseModel,
-    field_validator,
+    BeforeValidator,
 )
 
 from fathom.domain.policy import (
@@ -21,6 +24,19 @@ from fathom.domain.rating import (
     ModuleTests,
     Scores,
 )
+
+Summary = Annotated[
+    Optional[str],
+    BeforeValidator(
+        lambda summary: (
+            None
+            if summary is None
+            else FolderSummary(
+                text=summary,
+            ).text
+        ),
+    ),
+]
 
 
 class CardLink(BaseModel):
@@ -59,50 +75,41 @@ class IndexRow(BaseModel):
     labels: list[tuple[Label, Count]] = []
     overall: Optional[Score] = None  # a module's
     card: Optional[str] = None  # a module's card, relative to the index
+    page: Optional[str] = None  # a folder's page, relative to the index
 
 
 class AtlasIndex(BaseModel):
-    """The atlas index: the rating it shows, a fingerprint of its content, and its rows in folder-tree order."""
+    """The atlas's root page: the rating, the root's summary, the heat map, the riskiest modules and the folder tree."""
 
     repo: str
     ref: str
     sha: str
     generated_at: str
     fingerprint: str
+    summary: Summary = None
+    diagram: str  # the heat map's file, relative to the page
+    riskiest: list[IndexRow] = []  # the modules at High or above, riskiest first
     rows: list[IndexRow] = []
 
 
-class AgentsRow(BaseModel):
-    """One row of a folder's AGENTS.md risk map: a module or a subfolder, its risk, its labels and a link to more."""
+class PageRow(BaseModel):
+    """One row of a folder's page: a module or a subfolder, its risk, its labels and a link to its card or page."""
 
     name: str  # relative to the folder; a subfolder's ends with "/"
     band: Band
     overall: Score  # a subfolder's is its riskiest module's
     modules: Count = 1
     labels: list[tuple[Label, Count]] = []  # a module's, once each; a subfolder's, with how many modules each drives
-    link: Optional[str] = None  # relative to the folder's AGENTS.md
+    link: str  # relative to the folder's page
 
 
-class AgentsSection(BaseModel):
-    """A folder's AGENTS.md risk map: an optional summary, then its modules and subfolders, riskiest first."""
+class FolderPage(BaseModel):
+    """A folder's page in the atlas: an optional summary, then its modules and subfolders, riskiest first."""
 
-    folder: str  # relative to the repository; "" is its root
-    summary: Optional[str] = None
-    rows: list[AgentsRow] = []
-
-    @field_validator("summary", mode="before")
-    @classmethod
-    def plain_summary(
-        cls,
-        summary: object,
-    ) -> Optional[str]:
-        return (
-            None
-            if summary is None
-            else FolderSummary(
-                text=summary,
-            ).text
-        )
+    folder: str  # relative to the repository
+    summary: Summary = None
+    index: str  # the atlas's root page, relative to this page
+    rows: list[PageRow] = []
 
 
 class AtlasUpdate(BaseModel):

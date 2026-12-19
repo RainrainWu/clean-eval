@@ -37,9 +37,10 @@ from fathom.use_cases.interfaces import (
     Runner,
     SourceLanguage,
 )
-from fathom.use_cases.rules.agents import AGENTS_MARKERS
-from fathom.use_cases.rules.atlas import CARD_MARKER
-from fathom.use_cases.rules.heatmap import MARKERS
+from fathom.use_cases.rules.atlas import (
+    CARD_MARKER,
+    FOLDER_MARKER,
+)
 from tests.use_cases.fakes import (
     MemoryFileSystem,
     MemoryGit,
@@ -212,19 +213,22 @@ def report_presenter(
 def atlas_presenter(
     request,
 ):
-    """An AtlasPresenter rendering cards, the index and AGENTS.md sections as plain text; configurable."""
+    """An AtlasPresenter rendering cards, the index and folder pages as plain text, summaries quoted; configurable."""
     mock = create_autospec(AtlasPresenter, instance=True)
     mock.configure_mock(
         **{
             "card.side_effect": lambda card: "%s\n# %s\n" % (CARD_MARKER, card.module),
-            "index.side_effect": lambda index: "<!-- fathom:atlas fingerprint=%s -->\n" % index.fingerprint,
-            "agents_section.side_effect": lambda section: (
-                "%s\n%s%s\n%s\n"
+            "index.side_effect": lambda index: (
+                "<!-- fathom:atlas fingerprint=%s -->\n%s"
+                % (index.fingerprint, "> %s\n" % index.summary if index.summary else "")
+            ),
+            "folder_page.side_effect": lambda page: (
+                "%s\n# %s\n%s%s\n"
                 % (
-                    AGENTS_MARKERS[0],
-                    section.summary + "\n\n" if section.summary else "",
-                    " ".join("%s=%s" % (row.name, row.link) for row in section.rows),
-                    AGENTS_MARKERS[1],
+                    FOLDER_MARKER,
+                    page.folder,
+                    "> %s\n" % page.summary if page.summary else "",
+                    " ".join("%s=%s" % (row.name, row.link) for row in page.rows),
                 )
             ),
             **getattr(request, "param", {}),
@@ -502,45 +506,31 @@ def critical_business_levels():
 
 
 @pytest.fixture
-def readme_path():
-    """The README whose heat-map section is refreshed."""
-    return "/repo/README.md"
-
-
-@pytest.fixture
-def svg_path():
-    """The heat map's diagram, beside the README in its docs/ folder."""
-    return "/repo/docs/risk-heatmap.svg"
-
-
-@pytest.fixture
 def atlas_folder():
-    """The atlas folder, beside the README in its docs/ folder."""
+    """The atlas folder, in the repository's docs/ folder."""
     return "/repo/docs/atlas"
 
 
 @pytest.fixture
-def agents_md_files():
-    """The `files` of a repository whose AGENTS.md files an earlier run touched."""
-    stale = AGENTS_MARKERS[0] + "\nstale\n" + AGENTS_MARKERS[1] + "\n"
-    return {
-        "/repo/AGENTS.md": "# Rules\n\nKeep it  tidy.\n\n" + stale + "\n## After\n",
-        "/repo/src/core/AGENTS.md": stale,
-        "/repo/src/api/AGENTS.md": "# The API\n",
-    }
+def hand_written_index(
+    atlas_folder,
+):
+    """The `files` of an atlas folder whose README.md someone wrote by hand."""
+    return {atlas_folder + "/README.md": "# Our docs\n"}
 
 
 @pytest.fixture
 def folder_summaries():
-    """A judgement's folder summaries: the root's, src's, and one deeper than any map (src/core)."""
+    """A judgement's folder summaries: the root's, src's, and one of a folder without a page (src/core)."""
     return {".": "Rates the shop.", "src": "Serves the shop.", "src/core": "The core."}
 
 
 @pytest.fixture
 def stale_atlas_files():
-    """An earlier run's atlas folder: a removed module's card, a hand-written page and a card that isn't Markdown."""
+    """An earlier run's atlas: a removed module's card and folder's page, a hand-written page, a card not in Markdown."""
     return {
         "/repo/docs/atlas/src/gone.md": CARD_MARKER + "\n# src/gone\n",
+        "/repo/docs/atlas/lib/README.md": FOLDER_MARKER + "\n# lib\n",
         "/repo/docs/atlas/notes.md": "# Our notes\n",
         "/repo/docs/atlas/src/old.txt": CARD_MARKER + "\n",
     }
@@ -548,9 +538,8 @@ def stale_atlas_files():
 
 @pytest.fixture
 def diagram_replies():
-    """What the DiagramPresenter answers: an SVG, and a README block that str.format fills from the call."""
-    block = MARKERS[0] + "\n![map]({1})\n<!-- fathom:fingerprint={2} -->\n" + MARKERS[1] + "\n"
-    return {"svg.return_value": "<svg/>", "readme_block.side_effect": block.format}
+    """What the DiagramPresenter answers: an SVG."""
+    return {"svg.return_value": "<svg/>"}
 
 
 @pytest.fixture

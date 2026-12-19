@@ -1,6 +1,7 @@
 # AGENTS.md
 
 fathom is a repository atlas: a map of every module of a repository, for people and agents.
+Its own atlas, riskiest modules first, is [`docs/atlas/`](docs/atlas/README.md).
 
 | Part | Where | Role |
 |---|---|---|
@@ -22,7 +23,7 @@ uv run ruff check --fix . && uv run ruff format .   # lint and format (120 colum
 uv run ty check                                 # type check: the package, the tests and .github/scripts
 uv run python -I fathom rate --out <dir>        # rate this repository -> <dir>/data.json
 uv run python -I fathom report <dir>/data.json  # the summary table
-uv run python -I fathom readme <dir>/data.json  # write the heat map, the diagram, docs/atlas/ and AGENTS.md risk maps
+uv run python -I fathom publish <dir>/data.json # write docs/atlas/: the index, the diagram, folder pages and cards
 ```
 
 - **Before committing:** ruff, then ty. CI fails on either, or on `tests/test_architecture.py` (structure and imports).
@@ -37,7 +38,7 @@ Four layers; imports point inward only: domain ← use_cases ← adaptor ← ext
 |---|---|
 | `domain/` | pydantic models and their `StrEnum`s; every invariant is a validator |
 | `use_cases/` | `interfaces.py` (every external utility, abstract), the use-case functions, and `rules/`, the pure business rules |
-| `adaptor/` | the presenters (SVG treemap, Markdown summary, Markdown atlas and risk maps): each output as a view |
+| `adaptor/` | the presenters (SVG treemap, Markdown summary, Markdown atlas: index, folder pages, cards): each output as a view |
 | `external/` | one gateway per external dependency (the template files a view fills included), the click command line `cli.py` (the composition root) and the agent's guard |
 
 **`settings.py`,** beside the layers, holds `Settings` (pydantic-settings): everything a run reads from its
@@ -48,14 +49,14 @@ may import it, and only the command line builds it.
 **A command:** `__main__.py` puts the checkout on `sys.path` → `cli.py` parses the arguments → it builds the gateways
 and presenters and calls a use case with them → it prints the outcome.
 
-**The skill** chains `rate` (→ `data.json`), an agent's levels (→ `judgement.json`), then `readme` and `report`.
+**The skill** chains `rate` (→ `data.json`), an agent's levels (→ `judgement.json`), then `publish` and `report`.
 
 **The action** runs `fathom action`, whose inputs are environment variables read once into `Settings`. The agent only
 proposes; deterministic code decides:
 1. Rate every module, with the risk model the checkout keeps.
 2. With `use-claude`, a sandboxed `claude` levels the four aspects and writes each folder's summary.
 3. Validate the agent's output entry by entry, and apply it.
-4. Write the README's section, the diagram, the atlas and the AGENTS.md risk maps; report the heat map, redacted.
+4. Write the atlas folder (index, diagram, folder pages, cards); report the heat map, redacted.
 
 ## Rules that hold everywhere
 
@@ -85,10 +86,10 @@ proposes; deterministic code decides:
 
 ### Generated output
 
-- **Don't hand-edit it.** `fathom readme` writes the README's `## Risk Heat Map` section, `docs/risk-heatmap.svg`,
-  `docs/atlas/`, and each `AGENTS.md` between `<!-- fathom:agents:start -->` and `<!-- fathom:agents:end -->`.
-- **An AGENTS.md risk map** is one sentence on what the folder does (from a judgement's `summaries`, kept by a run
-  without one), then the table of its modules. Every byte outside the markers is yours.
+- **Don't hand-edit it.** `fathom publish` writes only the atlas folder (`docs/atlas/`): its `README.md` index,
+  `risk-heatmap.svg`, a page per folder and a card per module. It never touches a README or AGENTS.md outside it.
+- **It only rewrites or deletes its own files,** each starting with a fathom marker; a hand-written `README.md` in the
+  atlas folder stops the run.
 
 ### Code style
 
@@ -117,12 +118,3 @@ Semver tags on `main`; the version lives in `pyproject.toml`.
 2. After it merges, tag the merge commit `vX.Y.Z` and push the tag.
 3. `.github/workflows/release.yml` checks the tag (`.github/scripts/check_release.py`), runs the tests, publishes the
    GitHub Release and moves the major tag (`v3`).
-
-<!-- fathom:agents:start -->
-fathom maps every module of a repository and rates how risky it is to change, through a Claude Code skill, a GitHub Action and the Python package both run.
-
-| Module | Risk | What drives it |
-|---|---|---|
-| [`fathom/`](fathom/AGENTS.md) | 🔴 Critical 80 · 24 modules | `core-dependency` ×21, `untested` ×15, `narrow-tests` ×12 |
-| [`.github`](docs/atlas/.github.md) | 🟢 Low 10 | `untyped`, `calls-services` |
-<!-- fathom:agents:end -->

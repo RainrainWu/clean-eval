@@ -1,11 +1,10 @@
-"""The heat map's rules (use_cases/rules/heatmap.py): scores, bands, aspects, levels and the README."""
+"""The heat map's rules (use_cases/rules/heatmap.py): scores, bands, aspects and levels."""
 
 from collections import Counter
 
 import pytest
 from pytest_lazy_fixtures import (
     lf,
-    lfc,
 )
 
 from fathom.domain.policy import (
@@ -14,16 +13,12 @@ from fathom.domain.policy import (
 )
 from fathom.domain.rating import Facts
 from fathom.use_cases.rules.heatmap import (
-    SECTION_HEADING,
     apply_levels,
     band,
-    block_fingerprint,
     business,
     effects,
     entropy,
-    fingerprint,
     level_range,
-    merge_readme,
     overall,
     place_in_level,
     rate_module,
@@ -353,75 +348,3 @@ class TestRefreshOverall:
     ):
         heatmap.modules[0].scores.overall = 0
         assert refresh_overall(heatmap, 0.5).modules[0].scores.overall == overall(heatmap.modules[0].scores)
-
-
-class TestMergeReadme:
-    """The block goes between its markers, else under the section's heading, else into a new section."""
-
-    def test_a_readme_without_the_section_gets_it_added(
-        self,
-        readme_without_the_section,
-        readme_block,
-    ):
-        text, action = merge_readme(readme_without_the_section, readme_block)
-        assert action == "ADD"
-        assert text.startswith(readme_without_the_section + "\n" + SECTION_HEADING + "\n\n")
-
-    def test_the_block_between_the_markers_is_replaced(
-        self,
-        readme_with_the_block,
-        readme_block,
-    ):
-        text, action = merge_readme(readme_with_the_block, readme_block)
-        assert action == "UPDATE"
-        assert "new" in text
-        assert "old table" not in text
-        assert text.endswith("\n\n## Next\nkeep\n")
-
-    def test_without_a_readme_the_section_is_all_there_is(
-        self,
-        readme_block,
-    ):
-        assert merge_readme(None, readme_block)[0] == SECTION_HEADING + "\n\n" + readme_block
-
-    def test_a_heading_without_markers_gets_its_body_replaced(
-        self,
-        readme_without_markers,
-        readme_block,
-    ):
-        text, action = merge_readme(readme_without_markers, readme_block)
-        assert action == "UPDATE"
-        assert "stale" not in text
-        assert text.count(SECTION_HEADING) == 1
-        assert text.endswith("## Next\nkeep\n")
-
-
-class TestFingerprint:
-    """The fingerprint of what the diagram shows, and the one the README's block holds."""
-
-    def test_the_commit_and_the_date_do_not_change_it(
-        self,
-        heatmap,
-    ):
-        later = heatmap.model_copy(update={"sha": "fff0000", "generated_at": "2030-01-01"})
-        assert fingerprint(later) == fingerprint(heatmap)
-
-    def test_a_score_changes_it(
-        self,
-        heatmap,
-    ):
-        rescored = heatmap.model_copy(deep=True)
-        rescored.modules[0].scores.biz = 41
-        assert fingerprint(rescored) != fingerprint(heatmap)
-
-    @pytest.mark.parametrize(
-        ("readme", "expected"),
-        [(lfc(lambda block: "x\n" + block, lf("readme_block")), "0123456789ab"), ("no block", None)],
-        ids=["a block", "no block"],
-    )
-    def test_the_readme_block_gives_its_fingerprint_back(
-        self,
-        readme,
-        expected,
-    ):
-        assert block_fingerprint(readme) == expected

@@ -1,5 +1,5 @@
 name: fathom
-description: "A repository atlas for people and agents: a risk heat map, a card per module and a risk map in each folder's AGENTS.md (Python, Go, Rust)."
+description: "A repository atlas for people and agents: a risk heat map, a page per folder and a card per module, in one folder (Python, Go, Rust)."
 author: RainrainWu
 branding:
   icon: shield
@@ -32,24 +32,12 @@ inputs:
     required: false
 
   # --- the atlas
-  readme:
-    description: "README path, relative to the repo root"
-    required: false
-    default: README.md
-  diagram:
-    description: "Where the SVG treemap the README shows is written, relative to the repo root"
-    required: false
-    default: docs/risk-heatmap.svg
   atlas:
-    description: "Where the atlas (a Markdown card per module and its index) is written, relative to the repo root. Empty: no atlas"
+    description: >-
+      The atlas folder, relative to the repo root: the only place fathom writes. It holds the heat map and the root page, a page per folder
+      and a card per module
     required: false
     default: docs/atlas
-  agents-md-depth:
-    description: >-
-      How many folder levels below the repo root get a risk map (each module or subfolder there, riskiest first, and the labels that drive it)
-      in their AGENTS.md, between fathom's markers: a whole number (0: the root only), or off. Empty: the risk model's agents_md_depth, else 2
-    required: false
-    default: ""
   coverage-report:
     description: >-
       The coverage report (Cobertura XML as pytest-cov or cargo-llvm-cov writes it, or a Go coverprofile), relative to the repo root.
@@ -95,7 +83,7 @@ outputs:
     description: Path to result.json
     value: ${{ steps.run.outputs.result }}
   changed:
-    description: "Whether the README section, the diagram, the atlas or an AGENTS.md risk map changed (true|false)"
+    description: "Whether a file in the atlas folder changed (true|false)"
     value: ${{ steps.run.outputs.changed }}
 
 runs:
@@ -129,10 +117,7 @@ runs:
         FATHOM_PYTHON: ${{ steps.env.outputs.python }}
         FATHOM_WORKSPACE: ${{ inputs.working-directory }}
         FATHOM_OUTPUT_DIR: ${{ runner.temp }}/fathom
-        FATHOM_README: ${{ inputs.readme }}
-        FATHOM_DIAGRAM: ${{ inputs.diagram }}
         FATHOM_ATLAS: ${{ inputs.atlas }}
-        FATHOM_AGENTS_MD_DEPTH: ${{ inputs.agents-md-depth }}
         FATHOM_USE_CLAUDE: ${{ inputs.use-claude }}
         FATHOM_INCLUDE: ${{ inputs.include }}
         FATHOM_COVERAGE_REPORT: ${{ inputs.coverage-report }}

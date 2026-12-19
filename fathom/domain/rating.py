@@ -44,13 +44,6 @@ class Language(StrEnum):
     RUST = "rust"
 
 
-class ReadmeAction(StrEnum):
-    """What updating the README did to its heat-map section: added it, or updated it."""
-
-    ADD = "ADD"
-    UPDATE = "UPDATE"
-
-
 class Snapshot(BaseModel):
     """The code being rated: a working tree, or a revision read straight from git."""
 
@@ -355,15 +348,6 @@ class Heatmap(BaseModel):
     )
     judged_modules: Count = 0
     policy_version: Optional[int] = None
-
-
-class ReadmeUpdate(BaseModel):
-    """What refreshing the README's heat-map section did."""
-
-    heatmap: Heatmap
-    changed: bool
-    action: Optional[ReadmeAction] = None  # when changed
-    fingerprint: str
 
 
 class RatingCache(BaseModel):

@@ -1,4 +1,4 @@
-"""The atlas's rules: a card per rated module, and the index of their folder tree."""
+"""The atlas's rules: a card per rated module, a page per folder, and the root page with the heat map."""
 
 import hashlib
 import json
@@ -8,15 +8,24 @@ from collections.abc import (
     Collection,
     Mapping,
 )
+from typing import Optional
+
+from pydantic import ValidationError
 
 from fathom.domain.atlas import (
     AtlasIndex,
     CardLink,
+    FolderPage,
     IndexRow,
     ModuleCard,
+    PageRow,
 )
-from fathom.domain.policy import Policy
+from fathom.domain.policy import (
+    Band,
+    Policy,
+)
 from fathom.domain.rating import (
+    FolderSummary,
     Heatmap,
     ModuleFunction,
     ModuleRating,
@@ -27,9 +36,14 @@ from fathom.use_cases.rules.labels import (
     driving_labels,
 )
 
-CARD_MARKER = "<!-- fathom:card -->"  # only a file that starts with it is ever deleted
+CARD_MARKER = "<!-- fathom:card -->"
+FOLDER_MARKER = "<!-- fathom:folder -->"
+PAGE_MARKERS = (CARD_MARKER, FOLDER_MARKER)  # only a file that starts with one is ever rewritten or deleted
 INDEX = "README.md"
+DIAGRAM = "risk-heatmap.svg"
 INDEX_FINGERPRINT = re.compile(r"<!-- fathom:atlas fingerprint=([0-9a-f]{12}) -->")
+SUMMARY_LINE = re.compile(r"^> (.+)$", re.MULTILINE)
+ROOT_KEY = "."
 CARD_FILES = 20
 
 
@@ -125,6 +139,7 @@ def folder_row(
         band=band(max(module.scores.overall for module in modules)),
         modules=len(modules),
         labels=sorted(counts.items(), key=lambda item: (-item[1], item[0].value)),
+        page=card_link(INDEX, page_path(folder)),
     )
 
 
@@ -161,38 +176,169 @@ def index_rows(
 
 
 def atlas_fingerprint(
+    heatmap: Heatmap,
     cards: Mapping[str, str],
-    rows: list[IndexRow],
+    summary: Optional[str],
 ) -> str:
-    """Stable id of the atlas's cards and index rows, independent of the rating's commit and date."""
-    shown = [sorted(cards.items()), [row.model_dump(mode="json") for row in rows]]
+    """Stable id of the root page and its heat map: the repository, its ref, the modules, the cards and the summary."""
+    modules = sorted(
+        (module.name, module.loc, sorted(module.scores.model_dump().items()), [label.label for label in module.labels])
+        for module in heatmap.modules
+    )
+    shown = [heatmap.repo, heatmap.ref, modules, sorted(cards.items()), summary]
     return hashlib.sha1(json.dumps(shown).encode()).hexdigest()[:12]
 
 
 def atlas_index(
     heatmap: Heatmap,
     cards: Mapping[str, str],
+    summary: Optional[str] = None,
 ) -> AtlasIndex:
-    """The atlas index of `heatmap`, whose cards' texts are `cards` ({path: text})."""
+    """The atlas's root page for `heatmap`, whose cards' texts are `cards` ({path: text})."""
     rows = index_rows(heatmap)
+    riskiest = [row for row in rows if row.overall is not None and row.band in (Band.HIGH, Band.CRITICAL)]
     return AtlasIndex(
         repo=heatmap.repo,
         ref=heatmap.ref,
         sha=heatmap.sha,
         generated_at=heatmap.generated_at,
-        fingerprint=atlas_fingerprint(cards, rows),
+        fingerprint=atlas_fingerprint(heatmap, cards, summary),
+        summary=summary,
+        diagram=DIAGRAM,
+        riskiest=sorted(riskiest, key=lambda row: (-(row.overall or 0), row.path)),
         rows=rows,
     )
 
 
-def stale_cards(
+def stale_pages(
     listed: list[str],
     texts: Mapping[str, str],
     kept: Collection[str],
 ) -> list[str]:
-    """The `listed` files that are cards of modules the atlas no longer holds (only files with the card marker)."""
+    """The `listed` cards and folder pages the atlas no longer holds (only files that start with a page marker)."""
     return sorted(
         path
         for path in listed
-        if path.endswith(".md") and path not in kept and texts.get(path, "").startswith(CARD_MARKER)
+        if path.endswith(".md") and path not in kept and texts.get(path, "").startswith(PAGE_MARKERS)
     )
+
+
+def page_folders(
+    heatmap: Heatmap,
+) -> list[str]:
+    """The folders that get a page: every folder above a module, the root left out (its page is the index)."""
+    folders = set()
+    for module in heatmap.modules:
+        parts = module.name.split("/")
+        folders.update("/".join(parts[:depth]) for depth in range(1, len(parts)))
+    return sorted(folders)
+
+
+def page_path(
+    folder: str,
+) -> str:
+    """A folder's page in the atlas folder; the root's is the index."""
+    return "%s/%s" % (folder, INDEX) if folder else INDEX
+
+
+def inside(
+    folder: str,
+    name: str,
+) -> str:
+    """`name` relative to `folder` ("" is the root)."""
+    return name[len(folder) + 1 :] if folder else name
+
+
+def module_page_row(
+    module: ModuleRating,
+    folder: str,
+) -> PageRow:
+    """A module's row on `folder`'s page, linking to its card."""
+    return PageRow(
+        name=inside(folder, module.name),
+        band=band(module.scores.overall),
+        overall=module.scores.overall,
+        labels=[(module_label.label, 1) for module_label in driving_labels(module)[:TOP_LABELS]],
+        link=card_link(page_path(folder), card_path(module.name)),
+    )
+
+
+def subfolder_page_row(
+    subfolder: str,
+    modules: list[ModuleRating],
+    folder: str,
+) -> PageRow:
+    """A subfolder's row on `folder`'s page, linking to the subfolder's page."""
+    rolled = folder_row(subfolder, modules)
+    return PageRow(
+        name=inside(folder, subfolder) + "/",
+        band=rolled.band,
+        overall=max(module.scores.overall for module in modules),
+        modules=len(modules),
+        labels=rolled.labels[:TOP_LABELS],
+        link=card_link(page_path(folder), page_path(subfolder)),
+    )
+
+
+def folder_page(
+    folder: str,
+    modules: Collection[ModuleRating],
+    summary: Optional[str] = None,
+) -> FolderPage:
+    """`folder`'s page: its `summary`, and a row for each module or subfolder it holds directly, riskiest first."""
+    groups: dict[str, list[ModuleRating]] = {}
+    for module in modules:
+        if module.name.startswith(folder + "/"):
+            groups.setdefault(inside(folder, module.name).split("/")[0], []).append(module)
+    rows = []
+    for child, group in groups.items():
+        full = "%s/%s" % (folder, child)
+        if len(group) == 1 and group[0].name == full:
+            rows.append(module_page_row(group[0], folder))
+        else:
+            rows.append(subfolder_page_row(full, group, folder))
+    return FolderPage(
+        folder=folder,
+        summary=summary,
+        index=card_link(page_path(folder), INDEX),
+        rows=sorted(rows, key=lambda row: (-row.overall, row.name)),
+    )
+
+
+def summary_key(
+    folder: str,
+) -> str:
+    """The key of `folder`'s sentence in a judgement's summaries: its path, ROOT_KEY for the root."""
+    return folder or ROOT_KEY
+
+
+def page_summary(
+    text: Optional[str],
+) -> Optional[str]:
+    """The summary a generated page shows: its first quoted line, when it is valid plain prose, else None."""
+    found = SUMMARY_LINE.search(text) if text else None
+    if found is None:
+        return None
+    try:
+        return FolderSummary(
+            text=found.group(1),
+        ).text
+    except ValidationError:
+        return None
+
+
+def folder_summary(
+    folder: str,
+    summaries: Mapping[str, str],
+    existing: Optional[str],
+) -> Optional[str]:
+    """`folder`'s summary: the judgement's valid new one, else the one its `existing` page shows, or None."""
+    sentence = summaries.get(summary_key(folder))
+    if sentence is not None:
+        try:
+            return FolderSummary(
+                text=sentence,
+            ).text
+        except ValidationError:
+            pass
+    return page_summary(existing)

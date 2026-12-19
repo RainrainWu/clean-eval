@@ -121,13 +121,8 @@ class TestRate:
     ):
         arguments = () if revision is None else ("--rev", shas[revision])
         assert run_cli("rate", *arguments, "--out", str(tmp_path), cwd=repo.path).returncode == 0
-        status = tmp_path / "status.json"
-        run_cli("readme", str(tmp_path / "data.json"), "--status-json", str(status), cwd=repo.path)
         modules = json.loads((tmp_path / "data.json").read_text())["modules"]
-        assert (
-            {m["name"]: (m["loc"], m["scores"]) for m in modules},
-            json.loads(status.read_text())["fingerprint"],
-        ) == rated
+        assert {m["name"]: (m["loc"], m["scores"]) for m in modules} == rated
 
 
 @pytest.mark.parametrize("history", [lf("go_shop_history")], indirect=True)
@@ -219,8 +214,8 @@ class TestRateTwoLanguages:
 
 
 @pytest.mark.parametrize("history", [lf("app_with_readme_history")], indirect=True)
-class TestReadme:
-    """`readme` writes the heat map once, then leaves it while the ratings hold; summaries are kept."""
+class TestPublish:
+    """`publish` writes the atlas folder once, then leaves it while the ratings hold; nothing outside it changes."""
 
     def test_a_summary_is_kept_by_a_run_without_a_judgement(
         self,
@@ -231,17 +226,19 @@ class TestReadme:
         data, judgement = str(tmp_path / "data.json"), tmp_path / "judgement.json"
         judgement.write_text(json.dumps({"summaries": {".": "An app."}}))
         assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
-        assert run_cli("readme", data, "--judgement", str(judgement), cwd=repo.path).returncode == 0
-        agents = Path(
+        assert run_cli("publish", data, "--judgement", str(judgement), cwd=repo.path).returncode == 0
+        page = Path(
             repo.path,
-            "AGENTS.md",
+            "docs",
+            "atlas",
+            "README.md",
         )
-        first = agents.read_text()
-        assert first.startswith("<!-- fathom:agents:start -->\nAn app.\n\n| Module |")
-        assert run_cli("readme", data, cwd=repo.path).returncode == 0
-        assert agents.read_text() == first
+        first = page.read_text()
+        assert "\n> An app.\n" in first
+        assert run_cli("publish", data, cwd=repo.path).returncode == 0
+        assert page.read_text() == first
 
-    def test_readme_is_written_once_then_left_alone(
+    def test_the_atlas_is_written_once_then_left_alone(
         self,
         repo,
         run_cli,
@@ -249,80 +246,36 @@ class TestReadme:
     ):
         data, status = str(tmp_path / "data.json"), tmp_path / "status.json"
         assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
-        first = run_cli("readme", data, "--status-json", str(status), cwd=repo.path)
+        first = run_cli("publish", data, "--status-json", str(status), cwd=repo.path)
         assert first.returncode == 0, first.stderr
-        assert json.loads(status.read_text())["readme_changed"]
-        assert json.loads(status.read_text())["atlas_changed"]
-        assert json.loads(status.read_text())["agents_changed"]
+        written = json.loads(status.read_text())
+        assert (written["changed"], written["removed"], written["modules"]) == (True, [], 1)
         assert json.loads((tmp_path / "folders.json").read_text()) == ["."]
-        assert (
-            "| Module | Risk | What drives it |"
-            in Path(
-                repo.path,
-                "AGENTS.md",
-            ).read_text()
+        atlas = Path(
+            repo.path,
+            "docs",
+            "atlas",
         )
-        text = Path(
-            repo.path,
-            "README.md",
-        ).read_text()
-        assert text.startswith("# App\n\n## Risk Heat Map\n\n<!-- fathom:start -->")
-        assert "](docs/risk-heatmap.svg)" in text
-        assert Path(
-            repo.path,
-            "docs",
-            "risk-heatmap.svg",
-        ).exists()
-        again = run_cli("readme", data, "--status-json", str(status), cwd=repo.path)
+        assert "](risk-heatmap.svg)" in (atlas / "README.md").read_text()
+        assert (atlas / "risk-heatmap.svg").exists()
+        again = run_cli("publish", data, "--status-json", str(status), cwd=repo.path)
         assert "unchanged" in again.stdout
-        assert not json.loads(status.read_text())["readme_changed"]
-        assert not json.loads(status.read_text())["atlas_changed"]
-        assert not json.loads(status.read_text())["agents_changed"]
-        assert Path(
+        assert json.loads(status.read_text()) == {"changed": False, "written": [], "removed": [], "modules": 1}
+        root = Path(
             repo.path,
-            "docs",
-            "atlas",
-            "README.md",
-        ).exists()
+        )
+        assert ((root / "README.md").read_text(), (root / "AGENTS.md").read_text()) == ("# App\n", "# Rules\n")
 
-    def test_an_empty_atlas_option_writes_no_atlas(
+    def test_an_empty_atlas_option_fails(
         self,
         repo,
         run_cli,
         tmp_path,
     ):
         assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
-        assert run_cli("readme", str(tmp_path / "data.json"), "--atlas", "", cwd=repo.path).returncode == 0
-        assert not Path(
-            repo.path,
-            "docs",
-            "atlas",
-        ).exists()
-
-    def test_agents_md_depth_off_writes_no_risk_map(
-        self,
-        repo,
-        run_cli,
-        tmp_path,
-    ):
-        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
-        result = run_cli("readme", str(tmp_path / "data.json"), "--agents-md-depth", "off", cwd=repo.path)
-        assert result.returncode == 0, result.stderr
-        assert not Path(
-            repo.path,
-            "AGENTS.md",
-        ).exists()
-
-    def test_an_invalid_agents_md_depth_fails(
-        self,
-        repo,
-        run_cli,
-        tmp_path,
-    ):
-        assert run_cli("rate", "--out", str(tmp_path), cwd=repo.path).returncode == 0
-        result = run_cli("readme", str(tmp_path / "data.json"), "--agents-md-depth", "deep", cwd=repo.path)
+        result = run_cli("publish", str(tmp_path / "data.json"), "--atlas", "", cwd=repo.path)
         assert result.returncode == 1
-        assert "fathom: agents-md-depth takes a whole number or off" in result.stderr
+        assert "fathom: --atlas takes a folder" in result.stderr
 
 
 @pytest.mark.parametrize("history", [lf("v1_policy_history")], indirect=True)

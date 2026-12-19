@@ -10,7 +10,10 @@ from fathom.adaptor.presenters import (
     squarify,
 )
 from fathom.domain.view import Template
-from fathom.use_cases.rules.atlas import module_card
+from fathom.use_cases.rules.atlas import (
+    atlas_index,
+    module_card,
+)
 
 
 class TestSquarify:
@@ -45,16 +48,25 @@ class TestDiagramViews:
         assert [tile.template for tile in tiles] == [Template.TILE] * 3
         assert "src/&lt;x&gt;&amp;y|z" in {tile.fields["name"] for tile in tiles}
 
-    def test_the_readme_block_lists_the_riskiest_modules(
+
+@pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
+class TestAtlasIndexViews:
+    """The root page's view: the riskiest modules are a nested view, each linked to its card."""
+
+    def test_the_riskiest_modules_link_to_their_cards(
         self,
         heatmap,
         renderer,
     ):
-        SvgDiagramPresenter(
+        MarkdownAtlasPresenter(
             renderer,
-        ).readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
-        (riskiest,) = renderer.render.call_args.args[0].fields["riskiest"]
-        assert riskiest.fields["lines"] == "- 🔴 `src/api` 90: `writes-data`, `untested`, `core-dependency`"
+        ).index(atlas_index(heatmap, {}))
+        view = renderer.render.call_args.args[0]
+        assert (view.template, view.fields["diagram"]) == (Template.ATLAS_INDEX, "risk-heatmap.svg")
+        (riskiest,) = view.fields["riskiest"]
+        assert (
+            riskiest.fields["lines"] == "- 🔴 [`src/api`](src/api.md) 90: `writes-data`, `untested`, `core-dependency`"
+        )
 
 
 @pytest.mark.parametrize("ratings", [[]], indirect=True, ids=["no modules"])

@@ -21,19 +21,18 @@ from fathom.external.templates import (
     TEMPLATES,
     TemplateGateway,
 )
-from fathom.use_cases.rules.agents import (
-    AGENTS_MARKERS,
-    agents_section,
-    section_summary,
-)
 from fathom.use_cases.rules.atlas import (
     CARD_MARKER,
+    FOLDER_MARKER,
     INDEX,
     atlas_index,
     card_path,
+    folder_page,
     module_card,
+    page_folders,
+    page_path,
+    page_summary,
 )
-from fathom.use_cases.rules.heatmap import MARKERS
 
 
 class TestTemplateGateway:
@@ -81,7 +80,7 @@ class TestTemplateGateway:
 
 @pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
 class TestSvgDiagramPresenter:
-    """The README diagram: the SVG treemap, a tile per module with its name escaped, and its README block."""
+    """The heat map: the SVG treemap, a tile per module with its name escaped and what drives its risk."""
 
     def test_svg_has_one_tile_per_module_and_escapes_names(
         self,
@@ -97,33 +96,6 @@ class TestSvgDiagramPresenter:
         assert svg.count('fill-opacity="0.35"') == 3
         assert 'fill="#0d1117"' in svg
 
-    def test_readme_block_has_markers_fingerprint_image_and_legend(
-        self,
-        heatmap,
-        renderer,
-    ):
-        block = SvgDiagramPresenter(
-            renderer,
-        ).readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
-        assert block.startswith(MARKERS[0])
-        assert block.rstrip().endswith(MARKERS[1])
-        assert "<!-- fathom:fingerprint=0123456789ab -->" in block
-        assert "![Risk heat map of demo at abc1234](docs/risk-heatmap.svg)" in block
-        assert "🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100" in block
-        assert "## " not in block  # the section heading lives outside the markers
-
-    def test_readme_block_lists_what_drives_the_riskiest_modules(
-        self,
-        heatmap,
-        renderer,
-    ):
-        block = SvgDiagramPresenter(
-            renderer,
-        ).readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
-        assert "- 🔴 `src/api` 90: `writes-data`, `untested`, `core-dependency`" in block
-        assert "tech-debt" not in block  # three labels per module, each worth an overall point
-        assert "src/<x>" not in block  # Low modules are left out
-
     def test_a_tile_tooltip_says_what_drives_its_risk(
         self,
         heatmap,
@@ -133,6 +105,47 @@ class TestSvgDiagramPresenter:
             renderer,
         ).svg(heatmap)
         assert "Why: writes-data, untested, core-dependency</title>" in svg
+
+
+@pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
+class TestAtlasRootPage:
+    """The atlas's root page: the fingerprint, the summary quoted, the heat map, the riskiest modules and the legend."""
+
+    def test_it_has_the_fingerprint_image_and_legend(
+        self,
+        heatmap,
+        renderer,
+    ):
+        index = atlas_index(heatmap, {})
+        text = MarkdownAtlasPresenter(
+            renderer,
+        ).index(index)
+        assert text.startswith("<!-- fathom:atlas fingerprint=%s -->\n# Atlas of demo\n" % index.fingerprint)
+        assert "\n![Risk heat map of demo at abc1234](risk-heatmap.svg)\n" in text
+        assert "🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100" in text
+
+    def test_the_summary_is_a_quote_before_the_heat_map(
+        self,
+        heatmap,
+        renderer,
+    ):
+        text = MarkdownAtlasPresenter(
+            renderer,
+        ).index(atlas_index(heatmap, {}, "Serves the API."))
+        assert "\n\n> Serves the API.\n\n![Risk heat map" in text
+        assert page_summary(text) == "Serves the API."
+
+    def test_it_lists_what_drives_the_riskiest_modules_linked_to_their_cards(
+        self,
+        heatmap,
+        renderer,
+    ):
+        text = MarkdownAtlasPresenter(
+            renderer,
+        ).index(atlas_index(heatmap, {}))
+        assert "- 🔴 [`src/api`](src/api.md) 90: `writes-data`, `untested`, `core-dependency`" in text
+        assert "tech-debt" not in text  # three labels per module, each worth an overall point
+        assert "src/<x>" not in text.split("What drives")[1].split("| Module")[0]  # Low modules are left out
 
 
 class TestMarkdownReportPresenter:
@@ -181,17 +194,17 @@ class TestMarkdownReportPresenter:
     indirect=True,
     ids=["calm"],
 )
-class TestReadmeBlockWithoutRiskyModules:
-    """The README block of a heat map whose modules are all below High: no list of what drives them."""
+class TestRootPageWithoutRiskyModules:
+    """The root page of a heat map whose modules are all below High: no list of what drives them."""
 
     def test_it_lists_nothing(
         self,
         heatmap,
         renderer,
     ):
-        assert "What drives" not in SvgDiagramPresenter(
+        assert "What drives the riskiest" not in MarkdownAtlasPresenter(
             renderer,
-        ).readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
+        ).index(atlas_index(heatmap, {}))
 
 
 @pytest.mark.parametrize(
@@ -248,7 +261,7 @@ class TestMarkdownAtlasPresenter:
         ).index(atlas_index(heatmap, {}))
         assert text.startswith("<!-- fathom:atlas fingerprint=")
         assert "`main` at `abc1234`" in text
-        assert "| **`src/`** | 🔴 Critical · 2 modules | `untested` ×2, `writes-data` ×1 |" in text
+        assert "| **[`src/`](src/README.md)** | 🔴 Critical · 2 modules | `untested` ×2, `writes-data` ×1 |" in text
         assert "| &nbsp;&nbsp;[`api`](src/api.md) | 🔴 90 | `writes-data`, `untested` |" in text
 
 
@@ -257,47 +270,49 @@ class TestMarkdownAtlasPresenter:
     [lfc(lambda specs: [*specs, {"name": "src/(files)"}], lf("atlas_ratings"))],
     indirect=True,
 )
-class TestAgentsSection:
-    """A folder's risk map between fathom's markers: its summary, then a row per module, riskiest first."""
+class TestFolderPage:
+    """A folder's page: its summary quoted, a row per module or subfolder, riskiest first, and the way back."""
 
-    def test_the_root_rolls_up_its_subfolders(
+    def test_a_folder_lists_its_modules_linked_to_their_cards(
         self,
         heatmap,
         renderer,
     ):
         text = MarkdownAtlasPresenter(
             renderer,
-        ).agents_section(agents_section("", heatmap.modules, 1, "docs/atlas"))
-        assert text.startswith(AGENTS_MARKERS[0] + "\n| Module | Risk | What drives it |\n|---|---|---|\n")
-        assert text.endswith("\n" + AGENTS_MARKERS[1] + "\n")
+        ).folder_page(folder_page("src", heatmap.modules))
+        assert text.startswith(FOLDER_MARKER + "\n# `src/`\n\n| Module | Risk | What drives it |\n|---|---|---|\n")
+        assert "| [`api`](api.md) | 🔴 Critical 90 | `writes-data`, `untested` |" in text
+        assert "| [`(files)`](%28files%29.md) | 🟡 Moderate 40 |  |" in text
+        assert text.endswith("\n[Atlas index](../README.md) · generated by fathom: don't edit.\n")
+
+    def test_a_subfolder_links_to_its_page(
+        self,
+        heatmap,
+        renderer,
+    ):
+        modules = [module.model_copy(update={"name": "app/" + module.name}) for module in heatmap.modules]
+        text = MarkdownAtlasPresenter(
+            renderer,
+        ).folder_page(folder_page("app", modules))
         rows = [line for line in text.splitlines() if line.startswith("| [")]
         assert rows == [
-            "| [`src/`](src/AGENTS.md) | 🔴 Critical 90 · 3 modules | `untested` ×2, `writes-data` ×1 |",
-            "| [`tools`](docs/atlas/tools.md) | 🟢 Low 5 |  |",
+            "| [`src/`](src/README.md) | 🔴 Critical 90 · 3 modules | `untested` ×2, `writes-data` ×1 |",
+            "| [`tools`](tools.md) | 🟢 Low 5 |  |",
         ]
-
-    def test_a_folder_lists_its_modules_with_their_labels(
-        self,
-        heatmap,
-        renderer,
-    ):
-        text = MarkdownAtlasPresenter(
-            renderer,
-        ).agents_section(agents_section("src", heatmap.modules, 1, ""))
-        assert "| `api` | 🔴 Critical 90 | `writes-data`, `untested` |" in text
-        assert "| `(files)` | 🟡 Moderate 40 |  |" in text
 
     def test_the_summary_comes_first_then_the_table(
         self,
         heatmap,
         renderer,
     ):
-        section = agents_section("src", heatmap.modules, 1, "", "Serves  the API.")
         text = MarkdownAtlasPresenter(
             renderer,
-        ).agents_section(section)
-        assert text.startswith(AGENTS_MARKERS[0] + "\nServes the API.\n\n| Module | Risk | What drives it |\n")
-        assert section_summary(text) == "Serves the API."
+        ).folder_page(folder_page("src", heatmap.modules, "Serves  the API."))
+        assert text.startswith(
+            FOLDER_MARKER + "\n# `src/`\n\n> Serves the API.\n\n| Module | Risk | What drives it |\n"
+        )
+        assert page_summary(text) == "Serves the API."
 
 
 @pytest.mark.parametrize(
@@ -306,7 +321,7 @@ class TestAgentsSection:
     indirect=True,
 )
 class TestAtlasLinks:
-    """Every link in the atlas, from the index or a card, names a page of the atlas, whatever the module's name."""
+    """Every link in the atlas, from the root page, a folder page or a card, names a page of the atlas."""
 
     def test_every_link_resolves(
         self,
@@ -319,8 +334,10 @@ class TestAtlasLinks:
         )
         carded = {module.name for module in heatmap.modules}
         pages = {card_path(m.name): presenter.card(module_card(m, carded, policy)) for m in heatmap.modules}
+        for folder in page_folders(heatmap):
+            pages[page_path(folder)] = presenter.folder_page(folder_page(folder, heatmap.modules))
         pages[INDEX] = presenter.index(atlas_index(heatmap, pages))
         links = [(path, target) for path, text in pages.items() for target in re.findall(r"\]\(([^)\s]+\.md)\)", text)]
-        assert len(links) == 2 * len(carded) + 2  # each card and the index link each other; api and core too
+        assert len(links) > 3 * len(carded)  # each card to the index and back, its folder page to it, and more
         for path, target in links:
             assert posixpath.normpath(posixpath.join(posixpath.dirname(path), unquote(target))) in pages, target
