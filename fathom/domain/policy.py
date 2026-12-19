@@ -194,7 +194,7 @@ class Aspect(StrEnum):
 ASPECT_LABELS = frozendict(
     {
         Aspect.BUSINESS: "Business Impact",
-        Aspect.EFFECTS: "Side Effects & Reversibility",
+        Aspect.EFFECTS: "Side Effects",
         Aspect.ENTROPY: "Entropy",
         Aspect.UNVERIFIED: "Unverified",
     }

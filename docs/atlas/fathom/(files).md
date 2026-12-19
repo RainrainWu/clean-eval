@@ -6,7 +6,7 @@
 | Aspect | Score |
 |---|---|
 | 💼 Business Impact | `██████▍` 32 |
-| ⚡ Side Effects & Reversibility | `███` 15 |
+| ⚡ Side Effects | `███` 15 |
 | 🌀 Entropy | `▍` 2 |
 | 🧪 Unverified | `███▊` 19 |
 
@@ -16,7 +16,7 @@
 
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
-| 💼 `core-dependency` | `███▌` 17.5 | Business Impact, Side Effects & Reversibility | 3 modules depend on it |
+| 💼 `core-dependency` | `███▌` 17.5 | Business Impact, Side Effects | 3 modules depend on it |
 | 💼 `large-module` | `▋` 3.2 | Business Impact | 5% of the repository's code |
 | 🧪 `untested` | `▋` 3.1 | Unverified | 5 of 7 functions linked to tests |
 

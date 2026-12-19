@@ -134,7 +134,7 @@ class TestBusiness:
 
 
 class TestEffects:
-    """Side Effects & Reversibility: write calls, migrations and dependents."""
+    """Side Effects: write calls, migrations and dependents."""
 
     def test_writes_and_migrations_raise_the_score(
         self,

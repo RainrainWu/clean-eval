@@ -45,7 +45,7 @@ out (the 0.5 is `overall_peak_share`).
 Static: the weighted mean of modules depending on it 0.30 (saturates at 6) · core-flow keyword in the path 0.10 · share
 of repo code 0.15 (saturates at 25%); the weights are relative (`business_weights`), and tooling paths are halved.
 
-## 2. Side Effects & Reversibility
+## 2. Side Effects
 
 - **0:** negative customer impact that destroys trust (payment, access control), or irreversible storage clean-up.
 - **1:** foundation-level resource mutation that needs a sensible period to roll back or recreate, leaving the service inaccessible.
