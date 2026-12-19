@@ -20,6 +20,7 @@ from fathom.use_cases.interfaces import SourceLanguage
 from fathom.use_cases.rules.analysis import write_calls
 
 IDENTIFIER = re.compile(r"\b[A-Za-z_]\w*\b")
+WORD = re.compile(r"(?m)^[\"']{1,3}([\w-]+)[\"']{1,3}$")
 SIGNATURE_LINES = 20  # how far a signature may run
 type Index = dict[tuple[str, ...], list[str]]  # path segments' suffix -> the files it names
 
@@ -141,11 +142,46 @@ def calls_within(
     lines, names = code.splitlines(), {name for name, _, _ in found}
     calls = defaultdict(set)
     for name, first, last in found:
-        body = "\n".join(lines[first + 1 : last + 1])
+        body = "\n".join(lines[decorated_from(lines, first, profile) : first] + lines[first + 1 : last + 1])
         calls[name] |= (names & set(IDENTIFIER.findall(body))) - {name}
     for name, constructor in constructor_calls(code, found, profile).items():
         calls[name] |= constructor
     return {name: frozenset(called) for name, called in calls.items() if called}
+
+
+def decorated_from(
+    lines: list[str],
+    first: int,
+    profile: Profile,
+) -> int:
+    """The first line of the decorators of the function that starts at `first` (`first` without any)."""
+    start, depth = first, indent(lines[first])
+    for number in range(first - 1, -1, -1):
+        line = lines[number]
+        if not line.strip():
+            break
+        if profile.decorator is not None and profile.decorator.match(line) and indent(line) == depth:
+            start = number
+        elif indent(line) <= depth and line.strip()[0] not in ")}]":
+            break
+    return start
+
+
+def command_names(
+    text: str,
+    found: list[tuple[str, int, int]],
+    profile: Profile,
+) -> dict[str, str]:
+    """{each command's name as typed: the function of `found` a decorator of `text` makes it}."""
+    if profile.command is None:
+        return {}
+    lines, commands = text.splitlines(), {}
+    for name, first, _ in found:
+        for line in lines[decorated_from(lines, first, profile) : first]:
+            match = profile.command.match(line)
+            if match:
+                commands[match.group("name") or name.replace("_", "-")] = name
+    return commands
 
 
 def constructor_calls(
@@ -207,6 +243,14 @@ def named_paths(
     """The paths of source files in this language that `text`'s string literals name."""
     pattern = re.compile(r"[\w./-]+(?:%s)\b" % "|".join(re.escape(extension) for extension in profile.extensions))
     return frozenset(path for literal in profile.strings.findall(text) for path in pattern.findall(literal))
+
+
+def named_words(
+    text: str,
+    profile: Profile,
+) -> frozenset[str]:
+    """The string literals of `text` that hold a single word, quotes left out."""
+    return frozenset(WORD.findall("\n".join(profile.strings.findall(text))))
 
 
 def used_names(
@@ -440,6 +484,8 @@ class LanguageGateway(SourceLanguage):
             defs=defs,
             calls=calls_within(code, found, self.profile),
             paths=named_paths(text, self.profile),
+            words=named_words(text, self.profile),
+            commands=command_names(text, found, self.profile),
             imports=import_list(text, self.profile),
             refs=used_names(code + tests, self.profile),
             test_refs=used_names(tests, self.profile),

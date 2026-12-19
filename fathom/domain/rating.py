@@ -124,6 +124,8 @@ class FileSyntax(BaseModel):
     test_refs: frozenset[str] = frozenset()  # the names its own test code uses, when it holds any
     calls: dict[str, frozenset[str]] = {}  # each function's name -> the file's other functions its body names
     paths: frozenset[str] = frozenset()  # source file paths its string literals name ("scripts/check.py")
+    words: frozenset[str] = frozenset()  # the single words its string literals hold ("rate", "--depth")
+    commands: dict[str, str] = {}  # a command's name as typed ("max-turns") -> the function it runs
 
 
 class LineCoverage(BaseModel):

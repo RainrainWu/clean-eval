@@ -363,3 +363,55 @@ class TestTestsThatNameAPath:
             "tests/test_core.py": FileSyntax(),
         }
         assert knowledge_graph(source_files, syntax, {}, set()).links == {}
+
+
+@pytest.mark.parametrize(
+    "source_files",
+    [[{"path": "src/cli.py", "loc": 10}, {"path": "tests/test_cli.py", "loc": 5, "is_test": True}]],
+    indirect=True,
+)
+class TestCommandsCalledByName:
+    """A linked test that names a command in a string reaches the function the command runs."""
+
+    @pytest.mark.parametrize(
+        ("words", "reached"),
+        [
+            (frozenset({"max-turns"}), True),
+            (frozenset({"max_turns"}), False),
+            (frozenset(), False),
+        ],
+        ids=["its name", "the function's name", "no name"],
+    )
+    def test_a_named_command_is_reached(
+        self,
+        source_files,
+        words,
+        reached,
+    ):
+        syntax = {
+            "src/cli.py": FileSyntax(
+                defs=("max_turns",),
+                commands={"max-turns": "max_turns"},
+            ),
+            "tests/test_cli.py": FileSyntax(
+                defs=("test_max_turns",),
+                words=words,
+            ),
+        }
+        built = knowledge_graph(source_files, syntax, {"tests/test_cli.py": {"src/cli.py"}}, set())
+        assert ("src/cli.py::max_turns" in built.tested) is reached
+
+    def test_an_unlinked_test_reaches_no_command(
+        self,
+        source_files,
+    ):
+        syntax = {
+            "src/cli.py": FileSyntax(
+                defs=("rate",),
+                commands={"rate": "rate"},
+            ),
+            "tests/test_cli.py": FileSyntax(
+                words=frozenset({"rate"}),
+            ),
+        }
+        assert "src/cli.py::rate" not in knowledge_graph(source_files, syntax, {}, set()).tested

@@ -927,6 +927,37 @@ def python_classes():
 
 
 @pytest.fixture
+def python_commands():
+    """A click group with commands: one named after its function, one named in its decorator, over several lines."""
+    return (
+        "@click.group()\n"
+        "def cli():\n"
+        "    pass\n\n\n"
+        "def options(command):\n"
+        "    return command\n\n\n"
+        "def usage():\n"
+        "    return 'help'\n\n\n"
+        "@cli.command(\n"
+        "    help=usage(),\n"
+        ")\n"
+        "@options\n"
+        "def max_turns():\n"
+        "    pass\n\n\n"
+        "@cli.command(name='publish')\n"
+        "def write():\n"
+        "    pass\n\n\n"
+        "def plain():\n"
+        "    pass\n"
+    )
+
+
+@pytest.fixture
+def python_word_strings():
+    """Python source whose strings hold single words, a phrase and a path."""
+    return 'ARGS = ["rate", "--depth", \'2\', "two words", "src/a.py"]\n'
+
+
+@pytest.fixture
 def python_path_strings():
     """Python source whose strings name a Python file, a nested one in a docstring, and a Go file."""
     return '"""Tests of fathom/external/git.py."""\n\nSCRIPT = "scripts/check.py"\nOTHER = "main.go"\n'
