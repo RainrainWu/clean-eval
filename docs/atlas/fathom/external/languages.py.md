@@ -46,21 +46,8 @@ Functions no test reaches, largest first:
 | `import_list` | `fathom/external/languages.py:166` | 16 | 9 |
 | `lookup` | `fathom/external/languages.py:247` | 14 | 5 |
 | `module_index` | `fathom/external/languages.py:196` | 12 | 5 |
-| `named` | `fathom/external/languages.py:233` | 12 | 6 |
-| `used_names` | `fathom/external/languages.py:135` | 10 | 4 |
-| `module_key` | `fathom/external/languages.py:184` | 10 | 5 |
-| `shared_folders` | `fathom/external/languages.py:210` | 10 | 3 |
-| `signature` | `fathom/external/languages.py:103` | 9 | 4 |
-| `closest` | `fathom/external/languages.py:222` | 9 | 6 |
-| `without_block_comments` | `fathom/external/languages.py:33` | 8 | 3 |
-| `code_of` | `fathom/external/languages.py:43` | 7 | 1 |
-| `lines_of_code` | `fathom/external/languages.py:52` | 7 | 1 |
-| `split_tests` | `fathom/external/languages.py:61` | 7 | 3 |
-| `is_typed` | `fathom/external/languages.py:114` | 6 | 4 |
-| `__init__` | `fathom/external/languages.py:285` | 5 | 1 |
-| `blank` | `fathom/external/languages.py:27` | 4 | 1 |
-| `count_lines` | `fathom/external/languages.py:70` | 4 | 3 |
-| `indent` | `fathom/external/languages.py:76` | 4 | 1 |
+
+_15 more._
 
 ## Hot spots
 

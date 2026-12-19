@@ -8,8 +8,6 @@ from fathom.domain.rating import Label
 from fathom.use_cases.rules.atlas import (
     CARD_FILES,
     CARD_MARKER,
-    CARD_UNTESTED,
-    HOT_SPOTS,
     atlas_index,
     card_link,
     index_rows,
@@ -64,8 +62,8 @@ class TestModuleCard:
         policy,
     ):
         card = module_card(rating, {"src/api"}, policy)
-        assert len(card.untested) == CARD_UNTESTED
-        assert card.more_untested == 4
+        assert len(card.untested) == policy.card_functions
+        assert card.more_untested == 19
         assert not any(function.tested for function in card.untested)
         assert [function.lines for function in card.untested] == sorted(
             (function.lines for function in card.untested), reverse=True
@@ -77,9 +75,17 @@ class TestModuleCard:
         policy,
     ):
         spots = module_card(rating, {"src/api"}, policy).hot_spots
-        assert len(spots) == HOT_SPOTS
+        assert len(spots) == policy.card_functions
         assert spots[0].name == "f27"
         assert all(spot.lines >= 20 for spot in spots)
+
+    def test_the_policy_caps_both_function_lists(
+        self,
+        rating,
+        policy,
+    ):
+        card = module_card(rating, {"src/api"}, policy.model_copy(update={"card_functions": 2}))
+        assert (len(card.untested), card.more_untested, len(card.hot_spots)) == (2, 22, 2)
 
     def test_an_edge_links_to_a_card_only_when_there_is_one(
         self,

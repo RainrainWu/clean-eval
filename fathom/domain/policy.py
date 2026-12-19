@@ -248,6 +248,7 @@ class Policy(BaseModel):
     exclude: tuple[str, ...] = ()
     # 0: the root only; None ("off"): no risk maps.
     agents_md_depth: Optional[Whole] = 2
+    card_functions: AtLeastOne = 5  # a card's untested functions and hot spots, each
     # Regular expressions over repo-relative paths.
     test_dirs: tuple[str, ...] = ("tests", "test", "spec", "specs", "e2e")
     test_file: str = r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$|.*_test\.go$)"

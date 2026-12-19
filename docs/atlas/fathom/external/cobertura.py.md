@@ -47,9 +47,8 @@ Functions no test reaches, largest first:
 | `given_report` | `fathom/external/cobertura.py:38` | 13 | 5 |
 | `repository_path` | `fathom/external/cobertura.py:84` | 12 | 4 |
 | `found_report` | `fathom/external/cobertura.py:26` | 10 | 4 |
-| `source_in_tree` | `fathom/external/cobertura.py:53` | 9 | 3 |
-| `__init__` | `fathom/external/cobertura.py:119` | 5 | 1 |
-| `posix` | `fathom/external/cobertura.py:20` | 4 | 1 |
+
+_3 more._
 
 ## Hot spots
 

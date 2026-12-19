@@ -90,4 +90,4 @@ class TestCardViews:
         view = renderer.render.call_args.args[0]
         (untested,) = view.fields["untested"]
         assert untested.template is Template.UNTESTED_FUNCTIONS
-        assert untested.fields["more"] == "\n\n_4 more._"
+        assert untested.fields["more"] == "\n\n_19 more._"

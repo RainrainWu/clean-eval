@@ -48,23 +48,8 @@ Functions no test reaches, largest first:
 | `function_table` | `fathom/adaptor/presenters.py:422` | 13 | 2 |
 | `riskiest_lines` | `fathom/adaptor/presenters.py:197` | 10 | 4 |
 | `agents_row` | `fathom/adaptor/presenters.py:478` | 8 | 3 |
-| `worst_aspect_ratio` | `fathom/adaptor/presenters.py:77` | 7 | 4 |
-| `table` | `fathom/adaptor/presenters.py:129` | 7 | 2 |
-| `link_target` | `fathom/adaptor/presenters.py:367` | 7 | 2 |
-| `index_cell` | `fathom/adaptor/presenters.py:460` | 7 | 3 |
-| `index_row` | `fathom/adaptor/presenters.py:469` | 7 | 3 |
-| `format_loc` | `fathom/adaptor/presenters.py:156` | 6 | 3 |
-| `aspect_scores` | `fathom/adaptor/presenters.py:189` | 6 | 3 |
-| `linked_name` | `fathom/adaptor/presenters.py:376` | 6 | 2 |
-| `markdown_name` | `fathom/adaptor/presenters.py:164` | 5 | 1 |
-| `legend` | `fathom/adaptor/presenters.py:209` | 5 | 2 |
-| `__init__` | `fathom/adaptor/presenters.py:274` | 5 | 1 |
-| `scores_line` | `fathom/adaptor/presenters.py:390` | 5 | 1 |
-| `file_table` | `fathom/adaptor/presenters.py:415` | 5 | 3 |
-| `table_row` | `fathom/adaptor/presenters.py:138` | 4 | 1 |
-| `band_label` | `fathom/adaptor/presenters.py:144` | 4 | 2 |
 
-_6 more._
+_21 more._
 
 ## Hot spots
 

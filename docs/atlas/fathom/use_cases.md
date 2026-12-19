@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 35.0 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 13 | 13 modules depend on it |
-| `large-module` | 17.5 | Business Impact 27.3 | 2731 | 42% of the repository's code |
+| `large-module` | 17.5 | Business Impact 27.3 | 2729 | 42% of the repository's code |
 | `untested` | 5.8 | Unverified 26.3 | 109 | 98 of 207 functions linked to tests |
 | `no-integration-tests` | 2.2 | Unverified 10.0 |  | it writes or is widely depended on, with no integration or e2e test |
 | `narrow-tests` | 1.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
@@ -30,7 +30,7 @@
 | `fathom/use_cases/rules/analysis.py` | 265 |
 | `fathom/use_cases/rules/agents.py` | 229 |
 | `fathom/use_cases/rules/labels.py` | 190 |
-| `fathom/use_cases/rules/atlas.py` | 175 |
+| `fathom/use_cases/rules/atlas.py` | 173 |
 | `fathom/use_cases/ci.py` | 91 |
 | `fathom/use_cases/store.py` | 77 |
 | `fathom/use_cases/rules/run.py` | 47 |
@@ -66,7 +66,7 @@
 ## Tests
 
 - 98 of 207 functions are reached by a test (47%).
-- 16 linked test files, 3218 lines (1.18 per source line).
+- 16 linked test files, 3223 lines (1.18 per source line).
 - By scale: unit 16.
 
 Functions no test reaches, largest first:
@@ -78,23 +78,8 @@ Functions no test reaches, largest first:
 | `publish_heatmap` | `fathom/use_cases/heatmap.py:851` | 34 | 4 |
 | `run_heatmap_action` | `fathom/use_cases/heatmap.py:887` | 34 | 2 |
 | `score_facts` | `fathom/use_cases/rules/heatmap.py:319` | 31 | 2 |
-| `publish_maps` | `fathom/use_cases/heatmap.py:825` | 24 | 5 |
-| `with_detail` | `fathom/use_cases/heatmap.py:439` | 23 | 2 |
-| `entropy_terms` | `fathom/use_cases/rules/heatmap.py:164` | 23 | 6 |
-| `unverified_terms` | `fathom/use_cases/rules/heatmap.py:244` | 22 | 5 |
-| `subfolder_agents_row` | `fathom/use_cases/rules/agents.py:135` | 21 | 5 |
-| `unverified_evidence` | `fathom/use_cases/rules/heatmap.py:268` | 20 | 6 |
-| `scale_penalties` | `fathom/use_cases/rules/heatmap.py:214` | 19 | 8 |
-| `tested_functions` | `fathom/use_cases/rules/analysis.py:274` | 18 | 7 |
-| `term_points` | `fathom/use_cases/rules/labels.py:51` | 17 | 6 |
-| `module_top_files` | `fathom/use_cases/heatmap.py:404` | 16 | 4 |
-| `test_detail` | `fathom/use_cases/rules/labels.py:146` | 16 | 3 |
-| `module_functions` | `fathom/use_cases/heatmap.py:422` | 15 | 4 |
-| `folder_row` | `fathom/use_cases/rules/atlas.py:116` | 15 | 4 |
-| `level_with_the_agent` | `fathom/use_cases/heatmap.py:809` | 14 | 2 |
-| `module_agents_row` | `fathom/use_cases/rules/agents.py:119` | 14 | 4 |
 
-_89 more._
+_104 more._
 
 ## Hot spots
 

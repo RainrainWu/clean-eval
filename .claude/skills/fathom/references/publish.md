@@ -30,8 +30,8 @@ each module's top labels ("Why"); it does not publish anything.
   `fathom/domain/rating.py` is `docs/atlas/fathom/domain/rating.py.md`): its band and scores; every label with its
   points, count and evidence; its files, largest first (20 at most); the modules it depends on and those that depend on
   it, each linked to its card; its tests (linked test files, functions reached, coverage, scales) and the functions no
-  test reaches, largest first (20 at most); and its 5 hot spots, its longest and most complex functions with
-  `file:line`;
+  test reaches, largest first; and its hot spots, its longest and most complex functions with `file:line`. Each
+  list holds the policy's `card_functions` at most (default 5);
 - the index, `README.md` in the folder: the modules as a folder tree, each folder with the worst band of its modules
   and how many of them each label drives, each module linked to its card, under the ref, commit and date it was rated
   at.

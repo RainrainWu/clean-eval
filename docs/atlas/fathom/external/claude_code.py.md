@@ -52,9 +52,8 @@ Functions no test reaches, largest first:
 | `__init__` | `fathom/external/claude_code.py:228` | 15 | 1 |
 | `task_prompt` | `fathom/external/claude_code.py:93` | 14 | 3 |
 | `write_claude_settings` | `fathom/external/claude_code.py:120` | 13 | 1 |
-| `agent_environment` | `fathom/external/claude_code.py:135` | 13 | 4 |
-| `identity_token_file` | `fathom/external/claude_code.py:186` | 12 | 2 |
-| `copy_skills` | `fathom/external/claude_code.py:109` | 9 | 1 |
+
+_3 more._
 
 ## Hot spots
 

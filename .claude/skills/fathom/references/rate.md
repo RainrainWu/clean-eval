@@ -148,6 +148,7 @@ is refused with a message. It is tuned by hand.
 Example: `{"business_weights": {"dependents": 0.4}, "depth": 4}`.
 `agents_md_depth` (default 2; a whole number, or `"off"`) is how many folder levels below the root get a risk map in
 their `AGENTS.md` (`publish.md`); `readme --agents-md-depth` and the action's `agents-md-depth` input override it.
+`card_functions` (default 5) is how many untested functions and hot spots a module's card lists, each.
 
 ### Rating only some paths of a large code base
 
