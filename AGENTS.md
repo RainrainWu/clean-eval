@@ -37,7 +37,7 @@ Four layers; imports point inward only: domain ← use_cases ← adaptor ← ext
 |---|---|
 | `domain/` | pydantic models and their `StrEnum`s; every invariant is a validator |
 | `use_cases/` | `interfaces.py` (every external utility, abstract), the use-case functions, and `rules/`, the pure business rules |
-| `adaptor/` | the presenters: SVG treemap, Markdown summary, Markdown atlas and risk maps |
+| `adaptor/` | the presenters (SVG treemap, Markdown summary, Markdown atlas and risk maps) and the templates they fill |
 | `external/` | one gateway per external dependency, the click command line `cli.py` (the composition root) and the agent's guard |
 
 **`settings.py`,** beside the layers, holds `Settings` (pydantic-settings): everything a run reads from its

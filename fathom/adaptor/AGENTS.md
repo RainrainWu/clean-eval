@@ -1,6 +1,7 @@
 # fathom/adaptor
 
-The presenters, in `presenters.py`. They implement the presenter interfaces of `fathom/use_cases/interfaces.py`.
+The presenters, in `presenters.py`. They implement the presenter interfaces of `fathom/use_cases/interfaces.py`, filling
+the templates of `templates.py`.
 
 | Presenter | Renders |
 |---|---|
@@ -13,6 +14,8 @@ The shared colours and bands, and the squarified treemap layout (`squarify`), si
 ## Rules
 
 - **Rendering only, no I/O.** A presenter returns text; the use case writes it.
+- **An output's shape is a template** in `templates.py`: a string with named fields, read top to bottom as the text it
+  produces. A presenter fills it with values; small fragments are f-strings, and `join` only puts rendered items together.
 - **Escape every name.** Module names are repository paths and can hold `<`, `&`, `|`, spaces or parentheses, in
   text and in link targets.
 - **Keep the markers.** The README block keeps the start and end markers and the fingerprint comment of
