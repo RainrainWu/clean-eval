@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 33.8 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 13 | 13 modules depend on it |
-| `large-module` | 16.9 | Business Impact 27.3 | 2786 | 42% of the repository's code |
+| `large-module` | 16.9 | Business Impact 27.3 | 2784 | 42% of the repository's code |
 | `untested` | 2.9 | Unverified 11.4 | 48 | 162 of 210 functions linked to tests |
 | `no-integration-tests` | 2.6 | Unverified 10.0 |  | it writes or is widely depended on, with no integration or e2e test |
 | `narrow-tests` | 1.3 | Unverified 5.0 |  | its linked tests reach one scale at most |
@@ -30,7 +30,7 @@
 | `fathom/use_cases/rules/analysis.py` | 282 |
 | `fathom/use_cases/rules/agents.py` | 229 |
 | `fathom/use_cases/rules/labels.py` | 197 |
-| `fathom/use_cases/rules/atlas.py` | 175 |
+| `fathom/use_cases/rules/atlas.py` | 173 |
 | `fathom/use_cases/ci.py` | 91 |
 | `fathom/use_cases/store.py` | 77 |
 | `fathom/use_cases/rules/run.py` | 47 |
@@ -67,7 +67,7 @@
 ## Tests
 
 - 162 of 210 functions are reached by a test (77%).
-- 17 linked test files, 3314 lines (1.19 per source line).
+- 17 linked test files, 3319 lines (1.19 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:
@@ -79,23 +79,8 @@ Functions no test reaches, largest first:
 | `publish_maps` | `fathom/use_cases/heatmap.py:825` | 24 | 5 |
 | `level_with_the_agent` | `fathom/use_cases/heatmap.py:809` | 14 | 2 |
 | `save_summary_folders` | `fathom/use_cases/heatmap.py:774` | 10 | 4 |
-| `write_run_output` | `fathom/use_cases/store.py:75` | 9 | 2 |
-| `clear_path` | `fathom/use_cases/store.py:86` | 9 | 4 |
-| `finalize_heatmap_report` | `fathom/use_cases/heatmap.py:758` | 7 | 1 |
-| `readme_block` | `fathom/use_cases/interfaces.py:450` | 6 | 1 |
-| `rev_parse` | `fathom/use_cases/interfaces.py:47` | 5 | 1 |
-| `relative` | `fathom/use_cases/interfaces.py:118` | 5 | 1 |
-| `glob` | `fathom/use_cases/interfaces.py:193` | 5 | 1 |
-| `find_executable` | `fathom/use_cases/interfaces.py:201` | 5 | 1 |
-| `append_text` | `fathom/use_cases/interfaces.py:223` | 5 | 1 |
-| `same_content` | `fathom/use_cases/interfaces.py:230` | 5 | 1 |
-| `copy_file` | `fathom/use_cases/interfaces.py:243` | 5 | 1 |
-| `copy_tree` | `fathom/use_cases/interfaces.py:250` | 5 | 1 |
-| `add_summary` | `fathom/use_cases/interfaces.py:422` | 5 | 1 |
-| `driving_labels` | `fathom/use_cases/rules/labels.py:219` | 5 | 3 |
-| `ls_tree` | `fathom/use_cases/interfaces.py:73` | 4 | 1 |
 
-_28 more._
+_43 more._
 
 ## Hot spots
 

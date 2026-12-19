@@ -11,14 +11,14 @@
 |---|---|---|---|---|
 | `core-dependency` | 23.8 | Business Impact 36.4, Side Effects & Reversibility 20.0 | 4 | 4 modules depend on it |
 | `untested` | 5.5 | Unverified 27.3 | 6 | 5 of 11 functions linked to tests |
-| `large-module` | 4.3 | Business Impact 6.6 | 401 | 6% of the repository's code |
+| `large-module` | 4.3 | Business Impact 6.6 | 402 | 6% of the repository's code |
 | `narrow-tests` | 1.0 | Unverified 5.0 |  | its linked tests reach one scale at most |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/domain/policy.py` | 401 |
+| `fathom/domain/policy.py` | 402 |
 
 ## Depends on
 
@@ -34,26 +34,27 @@
 ## Tests
 
 - 5 of 11 functions are reached by a test (45%).
-- 4 linked test files, 854 lines (2.13 per source line).
+- 4 linked test files, 868 lines (2.16 per source line).
 - By scale: unit 4.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `merge_overrides` | `fathom/domain/policy.py:344` | 26 | 12 |
-| `check_reasons_compile` | `fathom/domain/policy.py:395` | 12 | 3 |
-| `check_patterns_compile` | `fathom/domain/policy.py:373` | 11 | 2 |
-| `check_weights_mix_something` | `fathom/domain/policy.py:409` | 9 | 3 |
+| `merge_overrides` | `fathom/domain/policy.py:345` | 26 | 12 |
+| `check_reasons_compile` | `fathom/domain/policy.py:396` | 12 | 3 |
+| `check_patterns_compile` | `fathom/domain/policy.py:374` | 11 | 2 |
+| `check_weights_mix_something` | `fathom/domain/policy.py:410` | 9 | 3 |
 | `levels` | `fathom/domain/policy.py:187` | 5 | 1 |
-| `read_off_as_none` | `fathom/domain/policy.py:387` | 5 | 2 |
+
+_1 more._
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `merge_overrides` | `fathom/domain/policy.py:344` | 26 | 12 |
-| `from_text` | `fathom/domain/policy.py:432` | 13 | 4 |
-| `check_reasons_compile` | `fathom/domain/policy.py:395` | 12 | 3 |
-| `from_overrides` | `fathom/domain/policy.py:420` | 10 | 3 |
-| `check_weights_mix_something` | `fathom/domain/policy.py:409` | 9 | 3 |
+| `merge_overrides` | `fathom/domain/policy.py:345` | 26 | 12 |
+| `from_text` | `fathom/domain/policy.py:433` | 13 | 4 |
+| `check_reasons_compile` | `fathom/domain/policy.py:396` | 12 | 3 |
+| `from_overrides` | `fathom/domain/policy.py:421` | 10 | 3 |
+| `check_weights_mix_something` | `fathom/domain/policy.py:410` | 9 | 3 |

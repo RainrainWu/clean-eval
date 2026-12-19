@@ -235,7 +235,7 @@ class TestMarkdownAtlasPresenter:
         assert "- [`src/core`](core.md)" in text
         assert "- `scripts/run.py`\n" in text  # outside every module: no card
         assert "_2 more files._" in text
-        assert "_4 more._" in text
+        assert "_19 more._" in text
         assert "| `f27` | `src/api/a.py:271` | 32 | 4 |" in text
 
     def test_the_index_rolls_up_each_folder(

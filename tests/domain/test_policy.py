@@ -165,6 +165,24 @@ class TestAgentsMdDepth:
             Policy.from_overrides({"agents_md_depth": value})
 
 
+class TestCardFunctions:
+    """How many untested functions and hot spots a card lists: 5 by default, at least one."""
+
+    def test_the_default_is_five(
+        self,
+        policy,
+    ):
+        assert policy.card_functions == 5
+
+    @pytest.mark.parametrize("value", [0, -1, "five", 1.5])
+    def test_anything_but_a_positive_whole_number_is_refused(
+        self,
+        value,
+    ):
+        with pytest.raises(InvalidPolicy):
+            Policy.from_overrides({"card_functions": value})
+
+
 class TestBands:
     """The score bands and the bands they bound."""
 
