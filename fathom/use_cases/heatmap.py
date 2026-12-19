@@ -613,7 +613,7 @@ def finalize_heatmap(
 ) -> Heatmap:
     if judgement is not None:
         apply_levels(heatmap, judgement)
-    return refresh_overall(heatmap, policy.overall_peak_share)
+    return refresh_overall(heatmap, policy.overall_peak_share, policy.aspect_weights)
 
 
 def summarize_heatmap(

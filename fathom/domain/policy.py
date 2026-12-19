@@ -275,6 +275,10 @@ class Policy(BaseModel):
         strict=True,
         allow_inf_nan=False,
     )
+    # Each aspect's score times its weight enters the overall score, at most 100; an aspect left out weighs 1.
+    aspect_weights: dict[Aspect, Number] = Field(
+        default_factory=lambda: dict.fromkeys(Aspect, 1.0),
+    )
     business_weights: dict[str, Number] = Field(
         default_factory=lambda: dict(dependents=0.30, keyword=0.10, size=0.15),
     )
