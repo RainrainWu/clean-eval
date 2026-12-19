@@ -1,13 +1,13 @@
 ---
 name: fathom
-description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and put the heat map - a treemap whose tile area is module size and colour is severity - into the README's "Risk Heat Map" section. Static analysis of the Python, Go and Rust code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
+description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and write the atlas folder (docs/atlas/): the heat map - a treemap whose tile area is module size and colour is severity - a page per folder and a card per module. Static analysis of the Python, Go and Rust code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
 ---
 
 # Risk Heat Map
 
-Rate every sub-module of **this** repository and refresh the README's heat map: tile **area** is module size, tile
-**colour** is severity. Aspects, levels and weights: [rate.md](references/rate.md). The README section:
-[publish.md](references/publish.md).
+Rate every sub-module of **this** repository and refresh its atlas in `docs/atlas/`: the heat map (tile **area** is
+module size, tile **colour** is severity), a page per folder and a card per module. Aspects, levels and weights:
+[rate.md](references/rate.md). The atlas: [publish.md](references/publish.md).
 `FATHOM` below is `uv run --frozen --no-config --project ${FATHOM_HOME:-.} python -I ${FATHOM_HOME:-.}/fathom`: the fathom package (outside this skill folder, run in its own uv environment), where
 `FATHOM_HOME` is the fathom checkout (this repository by default).
 
@@ -22,7 +22,7 @@ Rate every sub-module of **this** repository and refresh the README's heat map: 
 ## Step 1 - Rate
 
 `OUT` = `<scratchpad>/fathom/<repo>-<YYYYMMDD>` (must not exist). `FATHOM rate --out <OUT>` rates the tracked
-Python, Go and Rust files of the working tree and writes `<OUT>/data.json`, and `<OUT>/folders.json`, the folders whose `AGENTS.md` gets a risk map (`.` is the root). Options: `--depth N` (default 3); `--rev <rev>` rates a
+Python, Go and Rust files of the working tree and writes `<OUT>/data.json`, and `<OUT>/folders.json`, the folders that get a page in the atlas (`.` is the root). Options: `--depth N` (default 3); `--rev <rev>` rates a
 revision from git objects; `--coverage <path>` reads that coverage report (Cobertura XML, as pytest-cov or cargo-llvm-cov write it, or a Go coverprofile; default: `coverage.xml`,
 `coverage.out` or `cover.out` at the root or one level below).
 
@@ -35,16 +35,15 @@ fails or writes invalid JSON, continue without it and say the levels are static-
 
 ## Step 3 - Publish
 
-`FATHOM readme <OUT>/data.json [--judgement <OUT>/judgement.json]` puts the treemap into the `## Risk Heat Map` section of
-`README.md` (between `<!-- fathom:start -->` and `<!-- fathom:end -->`) and writes
-`docs/risk-heatmap.svg`, and the atlas in `docs/atlas/`: a card per module and its index, `README.md` (`--atlas ""`
-for none), plus a risk map in each folder's `AGENTS.md`, two levels deep (`--agents-md-depth N|off`). It writes nothing when the ratings are unchanged. That is the only output: don't publish the heat map
-anywhere else. Don't commit unless asked.
+`FATHOM publish <OUT>/data.json [--judgement <OUT>/judgement.json]` writes the atlas in `docs/atlas/` (`--atlas
+<folder>` for another): the root page `README.md` with the heat map `risk-heatmap.svg`, a page per folder and a card per
+module. It writes nothing outside that folder, and nothing when the ratings are unchanged. That is the only output:
+don't publish the heat map anywhere else, and don't edit the README or any AGENTS.md. Don't commit unless asked.
 
 ## Step 4 - Report
 
 `FATHOM report <OUT>/data.json [--judgement ...]` gives a summary table. Tell the user the three highest `overall` modules
-with one clause each on what drives them (their top labels), what changed in the README and the atlas (`git diff --stat README.md docs/ '*AGENTS.md'`), and
+with one clause each on what drives them (their top labels), what changed in the atlas (`git diff --stat docs/atlas/`), and
 any caveat from the notes. Offer, never run: another `--depth`, a dig into one red module.
 
 ## CI mode

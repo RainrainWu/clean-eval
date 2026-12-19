@@ -1,4 +1,4 @@
-"""The presenters: the views of the SVG treemap and README block, the Markdown summary and the atlas, rendered."""
+"""The presenters: the views of the SVG treemap, the Markdown summary and the atlas's pages, rendered."""
 
 from collections.abc import (
     Mapping,
@@ -11,12 +11,12 @@ from typing import (
 from xml.sax.saxutils import escape
 
 from fathom.domain.atlas import (
-    AgentsRow,
-    AgentsSection,
     AtlasIndex,
     CardLink,
+    FolderPage,
     IndexRow,
     ModuleCard,
+    PageRow,
 )
 from fathom.domain.policy import (
     BANDS,
@@ -41,14 +41,13 @@ from fathom.use_cases.interfaces import (
     Renderer,
     ReportPresenter,
 )
-from fathom.use_cases.rules.agents import AGENTS_MARKERS
 from fathom.use_cases.rules.atlas import (
     CARD_MARKER,
+    FOLDER_MARKER,
     INDEX,
     card_link,
 )
 from fathom.use_cases.rules.heatmap import (
-    MARKERS,
     band,
 )
 from fathom.use_cases.rules.labels import (
@@ -196,14 +195,13 @@ def aspect_scores(
 
 
 def riskiest_lines(
-    heatmap: Heatmap,
+    rows: list[IndexRow],
 ) -> list[str]:
-    """One Markdown line per module at High or above, riskiest first, with what most drives its risk."""
-    risky = [module for module in heatmap.modules if band(module.scores.overall) in (Band.HIGH, Band.CRITICAL)]
+    """One Markdown line per riskiest module, linked to its card, with what most drives its risk."""
     return [
-        f"- {band_icon(band(module.scores.overall))} {markdown_name(module.name)} {module.scores.overall}: "
-        f"{code_list(top_labels(module)) or 'no single driver'}"
-        for module in sorted(risky, key=lambda module: (-module.scores.overall, module.name))
+        f"- {band_icon(row.band)} {linked_name(row.path, row.card)} {row.overall}: "
+        f"{code_list([label.value for label, _ in row.labels]) or 'no single driver'}"
+        for row in rows
     ]
 
 
@@ -299,27 +297,6 @@ class SvgDiagramPresenter(Rendered, DiagramPresenter):
             "tiles": [tile(*rect) for rect in rects],
         }
         return self.renderer.render(view(Template.HEATMAP, fields))
-
-    def readme_block(
-        self,
-        heatmap: Heatmap,
-        image_link: str,
-        fingerprint: str,
-    ) -> str:
-        riskiest = riskiest_lines(heatmap)
-        fields = {
-            "start": MARKERS[0],
-            "end": MARKERS[1],
-            "fingerprint": fingerprint,
-            "repo": heatmap.repo,
-            "sha": heatmap.sha,
-            "ref": heatmap.ref,
-            "generated_at": heatmap.generated_at,
-            "image": image_link,
-            "riskiest": [view(Template.RISKIEST, {"lines": "\n".join(riskiest)})] if riskiest else [],
-            "legend": legend(),
-        }
-        return self.renderer.render(view(Template.README_BLOCK, fields))
 
 
 def score_cell(
@@ -463,7 +440,7 @@ def index_cell(
 ) -> str:
     """The first cell of an index row: the folder or module, indented by its depth; a module links to its card."""
     name = markdown_name(row.path.rsplit("/", 1)[-1] + ("" if row.card else "/"))
-    shown = f"[{name}]({link_target(row.card)})" if row.card else f"**{name}**"
+    shown = f"[{name}]({link_target(row.card)})" if row.card else f"**[{name}]({link_target(row.page or INDEX)})**"
     return "&nbsp;&nbsp;" * row.depth + shown
 
 
@@ -476,10 +453,26 @@ def index_row(
     return index_cell(row), f"{icon} {row.band} · {plural(row.modules, 'module')}", counted_list(row.labels)
 
 
-def agents_row(
-    row: AgentsRow,
+def quoted(
+    summary: Optional[str],
+) -> str:
+    """A page's summary as a quoted paragraph, or nothing."""
+    return f"> {summary}\n\n" if summary else ""
+
+
+def riskiest_view(
+    rows: list[IndexRow],
+) -> list[View]:
+    """The root page's list of what drives the riskiest modules, or nothing when none is at High or above."""
+    if not rows:
+        return []
+    return [view(Template.RISKIEST, {"lines": "\n".join(riskiest_lines(rows))})]
+
+
+def page_row(
+    row: PageRow,
 ) -> tuple[str, str, str]:
-    """A row of a folder's risk map: only its name, band, score, module count and labels, all of them checked."""
+    """A row of a folder's page: a subfolder with its module count and label counts, or a module with its labels."""
     risk = f"{band_icon(row.band)} {row.band} {row.overall}"
     if row.name.endswith("/"):
         return linked_name(row.name, row.link), f"{risk} · {plural(row.modules, 'module')}", counted_list(row.labels)
@@ -515,19 +508,23 @@ class MarkdownAtlasPresenter(Rendered, AtlasPresenter):
             "ref": index.ref,
             "sha": index.sha,
             "generated_at": index.generated_at,
+            "summary": quoted(index.summary),
+            "diagram": link_target(index.diagram),
+            "riskiest": riskiest_view(index.riskiest),
             "table": table(RISK_TABLE_HEAD, [index_row(row) for row in index.rows]),
             "legend": legend(),
         }
         return self.renderer.render(view(Template.ATLAS_INDEX, fields))
 
-    def agents_section(
+    def folder_page(
         self,
-        section: AgentsSection,
+        page: FolderPage,
     ) -> str:
         fields = {
-            "start": AGENTS_MARKERS[0],
-            "end": AGENTS_MARKERS[1],
-            "summary": f"{section.summary}\n\n" if section.summary else "",
-            "table": table(RISK_TABLE_HEAD, [agents_row(row) for row in section.rows]),
+            "marker": FOLDER_MARKER,
+            "name": markdown_name(page.folder + "/"),
+            "summary": quoted(page.summary),
+            "table": table(RISK_TABLE_HEAD, [page_row(row) for row in page.rows]),
+            "index": link_target(page.index),
         }
-        return self.renderer.render(view(Template.AGENTS_SECTION, fields))
+        return self.renderer.render(view(Template.FOLDER_PAGE, fields))

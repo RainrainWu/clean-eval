@@ -6,10 +6,10 @@ report say as domain models. `UseCasesHoldInterfacesAndFunctions` (`tests/test_a
 | Module | Holds |
 |---|---|
 | `interfaces.py` | the abstract classes of every external utility; each method's docstring is its contract |
-| `heatmap.py` | the feature: rate, level, summarize and publish the heat map, the atlas and the AGENTS.md risk maps; the CI run (`run_heatmap_action`) |
+| `heatmap.py` | the feature: rate, level, summarize and publish the atlas folder; the CI run (`run_heatmap_action`) |
 | `store.py` | the files of a run |
 | `ci.py` | what every CI run shares: its folders, the agent's run and redacted transcript, the report to its `Runner` |
-| `rules/` | pure functions over domain models, no interfaces: `heatmap.py`, `labels.py`, `atlas.py`, `agents.py`, `run.py`, `analysis.py` |
+| `rules/` | pure functions over domain models, no interfaces: `heatmap.py`, `labels.py`, `atlas.py`, `run.py`, `wording.py`, `analysis.py` |
 
 **Interfaces and who implements them:**
 - `fathom/external/` gateways: `Git`, `FileSystem`, `CoverageReport`, `SourceLanguage`, `Agent`, `Environment`,
@@ -25,8 +25,6 @@ report say as domain models. `UseCasesHoldInterfacesAndFunctions` (`tests/test_a
 - **Imports:** the domain, this layer, the stdlib modules in `PURE_IMPORTS`, pydantic and `fathom.settings`. A use
   case takes `Settings` as a parameter and never builds one.
 - **No I/O, no clock reads;** today comes from a `Clock`. From `sys`, only `sys.stdlib_module_names`.
-- **`rules/agents.py`** decides the only module paths a risk map may render, since agents read AGENTS.md as
-  instructions.
 
 ## Extending: something new from the outside world
 

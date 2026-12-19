@@ -19,7 +19,6 @@ from pydantic_settings import (
 
 CLAUDE_CODE_VERSION = "2.1.328"  # the Claude Code the action installs (action.yml's claude-code-version default)
 MAX_TURNS = 60
-DIAGRAM_PATH = "docs/risk-heatmap.svg"
 ATLAS_FOLDER = "docs/atlas"
 
 
@@ -61,29 +60,14 @@ class RunSettings(BaseModel):
 
 
 class HeatmapSettings(BaseModel):
-    """The heat map's inputs: output paths, whether the agent levels it, paths rated, the coverage report."""
+    """The heat map's inputs: the atlas folder, whether the agent levels it, paths rated, the coverage report."""
 
     model_config = GROUP
 
-    readme: str = Field(
-        "README.md",
-        alias="FATHOM_README",
-        description="the README, in the workspace",
-    )
-    diagram: str = Field(
-        DIAGRAM_PATH,
-        alias="FATHOM_DIAGRAM",
-        description="the diagram, in the workspace",
-    )
     atlas: str = Field(
         ATLAS_FOLDER,
         alias="FATHOM_ATLAS",
-        description="the atlas folder, in the workspace (empty: no atlas)",
-    )
-    agents_md_depth: str = Field(
-        "",
-        alias="FATHOM_AGENTS_MD_DEPTH",
-        description="how many folder levels below the root get a risk map in their AGENTS.md: a whole number, or off (empty: the risk model's, else 2)",
+        description="the atlas folder, in the workspace: the only place fathom writes",
     )
     use_claude: bool = Field(
         False,

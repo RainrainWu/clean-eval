@@ -35,8 +35,8 @@ class TestFromTheEnvironment:
         settings,
     ):
         assert (settings.run.workspace, settings.run.out) == (".", "/tmp/fathom")
-        assert (settings.heatmap.readme, settings.heatmap.use_claude, settings.heatmap.coverage_report) == (
-            "README.md",
+        assert (settings.heatmap.atlas, settings.heatmap.use_claude, settings.heatmap.coverage_report) == (
+            "docs/atlas",
             False,
             None,
         )

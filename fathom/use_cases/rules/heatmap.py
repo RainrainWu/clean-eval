@@ -1,9 +1,6 @@
-"""The heat map's rules: the aspects, the overall score and bands, a module's rating, levels, the README block."""
+"""The heat map's rules: the aspects, the overall score and bands, a module's rating and its levels."""
 
-import hashlib
-import json
 import math
-import re
 from typing import (
     Any,
     Optional,
@@ -23,7 +20,6 @@ from fathom.domain.rating import (
     Judgement,
     ModuleRating,
     ModuleTests,
-    ReadmeAction,
     Scale,
     Scores,
     TopFile,
@@ -417,58 +413,3 @@ def refresh_overall(
     for m in heatmap.modules:
         m.scores.overall = overall(m.scores, peak_share)
     return heatmap
-
-
-MARKERS = ("<!-- fathom:start -->", "<!-- fathom:end -->")
-SECTION_HEADING = "## Risk Heat Map"
-FINGERPRINT = re.compile(r"<!-- fathom:fingerprint=([0-9a-f]{12}) -->")
-
-
-def fingerprint(
-    heatmap: Heatmap,
-) -> str:
-    """Stable id of what the diagram shows, independent of the commit and the date."""
-    shown = sorted(
-        (m.name, m.loc, sorted(m.scores.model_dump().items()), [label.label.value for label in m.labels])
-        for m in heatmap.modules
-    )
-    return hashlib.sha1(json.dumps(shown).encode()).hexdigest()[:12]
-
-
-def heat_map_block(
-    readme_text: Optional[str],
-) -> Optional[str]:
-    """The heat map a README publishes: its block, markers included, or None when it has none."""
-    start, end = MARKERS
-    if not readme_text or start not in readme_text or end not in readme_text.split(start, 1)[1]:
-        return None
-    return start + readme_text.split(start, 1)[1].split(end, 1)[0] + end
-
-
-def block_fingerprint(
-    readme_text: Optional[str],
-) -> Optional[str]:
-    """The fingerprint inside the README's heat-map block, or None."""
-    block = heat_map_block(readme_text)
-    m = FINGERPRINT.search(block) if block else None
-    return m.group(1) if m else None
-
-
-def merge_readme(
-    existing: Optional[str],
-    block: str,
-) -> tuple[str, ReadmeAction]:
-    """(new text, ADD or UPDATE): `block` between the markers, else under the section heading, else at the end."""
-    start, end = MARKERS
-    if existing and start in existing and end in existing:
-        head, rest = existing.split(start, 1)
-        return head + block.rstrip("\n") + rest.split(end, 1)[1], ReadmeAction.UPDATE
-    text = existing or ""
-    m = re.search(r"^%s[ \t]*$" % re.escape(SECTION_HEADING), text, re.M)
-    if m:
-        nxt = re.search(r"^## ", text[m.end() :], re.M)
-        stop = m.end() + nxt.start() if nxt else len(text)
-        tail = text[stop:].lstrip("\n")
-        return text[: m.end()] + "\n\n" + block.rstrip("\n") + "\n" + ("\n" + tail if tail else ""), ReadmeAction.UPDATE
-    prefix = text.rstrip("\n") + "\n\n" if text.strip() else ""
-    return prefix + SECTION_HEADING + "\n\n" + block.rstrip("\n") + "\n", ReadmeAction.ADD

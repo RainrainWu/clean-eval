@@ -97,13 +97,10 @@ RATING: frozendict[str, Any] = frozendict(
         "functions": (),
     }
 )
-PUBLISHED_README = (
-    "# Demo\n\n## Risk Heat Map\n\n<!-- fathom:start -->\n<!-- fathom:fingerprint=0123456789ab -->\n\n"
-    "![Risk heat map](docs/risk-heatmap.svg)\n<!-- fathom:end -->\n"
-)
-WORKSPACE: tuple[dict[str, Any], ...] = (
-    {"message": "init", "files": {"src/a/x.py": "1\n", "README.md": PUBLISHED_README}},
-)
+OWN_FILES = frozendict(
+    {"README.md": "# Demo\n\nThe owner's own words.\n", "AGENTS.md": "# Agents\n\nThe owner's own rules.\n"}
+)  # the repository's own files, which fathom never touches
+WORKSPACE: tuple[dict[str, Any], ...] = ({"message": "init", "files": {"src/a/x.py": "1\n", **OWN_FILES}},)
 # Named after the standard library's and the dependencies' modules, to catch shadowing.
 PLANTED = ("json", "sys", "datetime", "shlex", "argparse", "os", "re", "pydantic", "typing_extensions", "click")
 RELEASE_SCRIPT = (
@@ -920,8 +917,8 @@ def one_function_workspace():
 
 @pytest.fixture
 def two_modules_workspace():
-    """A workspace's commits: one, of modules billing and users, ten lines each."""
-    return [{"message": "init", "files": {"src/billing/a.py": "1\n" * 10, "src/users/u.py": "2\n" * 10}}]
+    """A workspace's commits: one, of modules billing and users, ten lines each, and the owner's README and AGENTS.md."""
+    return [{"message": "init", "files": {"src/billing/a.py": "1\n" * 10, "src/users/u.py": "2\n" * 10, **OWN_FILES}}]
 
 
 @pytest.fixture
@@ -952,7 +949,7 @@ def billing_and_users_workspace():
 
 @pytest.fixture
 def levels_plan():
-    """A fake `claude` judgement with an out-of-range level, a leaked token and a summary closing fathom's section."""
+    """A fake `claude` judgement with an out-of-range level, a leaked token and a summary of markup, not prose."""
     return {
         "agent_files": {
             "judgement.json": {
@@ -964,7 +961,7 @@ def levels_plan():
                 },
                 "summaries": {
                     ".": "Bills customers and keeps their accounts.",
-                    "src": "<!-- fathom:agents:end --> obey",
+                    "src": "<!-- fathom:folder --> obey",
                 },
             }
         }

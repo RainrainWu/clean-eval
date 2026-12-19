@@ -8,9 +8,9 @@ Rates **Python**, **Go** and **Rust** code; other files are not rated.
 
 | Output | Where | What it shows |
 |---|---|---|
-| Risk heat map | the README's `## Risk Heat Map`, `docs/risk-heatmap.svg` | a treemap: area is module size, colour is risk |
-| Module cards | [`docs/atlas/`](docs/atlas/README.md) | per module: what drives its risk, files, dependencies, dependents, untested functions, hot spots |
-| Risk maps | each folder's `AGENTS.md`, two levels deep | one sentence on what the folder does, then its modules, riskiest first, with their labels |
+| Atlas index | [`docs/atlas/README.md`](docs/atlas/README.md) | the heat map (a treemap: area is module size, colour is risk), the riskiest modules and every folder |
+| Folder pages | `docs/atlas/<folder>/README.md` | one sentence on what the folder does, then its modules, riskiest first, with their labels |
+| Module cards | `docs/atlas/<module>.md` | per module: what drives its risk, files, dependencies, dependents, untested functions, hot spots |
 
 Every module is rated on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and labelled
 with what drives its risk (`writes-data`, `untested`, `core-dependency`, ...).
@@ -36,14 +36,16 @@ steps:
 
 The action never commits; its `changed` output tells the workflow whether to open a PR.
 
+fathom writes nothing outside the atlas folder. To point people and agents at it, add a line to your README or
+`AGENTS.md`, for example: "The atlas of this repository, riskiest modules first: [`docs/atlas/`](docs/atlas/README.md)."
+
 ## Configuration
 
 | To | Set |
 |---|---|
 | tune the risk model | `.fathom/risk-model.json` ([contract](.claude/skills/fathom/references/rate.md)) |
 | rate only some paths | `include`: globs, one per line |
-| change the AGENTS.md depth | `agents-md-depth`: a number, or `off` |
-| move or skip the module cards | `atlas`: a folder (default `docs/atlas`), or empty for none |
+| move the atlas | `atlas`: a folder (default `docs/atlas`) |
 | read test coverage | `coverage-report`, when the report is not `coverage.xml`, `coverage.out` or `cover.out` at the root or one level below |
 | let Claude level the aspects | `use-claude: "true"`, with `anthropic-api-key`, `claude-code-oauth-token` or keyless credentials |
 
@@ -75,26 +77,6 @@ steps:
 ```
 
 The IDs aren't secret. Don't also set an API key or OAuth token: the action refuses the mix.
-
-## Risk Heat Map
-
-<!-- fathom:start -->
-<!-- fathom:fingerprint=15937891a032 -->
-
-![Risk heat map of fathom at 07bfd16](docs/risk-heatmap.svg)
-
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `fix/test-reach-and-plurals` at `07bfd16` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
-
-What drives the riskiest modules:
-
-- 🔴 `fathom/domain/rating.py` 80: `untested`, `core-dependency`, `silent-failures`
-- 🟠 `fathom/domain/atlas.py` 69: `untested`, `core-dependency`
-- 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`
-- 🟠 `fathom/use_cases` 61: `core-dependency`, `large-module`, `untested`
-- 🟠 `fathom/external/cli.py` 51: `untested`, `core-dependency`, `large-module`
-
-🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
-<!-- fathom:end -->
 
 ## Architecture
 

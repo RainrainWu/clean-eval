@@ -5,10 +5,12 @@ from unittest.mock import call
 import pytest
 from pytest_lazy_fixtures import (
     lf,
-    lfc,
 )
 
-from fathom.domain.errors import NoSourceFiles
+from fathom.domain.errors import (
+    HeatmapError,
+    NoSourceFiles,
+)
 from fathom.domain.policy import Aspect
 from fathom.domain.rating import (
     LineCoverage,
@@ -18,7 +20,6 @@ from fathom.use_cases.heatmap import (
     agent_judgement,
     build_graph,
     coverage_note,
-    publish_agents_md,
     publish_atlas,
     rate,
     rate_revision,
@@ -27,9 +28,7 @@ from fathom.use_cases.heatmap import (
     read_working_tree,
     signals_of,
     summarize_heatmap,
-    update_readme,
 )
-from fathom.use_cases.rules.agents import AGENTS_MARKERS
 from fathom.use_cases.rules.atlas import CARD_MARKER
 from tests.use_cases.fakes import MemoryGit
 
@@ -368,323 +367,213 @@ class TestSummarizeHeatmap:
         report_presenter.report.assert_called_once_with(final)
 
 
-@pytest.mark.parametrize(
-    ("files", "diagram_presenter"), [({lf("readme_path"): "# Demo\n"}, lf("diagram_replies"))], indirect=True
-)
-class TestUpdateReadme:
-    """Refreshing the README's heat-map section and its diagram: written when the ratings change, and not otherwise."""
-
-    def test_the_first_heat_map_is_added(
-        self,
-        fs,
-        memory_fs,
-        diagram_presenter,
-        heatmap,
-        policy,
-        readme_path,
-        svg_path,
-    ):
-        first = update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
-        assert (first.changed, first.action) == (True, "ADD")
-        assert (
-            "![map](docs/risk-heatmap.svg)\n<!-- fathom:fingerprint=%s -->" % first.fingerprint
-            in memory_fs.read_text(readme_path)
-        )
-        assert memory_fs.read_text(svg_path) == "<svg/>"
-
-    def test_the_same_ratings_write_nothing(
-        self,
-        fs,
-        diagram_presenter,
-        heatmap,
-        policy,
-        readme_path,
-        svg_path,
-    ):
-        first = update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
-        again = update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
-        assert not again.changed
-        assert again.fingerprint == first.fingerprint
-        assert fs.write_text.call_count == 2
-
-    def test_a_deleted_diagram_is_rewritten_though_the_ratings_match(
-        self,
-        fs,
-        memory_fs,
-        diagram_presenter,
-        heatmap,
-        policy,
-        readme_path,
-        svg_path,
-    ):
-        update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
-        memory_fs.remove(svg_path)
-        assert update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy).changed
-        assert memory_fs.read_text(svg_path) == "<svg/>"
-
-    def test_moved_ratings_update_the_section(
-        self,
-        fs,
-        diagram_presenter,
-        heatmap,
-        policy,
-        readme_path,
-        svg_path,
-    ):
-        update_readme(fs, diagram_presenter, readme_path, svg_path, heatmap, None, policy)
-        moved = heatmap.model_copy(deep=True)
-        moved.modules[0].scores.biz = 90
-        update = update_readme(fs, diagram_presenter, readme_path, svg_path, moved, None, policy)
-        assert (update.changed, update.action) == (True, "UPDATE")
-
-    def test_the_image_is_linked_relative_to_the_readme(
-        self,
-        fs,
-        memory_fs,
-        diagram_presenter,
-        heatmap,
-        policy,
-        svg_path,
-    ):
-        update_readme(fs, diagram_presenter, "/repo/docs/README.md", svg_path, heatmap, None, policy)
-        text = memory_fs.read_text("/repo/docs/README.md")
-        assert "![map](risk-heatmap.svg)" in text
-        assert text.endswith("\n")
-
-
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
+@pytest.mark.parametrize("diagram_presenter", [lf("diagram_replies")], indirect=True)
 class TestPublishAtlas:
-    """Refreshing the atlas folder: a card per module and the index, written when they change and not otherwise."""
+    """Refreshing the atlas folder: its cards, folder pages, index and heat map, written when they change."""
 
-    def test_the_first_atlas_writes_every_card_and_the_index(
+    def test_the_first_atlas_writes_every_card_page_the_index_and_the_heat_map(
         self,
         fs,
         memory_fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
         policy,
         atlas_folder,
     ):
-        update = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
-        assert update.written == ["src/api.md", "src/core.md", "tools.md", "README.md"]
+        update = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        assert update.written == [
+            "src/README.md",
+            "src/api.md",
+            "src/core.md",
+            "tools.md",
+            "README.md",
+            "risk-heatmap.svg",
+        ]
         assert (update.removed, update.changed) == ([], True)
         assert memory_fs.read_text(atlas_folder + "/src/api.md").endswith("# src/api\n")
         assert memory_fs.read_text(atlas_folder + "/README.md").startswith("<!-- fathom:atlas fingerprint=")
+        assert memory_fs.read_text(atlas_folder + "/risk-heatmap.svg") == "<svg/>"
 
-    def test_the_same_ratings_write_nothing(
+    def test_a_folder_page_links_to_its_cards(
         self,
         fs,
+        memory_fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
         policy,
         atlas_folder,
     ):
-        publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
-        again = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        assert "api=api.md core=core.md" in memory_fs.read_text(atlas_folder + "/src/README.md")
+
+    def test_the_same_ratings_write_nothing(
+        self,
+        fs,
+        diagram_presenter,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        again = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
         assert not again.changed
-        assert fs.write_text.call_count == 4
+        assert fs.write_text.call_count == 6
         fs.remove.assert_not_called()
 
     def test_a_new_commit_rewrites_nothing(
         self,
         fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
         policy,
         atlas_folder,
     ):
-        publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
         moved = heatmap.model_copy(update={"sha": "fff0000", "generated_at": "2030-01-01"})
-        assert not publish_atlas(fs, atlas_presenter, atlas_folder, moved, policy).changed
+        assert not publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, moved, policy, {}).changed
+
+    def test_another_repository_rewrites_the_index(
+        self,
+        fs,
+        diagram_presenter,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        renamed = heatmap.model_copy(update={"repo": "owner/renamed"})
+        update = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, renamed, policy, {})
+        assert update.written == ["README.md", "risk-heatmap.svg"]
+
+    def test_a_deleted_heat_map_is_rewritten_though_the_ratings_match(
+        self,
+        fs,
+        memory_fs,
+        diagram_presenter,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        memory_fs.remove(atlas_folder + "/risk-heatmap.svg")
+        update = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        assert update.written == ["README.md", "risk-heatmap.svg"]
 
     def test_a_changed_module_rewrites_its_card_and_the_index(
         self,
         fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
         policy,
         atlas_folder,
     ):
-        publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
         atlas_presenter.card.side_effect = lambda card: "%s\n# %s, changed\n" % (CARD_MARKER, card.module)
         heatmap.modules = heatmap.modules[2:]
-        assert publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy).written == ["tools.md", "README.md"]
+        update = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        assert (update.written, update.removed) == (
+            ["tools.md", "README.md", "risk-heatmap.svg"],
+            ["src/README.md", "src/api.md", "src/core.md"],
+        )
 
     @pytest.mark.parametrize("files", [lf("stale_atlas_files")], indirect=True)
-    def test_a_removed_module_loses_its_card_and_other_files_stay(
+    def test_a_removed_module_or_folder_loses_its_file_and_other_files_stay(
         self,
         fs,
         memory_fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
         policy,
         atlas_folder,
     ):
-        update = publish_atlas(fs, atlas_presenter, atlas_folder, heatmap, policy)
-        assert update.removed == ["src/gone.md"]
+        update = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        assert update.removed == ["lib/README.md", "src/gone.md"]
         assert not memory_fs.is_file(atlas_folder + "/src/gone.md")
+        assert not memory_fs.is_file(atlas_folder + "/lib/README.md")
         assert memory_fs.is_file(atlas_folder + "/notes.md")
         assert memory_fs.is_file(atlas_folder + "/src/old.txt")
 
+    @pytest.mark.parametrize("files", [lf("hand_written_index")], indirect=True)
+    def test_a_hand_written_index_stops_the_run_and_stays(
+        self,
+        fs,
+        memory_fs,
+        diagram_presenter,
+        atlas_presenter,
+        heatmap,
+        policy,
+        atlas_folder,
+    ):
+        with pytest.raises(HeatmapError, match="give the atlas a folder of its own"):
+            publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
+        assert memory_fs.read_text(atlas_folder + "/README.md") == "# Our docs\n"
+        fs.write_text.assert_not_called()
+
 
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
-class TestPublishAgentsMd:
-    """Each folder's risk map in its AGENTS.md: written on change, removed when gone, the rest of the file kept."""
+@pytest.mark.parametrize("diagram_presenter", [lf("diagram_replies")], indirect=True)
+class TestAtlasSummaries:
+    """A judgement's folder summaries on the index and the folder pages, kept by a run without one."""
 
-    @pytest.mark.parametrize(
-        ("depth", "written"),
-        [
-            (None, []),
-            (0, ["AGENTS.md"]),
-            (1, ["AGENTS.md", "src/AGENTS.md"]),
-            (2, ["AGENTS.md", "src/AGENTS.md"]),
-        ],
-        ids=["off", "0", "1", "2"],
-    )
-    def test_the_folders_within_the_depth_get_a_map(
-        self,
-        fs,
-        atlas_presenter,
-        heatmap,
-        depth,
-        written,
-    ):
-        update, skipped = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, depth, "docs/atlas", {})
-        assert (update.written, update.removed, skipped) == (written, [], [])
-
-    def test_a_map_links_to_the_cards_and_the_maps_below(
+    def test_each_summary_goes_on_its_page(
         self,
         fs,
         memory_fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
-    ):
-        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
-        root = memory_fs.read_text("/repo/AGENTS.md")
-        assert root == "%s\nsrc/=src/AGENTS.md tools=docs/atlas/tools.md\n%s\n" % AGENTS_MARKERS
-        src = memory_fs.read_text("/repo/src/AGENTS.md")
-        assert "api=../docs/atlas/src/api.md core=../docs/atlas/src/core.md" in src
-
-    def test_the_same_ratings_write_nothing(
-        self,
-        fs,
-        atlas_presenter,
-        heatmap,
-    ):
-        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 2, "docs/atlas", {})
-        again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 2, "docs/atlas", {})
-        assert not again.changed
-        assert fs.write_text.call_count == 2
-
-    @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
-    def test_a_section_is_replaced_in_place(
-        self,
-        fs,
-        memory_fs,
-        atlas_presenter,
-        heatmap,
-    ):
-        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 0, "docs/atlas", {})
-        text = memory_fs.read_text("/repo/AGENTS.md")
-        assert text.startswith("# Rules\n\nKeep it  tidy.\n\n%s\nsrc/=" % AGENTS_MARKERS[0])
-        assert text.endswith("%s\n\n## After\n" % AGENTS_MARKERS[1])
-
-    @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
-    def test_a_summary_goes_first_and_bytes_outside_the_markers_stay(
-        self,
-        fs,
-        memory_fs,
-        atlas_presenter,
-        heatmap,
+        policy,
+        atlas_folder,
         folder_summaries,
     ):
-        update, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", folder_summaries)
-        assert update.written == ["AGENTS.md", "src/AGENTS.md"]
-        text = memory_fs.read_text("/repo/AGENTS.md")
-        assert (
-            text
-            == "# Rules\n\nKeep it  tidy.\n\n%s\nRates the shop.\n\nsrc/=src/AGENTS.md tools=docs/atlas/tools.md\n%s\n\n## After\n"
-            % AGENTS_MARKERS
-        )
-        assert memory_fs.read_text("/repo/src/AGENTS.md").startswith(AGENTS_MARKERS[0] + "\nServes the shop.\n\n")
-        assert not memory_fs.exists("/repo/src/core/AGENTS.md")
-        assert memory_fs.read_text("/repo/src/api/AGENTS.md") == "# The API\n"
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, folder_summaries)
+        assert "\n> Rates the shop.\n" in memory_fs.read_text(atlas_folder + "/README.md")
+        assert "\n> Serves the shop.\n" in memory_fs.read_text(atlas_folder + "/src/README.md")
+        assert not memory_fs.exists(atlas_folder + "/src/core/README.md")
 
-    def test_a_static_run_keeps_the_summaries_and_writes_nothing(
+    def test_a_run_without_summaries_keeps_them_and_writes_nothing(
         self,
         fs,
         memory_fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
+        policy,
+        atlas_folder,
         folder_summaries,
     ):
-        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", folder_summaries)
-        before = memory_fs.read_text("/repo/AGENTS.md")
-        again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, folder_summaries)
+        again = publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {})
         assert not again.changed
-        assert memory_fs.read_text("/repo/AGENTS.md") == before
+        assert "\n> Serves the shop.\n" in memory_fs.read_text(atlas_folder + "/src/README.md")
 
     def test_a_new_summary_replaces_the_one_kept(
         self,
         fs,
         memory_fs,
+        diagram_presenter,
         atlas_presenter,
         heatmap,
+        policy,
+        atlas_folder,
         folder_summaries,
     ):
-        publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", folder_summaries)
-        again, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {".": "Sells things."})
-        assert again.written == ["AGENTS.md"]
-        assert "\nSells things.\n\n" in memory_fs.read_text("/repo/AGENTS.md")
-        assert "\nServes the shop.\n\n" in memory_fs.read_text("/repo/src/AGENTS.md")
-
-    @pytest.mark.parametrize("files", [lf("agents_md_files")], indirect=True)
-    def test_a_folder_beyond_the_depth_loses_its_section_and_only_fathom_files_go(
-        self,
-        fs,
-        memory_fs,
-        atlas_presenter,
-        heatmap,
-    ):
-        update, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, None, "docs/atlas", {})
-        assert (update.written, update.removed) == (["AGENTS.md"], ["src/core/AGENTS.md"])
-        assert memory_fs.read_text("/repo/AGENTS.md") == "# Rules\n\nKeep it  tidy.\n\n\n## After\n"
-        assert memory_fs.read_text("/repo/src/api/AGENTS.md") == "# The API\n"
-
-    @pytest.mark.parametrize("links", [{"/repo/src/AGENTS.md": "/elsewhere/AGENTS.md"}], indirect=True)
-    def test_a_symlinked_agents_md_is_left_alone(
-        self,
-        fs,
-        memory_fs,
-        atlas_presenter,
-        heatmap,
-    ):
-        update, _ = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
-        assert update.written == ["AGENTS.md"]
-        assert not memory_fs.exists("/elsewhere/AGENTS.md")
-
-
-@pytest.mark.parametrize(
-    "ratings",
-    [lfc(lambda specs: [*specs, {"name": "src/[x](http://evil)"}, {"name": "../up"}], lf("atlas_ratings"))],
-    indirect=True,
-)
-class TestAgentsMdLeavesOutUnsafePaths:
-    """A module whose path could carry instructions to an agent never reaches an AGENTS.md."""
-
-    def test_a_path_that_could_carry_instructions_is_left_out_and_named(
-        self,
-        fs,
-        memory_fs,
-        atlas_presenter,
-        heatmap,
-    ):
-        _, skipped = publish_agents_md(fs, atlas_presenter, "/repo", heatmap, 1, "docs/atlas", {})
-        assert skipped == ["../up", "src/[x](http://evil)"]
-        written = memory_fs.read_text("/repo/AGENTS.md") + memory_fs.read_text("/repo/src/AGENTS.md")
-        assert "evil" not in written
-        assert "../up" not in written
-        assert not memory_fs.exists("/AGENTS.md")
+        publish_atlas(fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, folder_summaries)
+        again = publish_atlas(
+            fs, diagram_presenter, atlas_presenter, atlas_folder, heatmap, policy, {".": "Sells things."}
+        )
+        assert again.written == ["README.md", "risk-heatmap.svg"]
+        assert "\n> Sells things.\n" in memory_fs.read_text(atlas_folder + "/README.md")
+        assert "\n> Serves the shop.\n" in memory_fs.read_text(atlas_folder + "/src/README.md")
 
 
 class TestAgentJudgement:

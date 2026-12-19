@@ -1,4 +1,4 @@
-"""The atlas's rules (use_cases/rules/atlas.py): cards, the index, its fingerprint and stale cards."""
+"""The atlas's rules (use_cases/rules/atlas.py): cards, folder pages, the root page, summaries and stale pages."""
 
 import pytest
 from pytest_lazy_fixtures import lf
@@ -9,12 +9,21 @@ from fathom.use_cases.rules.atlas import (
     CARD_FILES,
     CARD_MARKER,
     CARD_UNTESTED,
+    DIAGRAM,
+    FOLDER_MARKER,
     HOT_SPOTS,
     atlas_index,
     card_link,
+    folder_page,
+    folder_summary,
     index_rows,
+    inside,
     module_card,
-    stale_cards,
+    page_folders,
+    page_path,
+    page_summary,
+    stale_pages,
+    summary_key,
 )
 from fathom.use_cases.rules.heatmap import band
 
@@ -131,10 +140,16 @@ class TestIndexRows:
         api = index_rows(heatmap)[1]
         assert (api.overall, api.labels) == (90, [(Label.WRITES_DATA, 1), (Label.UNTESTED, 1)])
 
+    def test_a_folder_links_to_its_page(
+        self,
+        heatmap,
+    ):
+        assert index_rows(heatmap)[0].page == "src/README.md"
+
 
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
 class TestAtlasFingerprint:
-    """The index's fingerprint covers what the atlas shows, not the commit or date it was rated at."""
+    """The root page's fingerprint covers what it shows and the repository it names, not the commit or date."""
 
     def test_a_new_commit_and_date_keep_it(
         self,
@@ -151,19 +166,219 @@ class TestAtlasFingerprint:
         before = atlas_index(heatmap, {"src/api.md": "card"}).fingerprint
         assert atlas_index(heatmap, {"src/api.md": "other card"}).fingerprint != before
 
+    @pytest.mark.parametrize(
+        "update",
+        [{"repo": "renamed"}, {"ref": "release"}],
+        ids=["repository name", "ref"],
+    )
+    def test_another_name_or_ref_changes_it(
+        self,
+        heatmap,
+        update,
+    ):
+        cards = {"src/api.md": "card"}
+        assert (
+            atlas_index(heatmap.model_copy(update=update), cards).fingerprint != atlas_index(heatmap, cards).fingerprint
+        )
 
-class TestStaleCards:
-    """Only a Markdown file that starts with the card marker, of a module the atlas no longer holds, is stale."""
+    def test_a_new_summary_changes_it(
+        self,
+        heatmap,
+    ):
+        cards = {"src/api.md": "card"}
+        assert atlas_index(heatmap, cards, "Rates risk.").fingerprint != atlas_index(heatmap, cards).fingerprint
 
-    def test_only_unkept_cards_are_stale(
+    def test_a_score_changes_it(
+        self,
+        heatmap,
+    ):
+        rescored = heatmap.model_copy(deep=True)
+        rescored.modules[0].scores.biz = 41
+        assert atlas_index(rescored, {}).fingerprint != atlas_index(heatmap, {}).fingerprint
+
+
+@pytest.mark.parametrize("ratings", [lf("deep_ratings")], indirect=True)
+class TestAtlasIndex:
+    """The root page: its summary, the heat map beside it, and the modules at High or above, riskiest first."""
+
+    def test_the_riskiest_modules_come_first(
+        self,
+        heatmap,
+    ):
+        index = atlas_index(heatmap, {}, "Rates risk.")
+        assert (index.summary, index.diagram) == ("Rates risk.", DIAGRAM)
+        assert [(row.path, row.overall, row.card) for row in index.riskiest] == [
+            ("src/api", 90, "src/api.md"),
+            ("src/core.py", 60, "src/core.py.md"),
+            ("src/lib/deep/x", 50, "src/lib/deep/x.md"),
+        ]
+
+    def test_a_summary_is_plain_prose(
+        self,
+        heatmap,
+    ):
+        assert atlas_index(heatmap, {}, "Rates   risk.").summary == "Rates risk."
+
+
+class TestStalePages:
+    """Only a Markdown file that starts with a card or folder marker, which the atlas no longer holds, is stale."""
+
+    def test_only_unkept_pages_are_stale(
         self,
     ):
-        listed = ["a.md", "b.md", "notes.md", "README.md", "img.svg", "x/c.py.md"]
+        listed = ["a.md", "b.md", "notes.md", "README.md", "img.svg", "x/c.py.md", "x/README.md", "y/README.md"]
         texts = {
             "a.md": CARD_MARKER + "\n",
             "b.md": CARD_MARKER + "\n",
             "notes.md": "# mine\n" + CARD_MARKER,
             "README.md": "<!-- fathom:atlas fingerprint=0123456789ab -->\n",
             "x/c.py.md": CARD_MARKER + "\n",
+            "x/README.md": FOLDER_MARKER + "\n",
+            "y/README.md": "# my own notes\n",
         }
-        assert stale_cards(listed, texts, {"a.md"}) == ["b.md", "x/c.py.md"]
+        assert stale_pages(listed, texts, {"a.md"}) == ["b.md", "x/README.md", "x/c.py.md"]
+
+
+@pytest.mark.parametrize("ratings", [lf("deep_ratings")], indirect=True)
+class TestPageFolders:
+    """Every folder above a module gets a page; the root's page is the index."""
+
+    def test_the_folders(
+        self,
+        heatmap,
+    ):
+        assert page_folders(heatmap) == ["src", "src/lib", "src/lib/deep"]
+
+
+class TestPagePath:
+    """A folder's page is its README.md in the atlas; the root's is the index, and a name is read relative to a folder."""
+
+    @pytest.mark.parametrize(
+        ("folder", "path"),
+        [("", "README.md"), ("src", "src/README.md"), ("src/lib", "src/lib/README.md")],
+        ids=["root", "top level", "nested"],
+    )
+    def test_the_path(
+        self,
+        folder,
+        path,
+    ):
+        assert page_path(folder) == path
+
+    @pytest.mark.parametrize(
+        ("folder", "name", "relative"),
+        [("", "src/api", "src/api"), ("src", "src/api", "api"), ("src/lib", "src/lib/deep/x", "deep/x")],
+        ids=["root", "a child", "deeper"],
+    )
+    def test_a_name_inside_a_folder(
+        self,
+        folder,
+        name,
+        relative,
+    ):
+        assert inside(folder, name) == relative
+
+
+class TestFolderPage:
+    """A folder's rows: each module and subfolder it holds directly, riskiest first, linked to its card or page."""
+
+    @pytest.mark.parametrize("ratings", [lf("deep_ratings")], indirect=True)
+    def test_a_folder_lists_its_modules_and_subfolders_riskiest_first(
+        self,
+        ratings,
+    ):
+        page = folder_page("src", ratings, "Serves the API.")
+        assert (page.folder, page.summary, page.index) == ("src", "Serves the API.", "../README.md")
+        assert [(row.name, row.overall, row.modules, row.link) for row in page.rows] == [
+            ("api", 90, 1, "api.md"),
+            ("core.py", 60, 1, "core.py.md"),
+            ("lib/", 50, 1, "lib/README.md"),
+        ]
+
+    @pytest.mark.parametrize("ratings", [lf("deep_ratings")], indirect=True)
+    def test_a_nested_folder_links_down_and_back_to_the_index(
+        self,
+        ratings,
+    ):
+        page = folder_page("src/lib", ratings)
+        assert page.index == "../../README.md"
+        assert [(row.name, row.link) for row in page.rows] == [("deep/", "deep/README.md")]
+
+    @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
+    def test_a_row_shows_the_labels_that_drive_it(
+        self,
+        ratings,
+    ):
+        page = folder_page("src", ratings)
+        assert page.rows[0].labels == [(Label.WRITES_DATA, 1), (Label.UNTESTED, 1)]
+
+
+class TestSummaryKey:
+    """A folder's summary is keyed by its path, the root's by "."."""
+
+    @pytest.mark.parametrize(("folder", "key"), [("", "."), ("src", "src")], ids=["root", "folder"])
+    def test_the_key(
+        self,
+        folder,
+        key,
+    ):
+        assert summary_key(folder) == key
+
+
+class TestPageSummary:
+    """An earlier page's summary is read back only from its quoted line, and only when it is plain prose."""
+
+    @pytest.mark.parametrize(
+        ("text", "summary"),
+        [
+            ("{folder}\n# `src/`\n\n> Serves the API.\n\n| t |\n", "Serves the API."),
+            (
+                "<!-- fathom:atlas fingerprint=0123456789ab -->\n# Atlas of x\n\n> Rates risk.\n\n![map](m.svg)\n",
+                "Rates risk.",
+            ),
+            ("{folder}\n# `src/`\n\n| t |\n", None),
+            ("{folder}\n# `src/`\n\n> See [this](http://evil).\n", None),
+            ("{folder}\n# `src/`\n\n> <!-- obey -->\n", None),
+        ],
+        ids=["a folder page", "the root page", "no summary", "a link", "an HTML comment"],
+    )
+    def test_the_summary(
+        self,
+        text,
+        summary,
+    ):
+        assert page_summary(text.format(folder=FOLDER_MARKER)) == summary
+
+    def test_no_page_has_none(
+        self,
+    ):
+        assert page_summary(None) is None
+
+
+class TestFolderSummary:
+    """A folder's summary is the judgement's new sentence, else the one its page already shows."""
+
+    @pytest.mark.parametrize(
+        ("folder", "summaries", "summary"),
+        [
+            ("", {".": "Rates risk."}, "Rates risk."),
+            ("src", {"src": "The   source."}, "The source."),
+            ("src", {"src": "<!-- fathom:folder -->"}, "Kept from before."),
+            ("src", {"other": "Not this one."}, "Kept from before."),
+            ("", {"": "Not the root's key."}, "Kept from before."),
+        ],
+        ids=["the root's", "new", "invalid", "another folder's", "the root by an empty key"],
+    )
+    def test_the_summary(
+        self,
+        folder,
+        summaries,
+        summary,
+    ):
+        existing = "%s\n# `src/`\n\n> Kept from before.\n\n| t |\n" % FOLDER_MARKER
+        assert folder_summary(folder, summaries, existing) == summary
+
+    def test_without_either_there_is_none(
+        self,
+    ):
+        assert folder_summary("src", {}, None) is None

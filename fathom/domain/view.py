@@ -15,14 +15,13 @@ class Template(StrEnum):
     HEATMAP = "heatmap.svg"
     TILE = "tile.svg"
     TILE_CAPTION = "tile-caption.svg"
-    README_BLOCK = "readme-block.md"
     RISKIEST = "riskiest.md"
     REPORT = "report.md"
     EMPTY_REPORT = "empty-report.md"
     CARD = "card.md"
     UNTESTED_FUNCTIONS = "untested-functions.md"
     ATLAS_INDEX = "atlas-index.md"
-    AGENTS_SECTION = "agents-section.md"
+    FOLDER_PAGE = "folder-page.md"
 
 
 class View(BaseModel):

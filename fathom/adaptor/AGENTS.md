@@ -7,7 +7,7 @@ turns domain models into a view (`domain/view.py`) and hands it to the `Renderer
 |---|---|
 | `SvgDiagramPresenter` | the README's SVG treemap and its block between the heat-map markers |
 | `MarkdownReportPresenter` | the heat map's Markdown summary, a run's report |
-| `MarkdownAtlasPresenter` | a module's card, the atlas index, and a folder's AGENTS.md risk map |
+| `MarkdownAtlasPresenter` | the atlas: its index, a folder's page and a module's card |
 
 The shared colours and bands, and the squarified treemap layout (`squarify`), sit beside them.
 
@@ -19,23 +19,11 @@ The shared colours and bands, and the squarified treemap layout (`squarify`), si
   fragments (a table cell, a list line) stay f-strings.
 - **Escape every name.** Module names are repository paths and can hold `<`, `&`, `|`, spaces or parentheses, in
   text and in link targets.
-- **Keep the markers.** The README block keeps the start and end markers and the fingerprint comment of
-  `use_cases/rules/heatmap.py` (`update_readme` skips a rewrite when it matches). A card starts with the card marker of
-  `use_cases/rules/atlas.py`: the only files the atlas deletes. A risk map sits between the markers of
-  `use_cases/rules/agents.py`.
-- **A risk map renders only** bands, numbers, labels, the summary and the names `rules/agents.py` lets through:
-  agents read it as instructions.
+- **Keep the markers.** The index starts with the fingerprint comment of `use_cases/rules/atlas.py` (a run skips the
+  rewrite when it matches); a card and a folder page start with its card and folder markers: the only files the atlas
+  rewrites or deletes.
 
 ## Tests
 
 `tests/adaptor/test_presenters.py` checks the views against a recording renderer;
 `tests/external/test_templates.py` checks the text they render to.
-
-<!-- fathom:agents:start -->
-The presenters, which render a rated heat map as the SVG treemap, the Markdown summary, the atlas cards and index, and each folder's AGENTS.md risk map.
-
-| Module | Risk | What drives it |
-|---|---|---|
-| [`presenters.py`](../../docs/atlas/fathom/adaptor/presenters.py.md) | 🟡 Moderate 28 | `untested`, `narrow-tests`, `core-dependency` |
-| [`__init__.py`](../../docs/atlas/fathom/adaptor/__init__.py.md) | 🟢 Low 10 |  |
-<!-- fathom:agents:end -->
