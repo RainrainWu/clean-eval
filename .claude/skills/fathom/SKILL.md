@@ -1,6 +1,6 @@
 ---
 name: fathom
-description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and write the atlas folder (docs/atlas/): the heat map - a treemap whose tile area is module size and colour is severity - a page per folder and a card per module. Static analysis of the Python, Go and Rust code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
+description: Rate how risky each sub-module of this repository is to change on four aspects (Business Impact, Side Effects, Entropy, Unverified) and write the atlas folder (docs/atlas/): the heat map - a treemap whose tile area is module size and colour is severity - a page per folder and a card per module. Static analysis of the Python, Go and Rust code plus a read-through that levels each aspect. Use when asked to compute, refresh or explain the risk heat map, "which modules are riskiest", "where is the code least tested", or "which parts are risky to change".
 ---
 
 # Risk Heat Map

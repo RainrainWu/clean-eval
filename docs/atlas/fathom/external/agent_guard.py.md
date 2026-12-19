@@ -6,7 +6,7 @@
 | Aspect | Score |
 |---|---|
 | 💼 Business Impact | `███████▋` 38 |
-| ⚡ Side Effects & Reversibility | `██` 10 |
+| ⚡ Side Effects | `██` 10 |
 | 🌀 Entropy | `█████▋` 28 |
 | 🧪 Unverified | `████▍` 22 |
 
@@ -17,7 +17,7 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `business-critical` | `██▌` 12.8 | Business Impact | its name matches a core-flow keyword |
-| 💼 `core-dependency` | `██▌` 12.8 | Business Impact, Side Effects & Reversibility | 2 modules depend on it |
+| 💼 `core-dependency` | `██▌` 12.8 | Business Impact, Side Effects | 2 modules depend on it |
 | 🧪 `untested` | `▌` 2.6 | Unverified | 4 of 6 functions linked to tests |
 | 🌀 `intricate-logic` | `▌` 2.3 | Entropy | 1 of 6 functions over complexity 15, mean 6.7 |
 

@@ -6,7 +6,7 @@
 | Aspect | Score |
 |---|---|
 | 💼 Business Impact | `████▍` 22 |
-| ⚡ Side Effects & Reversibility | `████` 20 |
+| ⚡ Side Effects | `████` 20 |
 | 🌀 Entropy | `███▋` 18 |
 | 🧪 Unverified | `████` 20 |
 
@@ -16,7 +16,7 @@
 
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
-| 💼 `core-dependency` | `██▋` 13.3 | Business Impact, Side Effects & Reversibility | 2 modules depend on it |
+| 💼 `core-dependency` | `██▋` 13.3 | Business Impact, Side Effects | 2 modules depend on it |
 | 💼 `large-module` | `▌` 2.8 | Business Impact | 4% of the repository's code |
 
 Minor: 🌀 `tangled` 0.2.

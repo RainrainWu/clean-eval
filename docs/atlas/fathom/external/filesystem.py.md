@@ -6,7 +6,7 @@
 | Aspect | Score |
 |---|---|
 | 💼 Business Impact | `████▎` 21 |
-| ⚡ Side Effects & Reversibility | `████▋` 23 |
+| ⚡ Side Effects | `████▋` 23 |
 | 🌀 Entropy | `▎` 1 |
 | 🧪 Unverified | `█` 5 |
 
@@ -16,8 +16,8 @@
 
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
-| ⚡ `writes-data` | `█▌` 7.5 | Side Effects & Reversibility | fathom/external/filesystem.py:202; fathom/external/filesystem.py:159 |
-| 💼 `core-dependency` | `█▏` 5.9 | Business Impact, Side Effects & Reversibility | 2 modules depend on it |
+| ⚡ `writes-data` | `█▌` 7.5 | Side Effects | fathom/external/filesystem.py:202; fathom/external/filesystem.py:159 |
+| 💼 `core-dependency` | `█▏` 5.9 | Business Impact, Side Effects | 2 modules depend on it |
 | 🧪 `narrow-tests` | `▍` 1.7 | Unverified | its linked tests reach one scale at most |
 
 Minor: 🌀 `tangled` 0.5.

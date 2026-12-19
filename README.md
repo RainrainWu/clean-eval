@@ -12,7 +12,7 @@ Rates **Python**, **Go** and **Rust** code; other files are not rated.
 | Folder pages | `docs/atlas/<folder>/README.md` | one sentence on what the folder does, then its modules, riskiest first, with their labels |
 | Module cards | `docs/atlas/<module>.md` | per module: what drives its risk, files, dependencies, dependents, untested functions, hot spots |
 
-Every module is rated on four aspects (Business Impact, Side Effects & Reversibility, Entropy, Unverified) and labelled
+Every module is rated on four aspects (Business Impact, Side Effects, Entropy, Unverified) and labelled
 with what drives its risk (`writes-data`, `untested`, `core-dependency`, ...).
 
 ## Quick start

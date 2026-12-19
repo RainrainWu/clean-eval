@@ -6,7 +6,7 @@
 | Aspect | Score |
 |---|---|
 | 💼 Business Impact | `███████████` 55 |
-| ⚡ Side Effects & Reversibility | `██████` 30 |
+| ⚡ Side Effects | `██████` 30 |
 | 🌀 Entropy | `█▎` 6 |
 | 🧪 Unverified | `█████` 25 |
 
@@ -16,7 +16,7 @@
 
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
-| 💼 `core-dependency` | `██████▉` 34.5 | Business Impact, Side Effects & Reversibility | 7 modules depend on it |
+| 💼 `core-dependency` | `██████▉` 34.5 | Business Impact, Side Effects | 7 modules depend on it |
 | 🧪 `untested` | `▉` 4.6 | Unverified | 1 of 1 function linked to tests |
 
 Minor: 🌀 `intricate-logic` 1.5, 🧪 `narrow-tests` 1.2.
