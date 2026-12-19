@@ -58,11 +58,6 @@ class EnvironmentGateway(Environment):
         """The paths an os.pathsep-separated variable lists (empty entries left out)."""
         return [p for p in os.environ.get(name, "").split(os.pathsep) if p.strip()]
 
-    def home(
-        self,
-    ) -> str:
-        return os.path.expanduser("~")
-
 
 class ClockGateway(Clock):
     def today(

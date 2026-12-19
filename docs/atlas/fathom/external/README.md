@@ -10,7 +10,7 @@
 | [`language_profiles.py`](language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |
 | [`claude_code.py`](claude_code.py.md) | 🟢 Low 19 | `silent-failures`, `tangled`, `core-dependency` |
 | [`filesystem.py`](filesystem.py.md) | 🟢 Low 17 | `writes-data`, `core-dependency`, `narrow-tests` |
-| [`environment.py`](environment.py.md) | 🟢 Low 15 | `core-dependency`, `untested`, `narrow-tests` |
+| [`environment.py`](environment.py.md) | 🟢 Low 13 | `core-dependency`, `narrow-tests` |
 | [`coverprofile.py`](coverprofile.py.md) | 🟢 Low 12 | `untested`, `narrow-tests`, `core-dependency` |
 | [`languages.py`](languages.py.md) | 🟢 Low 11 | `core-dependency`, `large-module`, `narrow-tests` |
 | [`cobertura.py`](cobertura.py.md) | 🟢 Low 10 | `core-dependency`, `large-module` |
