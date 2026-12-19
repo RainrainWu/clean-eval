@@ -163,7 +163,7 @@ def clock(
 def env(
     environ,
 ):
-    """An Environment answering from `environ`'s set variables, every value a secret; its home is /home/user."""
+    """An Environment answering from `environ`'s set variables, every value a secret."""
     variables = {name: value for name, value in environ.items() if value is not None}
     mock = create_autospec(Environment, instance=True)
     mock.variables.side_effect = lambda: dict(variables)
@@ -171,7 +171,6 @@ def env(
         values=tuple(variables.values()),
     )
     mock.paths.side_effect = lambda name: [path for path in variables.get(name, "").split(os.pathsep) if path.strip()]
-    mock.home.return_value = "/home/user"
     return mock
 
 

@@ -11,8 +11,8 @@
 | [`agent_guard.py`](agent_guard.py.md) | 🟡 Moderate 34 | `business-critical`, `core-dependency`, `untested` |
 | [`language_profiles.py`](language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |
 | [`claude_code.py`](claude_code.py.md) | 🟢 Low 20 | `silent-failures`, `tangled`, `core-dependency` |
-| [`environment.py`](environment.py.md) | 🟢 Low 19 | `untested`, `core-dependency`, `narrow-tests` |
 | [`github_actions.py`](github_actions.py.md) | 🟢 Low 16 | `untested`, `narrow-tests`, `core-dependency` |
+| [`environment.py`](environment.py.md) | 🟢 Low 15 | `core-dependency`, `untested`, `narrow-tests` |
 | [`languages.py`](languages.py.md) | 🟢 Low 12 | `core-dependency`, `large-module`, `narrow-tests` |
 | [`templates.py`](templates.py.md) | 🟢 Low 12 | `untested`, `narrow-tests`, `core-dependency` |
 | [`__init__.py`](__init__.py.md) | 🟢 Low 10 |  |
