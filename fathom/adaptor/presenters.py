@@ -55,6 +55,7 @@ from fathom.use_cases.rules.labels import (
     TOP_LABELS,
     driving_labels,
 )
+from fathom.use_cases.rules.wording import plural
 
 # Tiles are translucent, a tint behind theme-coloured text, so they read in both themes.
 BAND_STYLE = frozendict(
@@ -243,7 +244,7 @@ def tile(
         "name": escape(module.name),
         "overall": str(module.scores.overall),
         "band": name,
-        "loc": str(module.loc),
+        "loc": plural(module.loc, "line"),
         "detail": escape(aspect_scores(module.scores)),
         "why": escape(f". Why: {why}") if why else "",
         "x": f"{left + 2:.1f}",
@@ -338,8 +339,8 @@ class MarkdownReportPresenter(Rendered, ReportPresenter):
             "ref": heatmap.ref,
             "sha": heatmap.sha,
             "generated_at": heatmap.generated_at,
-            "modules": str(len(modules)),
-            "loc": str(heatmap.loc_total),
+            "modules": plural(len(modules), "module"),
+            "loc": plural(heatmap.loc_total, "line"),
             "judged": f" · {heatmap.judged_modules} levelled by a read-through" if heatmap.judged_modules else "",
         }
         if not modules:
@@ -357,7 +358,7 @@ class MarkdownReportPresenter(Rendered, ReportPresenter):
         more = len(modules) - TOP
         fields = head | {
             "table": table(REPORT_COLUMNS, rows),
-            "more": f"\n\n_{more} more modules in the full heat map._" if more > 0 else "",
+            "more": f"\n\n_{plural(more, 'more module')} in the full heat map._" if more > 0 else "",
             "legend": legend(),
             "notes": f"\n\nNotes: {'; '.join(heatmap.notes)}." if heatmap.notes else "",
         }
@@ -416,7 +417,7 @@ def file_table(
     card: ModuleCard,
 ) -> str:
     rows = table(FILE_TABLE_HEAD, [(markdown_name(file.path), file.loc) for file in card.files])
-    return rows + (f"\n\n_{card.more_files} more files._" if card.more_files else "")
+    return rows + (f"\n\n_{plural(card.more_files, 'more file')}._" if card.more_files else "")
 
 
 def function_table(
@@ -447,10 +448,10 @@ def card_tests(
         untested.append(view(Template.UNTESTED_FUNCTIONS, fields))
     return {
         "reached": str(tests.tested),
-        "functions": str(tests.functions),
+        "functions": plural(tests.functions, "function is", "functions are"),
         "coverage": f" ({tests.coverage}%)" if tests.coverage is not None else "",
-        "test_files": str(tests.files),
-        "test_loc": str(tests.loc),
+        "test_files": plural(tests.files, "linked test file"),
+        "test_loc": plural(tests.loc, "line"),
         "ratio": f"{tests.ratio:.2f}",
         "scales": f"\n- By scale: {scales}." if tests.scales else "",
         "untested": untested,
@@ -472,7 +473,7 @@ def index_row(
     icon = band_icon(row.band)
     if row.card:
         return index_cell(row), f"{icon} {row.overall or 0}", code_list([label.value for label, _ in row.labels])
-    return index_cell(row), f"{icon} {row.band} · {row.modules} modules", counted_list(row.labels)
+    return index_cell(row), f"{icon} {row.band} · {plural(row.modules, 'module')}", counted_list(row.labels)
 
 
 def agents_row(
@@ -481,7 +482,7 @@ def agents_row(
     """A row of a folder's risk map: only its name, band, score, module count and labels, all of them checked."""
     risk = f"{band_icon(row.band)} {row.band} {row.overall}"
     if row.name.endswith("/"):
-        return linked_name(row.name, row.link), f"{risk} · {row.modules} modules", counted_list(row.labels)
+        return linked_name(row.name, row.link), f"{risk} · {plural(row.modules, 'module')}", counted_list(row.labels)
     return linked_name(row.name, row.link), risk, code_list([label.value for label, _ in row.labels])
 
 

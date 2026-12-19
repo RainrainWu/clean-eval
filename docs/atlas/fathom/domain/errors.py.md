@@ -36,8 +36,8 @@ None.
 
 ## Tests
 
-- 1 of 1 functions are reached by a test (100%).
-- 1 linked test files, 16 lines (0.48 per source line).
+- 1 of 1 function is reached by a test (100%).
+- 1 linked test file, 16 lines (0.48 per source line).
 - By scale: unit 1.
 
 ## Hot spots

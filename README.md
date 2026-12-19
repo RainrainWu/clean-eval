@@ -79,11 +79,11 @@ The IDs aren't secret. Don't also set an API key or OAuth token: the action refu
 ## Risk Heat Map
 
 <!-- fathom:start -->
-<!-- fathom:fingerprint=eb6c61804ace -->
+<!-- fathom:fingerprint=15937891a032 -->
 
-![Risk heat map of fathom at cf2adf6](docs/risk-heatmap.svg)
+![Risk heat map of fathom at 07bfd16](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `fix/test-reach-and-plurals` at `cf2adf6` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `fix/test-reach-and-plurals` at `07bfd16` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
 
 What drives the riskiest modules:
 
