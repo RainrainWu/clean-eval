@@ -440,3 +440,50 @@ class TestCommandsCalledByName:
             ),
         }
         assert "src/cli.py::rate" not in knowledge_graph(source_files, syntax, {}, set()).tested
+
+
+@pytest.mark.parametrize(
+    "source_files",
+    [
+        [
+            {"path": "app/__main__.py", "loc": 3},
+            {"path": "app/cli.py", "loc": 10},
+            {"path": "tests/program.py", "loc": 5, "is_test": True},
+            {"path": "tests/test_program.py", "loc": 5, "is_test": True},
+        ]
+    ],
+    indirect=True,
+)
+class TestTestsThatRunAProgram:
+    """A test runs a program its helper names; the program's entry file passes it on to what it imports."""
+
+    @pytest.mark.parametrize(
+        ("helper_paths", "reached"),
+        [
+            (frozenset({"app/__main__.py"}), True),
+            (frozenset(), False),
+        ],
+        ids=["the helper names the program", "it names nothing"],
+    )
+    def test_the_helpers_named_program_links_the_test(
+        self,
+        source_files,
+        helper_paths,
+        reached,
+    ):
+        syntax = {
+            "app/__main__.py": FileSyntax(),
+            "app/cli.py": FileSyntax(
+                defs=("action",),
+            ),
+            "tests/program.py": FileSyntax(
+                paths=helper_paths,
+            ),
+            "tests/test_program.py": FileSyntax(
+                defs=("test_the_action",),
+                refs=frozenset({"action"}),
+            ),
+        }
+        links = {"app/__main__.py": {"app/cli.py"}, "tests/test_program.py": {"tests/program.py"}}
+        built = knowledge_graph(source_files, syntax, links, {"app/__main__.py"})
+        assert ("app/cli.py::action" in built.tested) is reached

@@ -18,7 +18,6 @@
 |---|---|---|---|
 | 💼 `core-dependency` | `█▏` 5.8 | Business Impact, Side Effects | 1 module depends on it |
 | 🧪 `narrow-tests` | `▎` 1.1 | Unverified | its linked tests reach one scale at most |
-| 💼 `large-module` | `▏` 0.6 | Business Impact | 1% of the repository's code |
 
 ## Depends on
 

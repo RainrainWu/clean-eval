@@ -18,7 +18,7 @@
 |---|---|---|---|
 | 💼 `core-dependency` | `███▍` 17.0 | Business Impact, Side Effects | 3 modules depend on it |
 | 🧪 `untested` | `▊` 3.5 | Unverified | 5 of 7 functions linked to tests |
-| 💼 `large-module` | `▋` 3.1 | Business Impact | 4% of the repository's code |
+| 💼 `large-module` | `▋` 3.0 | Business Impact | 4% of the repository's code |
 
 Minor: 🌀 `tangled` 0.3.
 
@@ -36,7 +36,7 @@ Minor: 🌀 `tangled` 0.3.
 ## Tests
 
 - 5 of 7 functions are reached by a test (71%).
-- 4 linked test files, 726 lines (2.49 per source line).
+- 4 linked test files, 638 lines (2.19 per source line).
 - By scale: e2e 1, unit 3.
 
 Functions no test reaches, largest first:

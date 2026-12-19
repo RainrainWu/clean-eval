@@ -970,6 +970,31 @@ def marked_tests():
 
 
 @pytest.fixture
+def python_program_strings():
+    """Python source whose strings name a package folder to run, another by its path, a flag and a phrase."""
+    return 'PROGRAM = Path(ROOT) / "fathom"\nOTHER = "tools/cli/"\nFLAG = "--depth"\nTEXT = "two words"\n'
+
+
+@pytest.fixture
+def python_hooks():
+    """Python source: `Failure`, a subclass whose `show` a base calls; `Plain`, a class without a base; and two users."""
+    return (
+        "class Failure(click.ClickException):\n"
+        "    def show(self):\n"
+        "        pass\n\n\n"
+        "class Plain:\n"
+        "    def warning(self):\n"
+        "        pass\n\n"
+        "    def __init__(self):\n"
+        "        pass\n\n\n"
+        "def fail():\n"
+        "    raise Failure()\n\n\n"
+        "def log():\n"
+        "    return Plain()\n"
+    )
+
+
+@pytest.fixture
 def python_path_strings():
     """Python source whose strings name a Python file, a nested one in a docstring, and a Go file."""
     return '"""Tests of fathom/external/git.py."""\n\nSCRIPT = "scripts/check.py"\nOTHER = "main.go"\n'

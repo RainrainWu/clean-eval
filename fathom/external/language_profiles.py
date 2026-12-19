@@ -39,6 +39,7 @@ class Profile(NamedTuple):
     decorator: Optional[re.Pattern[str]] = None  # a line that starts a decorator of the function below it
     command: Optional[re.Pattern[str]] = None  # a decorator that makes its function a command, with its `name` if given
     test_mark: Optional[re.Pattern[str]] = None  # a mark on tests, its `mark` naming it (a scale among others)
+    entry_file: Optional[str] = None  # the file that runs its folder as a program, without the extension
 
 
 SQL_WRITES = re.compile(
@@ -118,6 +119,7 @@ PYTHON = Profile(
     class_header=re.compile(r"^class\s+(?P<name>\w+)\s*(?:\((?P<bases>[^)]*)\))?\s*:"),
     decorator=re.compile(r"^\s*@"),
     test_mark=re.compile(r"\bpytest\.mark\.(?P<mark>\w+)"),
+    entry_file="__main__",
     command=re.compile(r"^\s*@(?:\w+\.)+command\b(?:\(\s*(?:name\s*=\s*)?[\"'](?P<name>[\w-]+)[\"'])?"),
 )
 
