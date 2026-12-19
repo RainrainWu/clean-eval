@@ -14,6 +14,7 @@ from fathom.adaptor.presenters import (
     MarkdownAtlasPresenter,
     MarkdownReportPresenter,
     SvgDiagramPresenter,
+    label_name,
     view,
 )
 from fathom.domain.view import Template
@@ -247,7 +248,7 @@ class TestMarkdownAtlasPresenter:
         assert "\n## Files\n" not in text
         assert f"** · {rating.loc} lines in {len(rating.source_files)} files\n" in text
         assert "| Aspect | Score |" in text
-
+        assert "| ⚡ `writes-data` | `██████` 30.0 | Side Effects & Reversibility |" in text
         assert "- [`src/core`](core.md)" in text
         assert "- `scripts/run.py`\n" in text  # outside every module: no card
         assert "_19 more._" in text
@@ -264,8 +265,8 @@ class TestMarkdownAtlasPresenter:
             renderer,
         ).card(card)
         assert card.minor
-        assert "\n\nMinor: " + ", ".join(f"`{label.label.value}` {label.weight:.1f}" for label in card.minor) in text
-        assert "| `writes-data` | `██████` 30.0 | Side Effects & Reversibility |" in text
+        assert "\n\nMinor: " + ", ".join(f"{label_name(label)} {label.weight:.1f}" for label in card.minor) in text
+        assert "\n\nMinor: 🧪 `untested` 20.0" in text
 
     def test_the_index_rolls_up_each_folder(
         self,

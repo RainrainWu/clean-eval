@@ -5,7 +5,7 @@ turns domain models into a view (`domain/view.py`) and hands it to the `Renderer
 
 | Presenter | Renders |
 |---|---|
-| `SvgDiagramPresenter` | the README's SVG treemap and its block between the heat-map markers |
+| `SvgDiagramPresenter` | the atlas's SVG treemap |
 | `MarkdownReportPresenter` | the heat map's Markdown summary, a run's report |
 | `MarkdownAtlasPresenter` | the atlas: its index, a folder's page and a module's card |
 

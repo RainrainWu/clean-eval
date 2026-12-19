@@ -27,6 +27,7 @@ from fathom.domain.rating import (
     Heatmap,
     Label,
     ModuleFunction,
+    ModuleLabel,
     ModuleRating,
     Scores,
 )
@@ -121,6 +122,14 @@ REPORT_COLUMNS = ("Module", "Overall", *(aspect.label for aspect in Aspect), "Li
 RISK_TABLE_HEAD = ("Module", "Risk", "What drives it")
 LABEL_TABLE_HEAD = ("Label", "Points", "Aspect", "Evidence")
 ASPECT_TABLE_HEAD = ("Aspect", "Score")
+ASPECT_ICONS = frozendict(
+    {
+        Aspect.BUSINESS: "💼",
+        Aspect.EFFECTS: "⚡",
+        Aspect.ENTROPY: "🌀",
+        Aspect.UNVERIFIED: "🧪",
+    }
+)  # what each aspect is, without colour: the coloured circles are the bands
 BAR_BLOCK_POINTS = 5  # a bar draws one full block per this many points: 20 blocks for 100
 BAR_EIGHTHS = ("", "▏", "▎", "▍", "▌", "▋", "▊", "▉")
 FUNCTION_TABLE_HEAD = ("Function", "Where", "Lines", "Complexity")
@@ -389,9 +398,22 @@ def bar(
 def aspect_table(
     scores: Scores,
 ) -> str:
-    """Each aspect's score as a bar, N/A when it has none."""
-    values = ((label, getattr(scores, key)) for key, label in COLUMNS)
-    return table(ASPECT_TABLE_HEAD, [(label, "N/A" if value is None else bar(value)) for label, value in values])
+    """Each aspect, after its icon, and its score as a bar, N/A when it has none."""
+    rows = []
+    for aspect in Aspect:
+        value = getattr(scores, aspect.score_key)
+        rows.append((f"{ASPECT_ICONS[aspect]} {aspect.label}", "N/A" if value is None else bar(value)))
+    return table(ASPECT_TABLE_HEAD, rows)
+
+
+def label_name(
+    module_label: ModuleLabel,
+) -> str:
+    """A label after the icon of the aspect it adds the most points to."""
+    if not module_label.points:
+        return f"`{module_label.label.value}`"
+    aspect = max(module_label.points, key=lambda scored: module_label.points[scored])
+    return f"{ASPECT_ICONS[aspect]} `{module_label.label.value}`"
 
 
 def label_table(
@@ -400,7 +422,7 @@ def label_table(
     """The labels that drive a card's module, each with a bar of its overall points; the minor ones on a line."""
     rows = [
         (
-            f"`{module_label.label.value}`",
+            label_name(module_label),
             bar(module_label.weight),
             ", ".join(aspect.label for aspect in module_label.points),
             "; ".join(module_label.evidence).replace("|", "\\|"),
@@ -408,7 +430,7 @@ def label_table(
         for module_label in card.labels
     ]
     labels = table(LABEL_TABLE_HEAD, rows) if rows else "Nothing stands out."
-    minor = ", ".join(f"`{module_label.label.value}` {module_label.weight:.1f}" for module_label in card.minor)
+    minor = ", ".join(f"{label_name(module_label)} {module_label.weight:.1f}" for module_label in card.minor)
     return labels + (f"\n\nMinor: {minor}." if minor else "")
 
 

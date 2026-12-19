@@ -9,7 +9,13 @@ from fathom.adaptor.presenters import (
     SvgDiagramPresenter,
     aspect_table,
     bar,
+    label_name,
     squarify,
+)
+from fathom.domain.policy import Aspect
+from fathom.domain.rating import (
+    Label,
+    ModuleLabel,
 )
 from fathom.domain.view import Template
 from fathom.use_cases.rules.atlas import (
@@ -53,9 +59,35 @@ class TestBar:
         assert bar(points) == text
 
 
+class TestLabelName:
+    """A label after the icon of the aspect it adds the most points to; without points, no icon."""
+
+    @pytest.mark.parametrize(
+        ("points", "name"),
+        [
+            ({Aspect.UNVERIFIED: 100.0}, "🧪 `untested`"),
+            ({Aspect.BUSINESS: 54.5, Aspect.EFFECTS: 30.0}, "💼 `untested`"),
+            ({Aspect.BUSINESS: 5.0, Aspect.EFFECTS: 30.0}, "⚡ `untested`"),
+            ({}, "`untested`"),
+        ],
+        ids=["one aspect", "the larger first", "the larger second", "no points"],
+    )
+    def test_the_icon(
+        self,
+        points,
+        name,
+    ):
+        module_label = ModuleLabel(
+            label=Label.UNTESTED,
+            weight=1.0,
+            points=points,
+        )
+        assert label_name(module_label) == name
+
+
 @pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
 class TestAspectTable:
-    """A card's aspects: each score as a bar, N/A when the aspect doesn't apply."""
+    """A card's aspects: each after its icon, its score as a bar, N/A when the aspect doesn't apply."""
 
     def test_each_aspect_is_a_row(
         self,
@@ -63,8 +95,9 @@ class TestAspectTable:
     ):
         scores = rating.scores.model_copy(update={"entropy": None, "unverified": 50})
         text = aspect_table(scores)
-        assert "| Entropy | N/A |" in text
-        assert "| Unverified | `██████████` 50 |" in text
+        assert "| 🌀 Entropy | N/A |" in text
+        assert "| 🧪 Unverified | `██████████` 50 |" in text
+        assert "| 💼 Business Impact | " in text
         assert len(text.splitlines()) == 6
 
 
