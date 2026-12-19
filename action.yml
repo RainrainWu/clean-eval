@@ -50,6 +50,25 @@ inputs:
       `include` of .fathom/risk-model.json. Empty: the risk model's.
     required: false
     default: ""
+  exclude:
+    description: >-
+      Globs of source paths to leave out, one per line (e.g. services/legacy/*), added to the `exclude` of the risk model.
+    required: false
+    default: ""
+  risk-model:
+    description: >-
+      The risk-model file, relative to the repo root (e.g. a model shared by several repositories).
+      Empty: .fathom/risk-model.json when present, else fathom's defaults.
+    required: false
+    default: ""
+  depth:
+    description: "Levels of modules, 1 being the top-level folders, instead of the risk model's (default there: 3)"
+    required: false
+    default: ""
+  max-modules:
+    description: "At most this many modules, instead of the risk model's (default there: 60)"
+    required: false
+    default: ""
   use-claude:
     description: "Let Claude level the four aspects of every module from a read-through (true), or keep the static scores, no API key (false)"
     required: false
@@ -60,8 +79,8 @@ inputs:
     description: Repository root to operate on (must be a full-history checkout)
     required: false
     default: ${{ github.workspace }}
-  model:
-    description: Claude model override (e.g. claude-opus-5-5)
+  claude-model:
+    description: The Claude model the agent runs on (e.g. claude-opus-5-5). Empty: Claude Code's default
     required: false
   max-turns:
     description: Max agent turns
@@ -120,8 +139,12 @@ runs:
         FATHOM_ATLAS: ${{ inputs.atlas }}
         FATHOM_USE_CLAUDE: ${{ inputs.use-claude }}
         FATHOM_INCLUDE: ${{ inputs.include }}
+        FATHOM_EXCLUDE: ${{ inputs.exclude }}
+        FATHOM_RISK_MODEL: ${{ inputs.risk-model }}
+        FATHOM_DEPTH: ${{ inputs.depth }}
+        FATHOM_MAX_MODULES: ${{ inputs.max-modules }}
         FATHOM_COVERAGE_REPORT: ${{ inputs.coverage-report }}
-        FATHOM_MODEL: ${{ inputs.model }}
+        FATHOM_CLAUDE_MODEL: ${{ inputs.claude-model }}
         FATHOM_MAX_TURNS: ${{ inputs.max-turns }}
         FATHOM_CLAUDE_VERSION: ${{ inputs.claude-code-version }}
         FATHOM_EXTRA_PROMPT: ${{ inputs.extra-prompt }}

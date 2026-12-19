@@ -16,7 +16,7 @@
 
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
-| 🧪 `untested` | `████▏` 20.5 | Unverified | 17 of 25 functions linked to tests |
+| 🧪 `untested` | `████` 20.3 | Unverified | 17 of 25 functions linked to tests |
 | 🧪 `narrow-tests` | `▋` 3.0 | Unverified | its linked tests reach one scale at most |
 | 💼 `core-dependency` | `▌` 2.7 | Business Impact, Side Effects & Reversibility | 1 module depends on it |
 | 💼 `large-module` | `▍` 2.0 | Business Impact | 6% of the repository's code |
@@ -49,7 +49,7 @@ Minor: 🌀 `tangled` 0.7.
 ## Tests
 
 - 17 of 25 functions are reached by a test (68%).
-- 2 linked test files, 207 lines (0.51 per source line).
+- 2 linked test files, 208 lines (0.52 per source line).
 - By scale: unit 2.
 
 Functions no test reaches, largest first:

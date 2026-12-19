@@ -775,6 +775,25 @@ def publish_heatmap(
     )
 
 
+def action_policy(
+    fs: FileSystem,
+    folders: RunFolders,
+    settings: Settings,
+) -> tuple[Policy, str]:
+    """(Policy, source) of the action's run: the risk model it names or the checkout's, with its include and exclude."""
+    risk_model = settings.heatmap.risk_model
+    policy, source = load_policy(fs, folders.workspace, fs.join(folders.workspace, risk_model) if risk_model else None)
+    included = input_lines(settings.heatmap.include)
+    if included:
+        policy = policy.model_copy(update={"include": included})
+        source += "; include from the action's input"
+    excluded = input_lines(settings.heatmap.exclude)
+    if excluded:
+        policy = policy.model_copy(update={"exclude": policy.exclude + excluded})
+        source += "; exclude from the action's input"
+    return policy, source
+
+
 def run_heatmap_action(
     git: Git,
     fs: FileSystem,
@@ -793,13 +812,17 @@ def run_heatmap_action(
 ) -> None:
     """The heat map's CI run on `folders.workspace`: rate, let the agent level when asked, publish and report."""
     log.step("Rate every module")
-    policy, source = load_policy(fs, folders.workspace)
-    included = input_lines(settings.heatmap.include)
-    if included:
-        policy = policy.model_copy(update={"include": included})
-        source += "; include from the action's input"
+    policy, source = action_policy(fs, folders, settings)
     heatmap = rate_working_tree(
-        git, fs, languages, coverage, clock, policy, coverage_report=settings.heatmap.coverage_report
+        git,
+        fs,
+        languages,
+        coverage,
+        clock,
+        policy,
+        depth=settings.heatmap.depth,
+        max_modules=settings.heatmap.max_modules,
+        coverage_report=settings.heatmap.coverage_report,
     )
     heatmap.notes.append("Policy: %s" % source)
     save_heatmap(fs, heatmap, fs.join(folders.context, "heatmap", "data.json"))

@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/(files)`
 
-🟡 **Moderate 25** · 270 lines in 2 files
+🟡 **Moderate 25** · 292 lines in 2 files
 
 | Aspect | Score |
 |---|---|
@@ -17,8 +17,8 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `███▌` 17.5 | Business Impact, Side Effects & Reversibility | 3 modules depend on it |
+| 💼 `large-module` | `▋` 3.2 | Business Impact | 5% of the repository's code |
 | 🧪 `untested` | `▋` 3.1 | Unverified | 5 of 7 functions linked to tests |
-| 💼 `large-module` | `▋` 3.0 | Business Impact | 4% of the repository's code |
 
 Minor: 🧪 `narrow-tests` 1.1, 🌀 `tangled` 0.3.
 
@@ -36,22 +36,22 @@ Minor: 🧪 `narrow-tests` 1.1, 🌀 `tangled` 0.3.
 ## Tests
 
 - 5 of 7 functions are reached by a test (71%).
-- 4 linked test files, 700 lines (2.59 per source line).
+- 4 linked test files, 726 lines (2.49 per source line).
 - By scale: unit 4.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `settings_customise_sources` | `fathom/settings.py:245` | 15 | 1 |
-| `__call__` | `fathom/settings.py:218` | 7 | 5 |
+| `settings_customise_sources` | `fathom/settings.py:267` | 15 | 1 |
+| `__call__` | `fathom/settings.py:240` | 7 | 5 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `fields` | `fathom/settings.py:262` | 10 | 5 |
-| `__call__` | `fathom/settings.py:218` | 7 | 5 |
-| `variables` | `fathom/settings.py:274` | 9 | 3 |
-| `group_variables` | `fathom/settings.py:285` | 8 | 3 |
-| `settings_customise_sources` | `fathom/settings.py:245` | 15 | 1 |
+| `fields` | `fathom/settings.py:284` | 10 | 5 |
+| `__call__` | `fathom/settings.py:240` | 7 | 5 |
+| `variables` | `fathom/settings.py:296` | 9 | 3 |
+| `group_variables` | `fathom/settings.py:307` | 8 | 3 |
+| `settings_customise_sources` | `fathom/settings.py:267` | 15 | 1 |

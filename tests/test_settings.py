@@ -26,6 +26,8 @@ class TestFromTheEnvironment:
     ):
         assert (settings.run.workspace, settings.run.out) == ("/runner/work/repo", "/runner/temp/fathom")
         assert (settings.heatmap.use_claude, settings.heatmap.include) == (True, "src/**")
+        assert (settings.heatmap.exclude, settings.heatmap.risk_model) == ("src/legacy/**", "ci/risk-model.json")
+        assert (settings.heatmap.depth, settings.heatmap.max_modules) == (2, 30)
         assert (settings.agent.model, settings.agent.max_turns) == ("claude-opus-5-5", 9)
         assert (settings.github.step_outputs, settings.github.step_summary) == ("/runner/outputs", "/runner/summary.md")
         assert settings.github.in_actions
@@ -46,7 +48,20 @@ class TestFromTheEnvironment:
 
     @pytest.mark.parametrize(  # action.yml passes empty variables for inputs nobody gave
         "environ",
-        [{name: "" for name in ("FATHOM_USE_CLAUDE", "FATHOM_COVERAGE_REPORT", "FATHOM_MODEL", "FATHOM_MAX_TURNS")}],
+        [
+            {
+                name: ""
+                for name in (
+                    "FATHOM_USE_CLAUDE",
+                    "FATHOM_COVERAGE_REPORT",
+                    "FATHOM_RISK_MODEL",
+                    "FATHOM_DEPTH",
+                    "FATHOM_MAX_MODULES",
+                    "FATHOM_CLAUDE_MODEL",
+                    "FATHOM_MAX_TURNS",
+                )
+            }
+        ],
         indirect=True,
     )
     def test_an_empty_variable_counts_as_unset(
@@ -54,6 +69,7 @@ class TestFromTheEnvironment:
         settings,
     ):
         assert (settings.heatmap.use_claude, settings.heatmap.coverage_report) == (False, None)
+        assert (settings.heatmap.risk_model, settings.heatmap.depth, settings.heatmap.max_modules) == (None, None, None)
         assert (settings.agent.model, settings.agent.max_turns) == (None, 60)
 
     @pytest.mark.parametrize(
@@ -113,7 +129,12 @@ class TestFromTheEnvironment:
             "credentials",
             "federation",
         ]
-        assert groups["agent"] == {"FATHOM_MODEL", "FATHOM_MAX_TURNS", "FATHOM_CLAUDE_VERSION", "FATHOM_EXTRA_PROMPT"}
+        assert groups["agent"] == {
+            "FATHOM_CLAUDE_MODEL",
+            "FATHOM_MAX_TURNS",
+            "FATHOM_CLAUDE_VERSION",
+            "FATHOM_EXTRA_PROMPT",
+        }
         assert groups["federation"] >= {"ANTHROPIC_FEDERATION_RULE_ID", "ACTIONS_ID_TOKEN_REQUEST_URL"}
 
 
@@ -126,12 +147,16 @@ class TestRefusals:
             ({"FATHOM_MAX_TURNS": "1; rm -rf /"}, "agent.FATHOM_MAX_TURNS"),
             ({"FATHOM_USE_CLAUDE": "maybe"}, "heatmap.FATHOM_USE_CLAUDE"),
             ({"FATHOM_MAX_TURNS": "0"}, "agent.FATHOM_MAX_TURNS"),
+            ({"FATHOM_DEPTH": "0"}, "heatmap.FATHOM_DEPTH"),
+            ({"FATHOM_MAX_MODULES": "many"}, "heatmap.FATHOM_MAX_MODULES"),
         ],
         indirect=["environ"],
         ids=[
             "a count that is no number",
             "a yes or no that is neither",
             "no turns",
+            "no levels",
+            "a module limit that is no number",
         ],
     )
     def test_a_value_that_does_not_fit_is_refused(

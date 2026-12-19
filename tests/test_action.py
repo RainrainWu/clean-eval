@@ -31,9 +31,13 @@ class TestInputsAndCheckout:
                 {"use_claude": "maybe"},
                 "invalid settings: heatmap.FATHOM_USE_CLAUDE: Input should be a valid boolean",
             ),
+            (
+                {"depth": "0"},
+                "invalid settings: heatmap.FATHOM_DEPTH: Input should be greater than or equal to 1",
+            ),
         ],
         indirect=["action_run"],
-        ids=["max-turns", "use-claude"],
+        ids=["max-turns", "use-claude", "depth"],
     )
     def test_a_bad_input_is_refused_before_anything_runs(
         self,
@@ -136,6 +140,62 @@ class TestRiskHeatMapInclude:
         assert result["loc_total"] == 10
         assert any(note.startswith("Scope: only src/billing/* are rated") for note in result["notes"])
         assert any("include from the action's input" in note for note in result["notes"])
+
+
+@pytest.mark.parametrize("workspace", [lf("two_modules_workspace")], indirect=True)
+class TestRiskHeatMapExclude:
+    """The atlas with exclude: the paths its globs name are left out, and the notes say so."""
+
+    @pytest.mark.parametrize("action_run", [{"exclude": "src/users/*\n"}], indirect=True)
+    def test_the_excluded_paths_are_not_rated(
+        self,
+        action_run,
+        action,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        result = json.loads(
+            Path(
+                action.outputs()["result"],
+            ).read_text()
+        )
+        assert result["loc_total"] == 10
+        assert any("exclude from the action's input" in note for note in result["notes"])
+
+
+@pytest.mark.parametrize("workspace", [lf("shared_risk_model_workspace")], indirect=True)
+class TestRiskHeatMapRiskModel:
+    """The atlas with risk-model: the named file is the policy, with the action's exclude added to it."""
+
+    @pytest.mark.parametrize(
+        ("action_run", "loc_total"),
+        [
+            ({"risk_model": "ci/risk-model.json"}, 20),
+            ({"risk_model": "ci/risk-model.json", "exclude": "src/billing/*"}, 10),
+            ({}, 30),
+        ],
+        indirect=["action_run"],
+        ids=["the named file", "with exclude added", "the checkout's default"],
+    )
+    def test_the_named_risk_model_is_read(
+        self,
+        action_run,
+        action,
+        loc_total,
+    ):
+        assert action_run.returncode == 0, action_run.stderr
+        result = json.loads(
+            Path(
+                action.outputs()["result"],
+            ).read_text()
+        )
+        assert result["loc_total"] == loc_total
+
+    @pytest.mark.parametrize("action_run", [{"risk_model": "ci/nope.json"}], indirect=True)
+    def test_a_missing_risk_model_fails_the_run(
+        self,
+        action_run,
+    ):
+        assert action_run.returncode != 0
 
 
 @pytest.mark.parametrize("workspace", [lf("covered_workspace")], indirect=True)

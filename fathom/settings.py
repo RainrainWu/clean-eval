@@ -60,7 +60,7 @@ class RunSettings(BaseModel):
 
 
 class HeatmapSettings(BaseModel):
-    """The heat map's inputs: the atlas folder, whether the agent levels it, paths rated, the coverage report."""
+    """The heat map's inputs: the atlas folder, the agent's leveling, the risk model and its overrides, the coverage."""
 
     model_config = GROUP
 
@@ -84,6 +84,28 @@ class HeatmapSettings(BaseModel):
         alias="FATHOM_INCLUDE",
         description="globs of the only source paths rated, one per line (instead of the risk model's)",
     )
+    exclude: str = Field(
+        "",
+        alias="FATHOM_EXCLUDE",
+        description="globs of source paths left out, one per line (added to the risk model's)",
+    )
+    risk_model: Optional[str] = Field(
+        None,
+        alias="FATHOM_RISK_MODEL",
+        description="the risk-model file, relative to the workspace (default: .fathom/risk-model.json when present)",
+    )
+    depth: Optional[int] = Field(
+        None,
+        ge=1,
+        alias="FATHOM_DEPTH",
+        description="levels of modules, 1 being the top-level folders (instead of the risk model's)",
+    )
+    max_modules: Optional[int] = Field(
+        None,
+        ge=1,
+        alias="FATHOM_MAX_MODULES",
+        description="at most this many modules (instead of the risk model's)",
+    )
 
 
 class AgentSettings(BaseModel):
@@ -93,7 +115,7 @@ class AgentSettings(BaseModel):
 
     model: Optional[str] = Field(
         None,
-        alias="FATHOM_MODEL",
+        alias="FATHOM_CLAUDE_MODEL",
         description="the agent's model (default: Claude Code's)",
     )
     max_turns: int = Field(
