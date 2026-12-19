@@ -94,6 +94,7 @@ class TestTheContract:
         python_language,
     ):
         assert python_language.reexports("app/__init__.py")
+        assert python_language.reexports("app/__main__.py")
         assert not python_language.reexports("app/core.py")
 
 
@@ -317,6 +318,15 @@ class TestNamedPaths:
         ).syntax(python_path_strings)
         assert syntax.paths == frozenset({"fathom/external/git.py", "scripts/check.py"})
 
+    def test_a_named_folder_names_its_entry_file(
+        self,
+        python_program_strings,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_program_strings)
+        assert syntax.paths == frozenset({"fathom/__main__.py", "tools/cli/__main__.py"})
+
 
 class TestPythonCommands:
     """A decorator that registers a command names it, and what a function's decorators call counts as its calls."""
@@ -354,6 +364,19 @@ class TestPythonCommands:
         profile,
     ):
         assert profile.command is None
+
+
+class TestPythonSubclassMethods:
+    """A function that names a subclass reaches its methods, which its base class may call; a plain class's don't."""
+
+    def test_naming_a_subclass_reaches_its_methods(
+        self,
+        python_hooks,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_hooks)
+        assert syntax.calls == {"fail": frozenset({"show"}), "warning": frozenset({"__init__"})}
 
 
 @pytest.mark.parametrize("explained_swallows", ["python", "go", "rust"], indirect=True)
