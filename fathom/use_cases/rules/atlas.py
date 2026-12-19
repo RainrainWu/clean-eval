@@ -28,6 +28,7 @@ from fathom.domain.rating import (
     FolderSummary,
     Heatmap,
     ModuleFunction,
+    ModuleLabel,
     ModuleRating,
 )
 from fathom.use_cases.rules.heatmap import band
@@ -44,7 +45,6 @@ DIAGRAM = "risk-heatmap.svg"
 INDEX_FINGERPRINT = re.compile(r"<!-- fathom:atlas fingerprint=([0-9a-f]{12}) -->")
 SUMMARY_LINE = re.compile(r"^> (.+)$", re.MULTILINE)
 ROOT_KEY = "."
-CARD_FILES = 20
 
 
 def card_path(
@@ -97,6 +97,16 @@ def hot_spots(
     )[: policy.card_functions]
 
 
+def minor(
+    module_label: ModuleLabel,
+    labels: list[ModuleLabel],
+    policy: Policy,
+) -> bool:
+    """Whether `module_label` holds under the policy's card_minor_share of the points of all `labels`."""
+    total = sum(label.weight for label in labels)
+    return module_label.weight < policy.card_minor_share * total
+
+
 def module_card(
     module: ModuleRating,
     carded: Collection[str],
@@ -113,9 +123,10 @@ def module_card(
         path=path,
         band=band(module.scores.overall),
         scores=module.scores,
-        labels=module.labels,
-        files=module.source_files[:CARD_FILES],
-        more_files=max(len(module.source_files) - CARD_FILES, 0),
+        loc=module.loc,
+        file_count=len(module.source_files),
+        labels=[label for label in module.labels if label.weight > 0 and not minor(label, module.labels, policy)],
+        minor=[label for label in module.labels if label.weight > 0 and minor(label, module.labels, policy)],
         depends_on=linked(module.depends_on, path, carded),
         dependents=linked(module.dependents, path, carded),
         tests=module.tests,

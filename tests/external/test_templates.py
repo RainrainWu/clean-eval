@@ -242,14 +242,30 @@ class TestMarkdownAtlasPresenter:
         ).card(module_card(rating, {"src/api", "src/core"}, policy))
         assert text.startswith(CARD_MARKER + "\n# `src/api`\n")
         assert "[Atlas index](../README.md)" in text
-        for heading in ("Why", "Files", "Depends on", "Depended on by", "Tests", "Hot spots"):
+        for heading in ("Why", "Depends on", "Depended on by", "Tests", "Hot spots"):
             assert "\n## %s\n" % heading in text
-        assert "| `writes-data` | 30.0 | Side Effects & Reversibility 60.0 |" in text
+        assert "\n## Files\n" not in text
+        assert f"** · {rating.loc} lines in {len(rating.source_files)} files\n" in text
+        assert "| Aspect | Score |" in text
+
         assert "- [`src/core`](core.md)" in text
         assert "- `scripts/run.py`\n" in text  # outside every module: no card
-        assert "_2 more files._" in text
         assert "_19 more._" in text
         assert "| `f27` | `src/api/a.py:271` | 32 | 4 |" in text
+
+    def test_minor_labels_go_on_one_line(
+        self,
+        rating,
+        policy,
+        renderer,
+    ):
+        card = module_card(rating, set(), policy.model_copy(update={"card_minor_share": 0.5}))
+        text = MarkdownAtlasPresenter(
+            renderer,
+        ).card(card)
+        assert card.minor
+        assert "\n\nMinor: " + ", ".join(f"`{label.label.value}` {label.weight:.1f}" for label in card.minor) in text
+        assert "| `writes-data` | `██████` 30.0 | Side Effects & Reversibility |" in text
 
     def test_the_index_rolls_up_each_folder(
         self,
