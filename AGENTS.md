@@ -29,7 +29,8 @@ uv run python -I fathom rate --repo <git URL> --out <dir>   # rate a remote repo
 
 - **Before committing:** ruff, then ty. CI fails on either, or on `tests/test_architecture.py` (structure and imports).
 - **CI-only commands:** `action` (the GitHub Action) and `guard` (the CI agent's hook); see `fathom --help`.
-- **From another repository:** `uv run --frozen --no-config --project <checkout> python -I <checkout>/fathom ...`.
+- **From another repository:** `uv run --frozen --no-config --project <checkout> python -I <checkout>/fathom ...`, or
+  with no checkout, the installed package: `uvx --python 3.15 --from git+https://github.com/RainrainWu/fathom@v3 fathom ...`.
 
 ## Architecture
 
