@@ -8,6 +8,7 @@ Data models only: pydantic models, and the enumerations, constants and errors th
 | `rating.py` | the code read, its knowledge graph, rated modules, the heat map and a judgement |
 | `atlas.py` | the atlas: a card per module and the index |
 | `run.py` | a CI run: step outputs, secrets, agent task and run, folders |
+| `view.py` | a view: a template's name and its fields, which a presenter builds and a renderer fills |
 | `errors.py` | the error types |
 
 ## Rules
@@ -37,10 +38,11 @@ The pydantic data models and enumerations of the risk model, the code read, the 
 
 | Module | Risk | What drives it |
 |---|---|---|
-| [`rating.py`](../../docs/atlas/fathom/domain/rating.py.md) | 🔴 Critical 81 | `untested`, `core-dependency`, `silent-failures` |
+| [`rating.py`](../../docs/atlas/fathom/domain/rating.py.md) | 🔴 Critical 80 | `untested`, `core-dependency`, `silent-failures` |
 | [`atlas.py`](../../docs/atlas/fathom/domain/atlas.py.md) | 🟠 High 69 | `untested`, `core-dependency` |
 | [`errors.py`](../../docs/atlas/fathom/domain/errors.py.md) | 🟡 Moderate 42 | `core-dependency`, `untested`, `intricate-logic` |
 | [`run.py`](../../docs/atlas/fathom/domain/run.py.md) | 🟡 Moderate 37 | `core-dependency` |
 | [`policy.py`](../../docs/atlas/fathom/domain/policy.py.md) | 🟡 Moderate 35 | `core-dependency`, `untested`, `large-module` |
+| [`view.py`](../../docs/atlas/fathom/domain/view.py.md) | 🟡 Moderate 25 | `core-dependency` |
 | [`__init__.py`](../../docs/atlas/fathom/domain/__init__.py.md) | 🟢 Low 10 |  |
 <!-- fathom:agents:end -->

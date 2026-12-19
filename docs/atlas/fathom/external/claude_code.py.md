@@ -18,7 +18,7 @@
 | `calls-services` | 0.6 | Side Effects & Reversibility 1.6 | 1 | fathom/external/claude_code.py:269 |
 | `tangled` | 0.2 | Entropy 2.8 | 4 | depends on 4 modules |
 | `intricate-logic` | 0.1 | Entropy 1.2 | 0 | 0 of 11 functions over complexity 15, mean 4.4 |
-| `large-module` | 0.0 | Business Impact 5.1 | 300 | 5% of the repository's code |
+| `large-module` | 0.0 | Business Impact 5.0 | 300 | 5% of the repository's code |
 
 ## Files
 
@@ -40,7 +40,7 @@
 ## Tests
 
 - 3 of 11 functions are reached by a test (27%).
-- 2 linked test files, 453 lines (1.51 per source line).
+- 2 linked test files, 416 lines (1.39 per source line).
 - By scale: unit 2.
 
 Functions no test reaches, largest first:

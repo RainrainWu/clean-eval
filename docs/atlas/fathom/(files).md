@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 17.5 | Business Impact 27.3, Side Effects & Reversibility 15.0 | 3 | 3 modules depend on it |
-| `large-module` | 3.1 | Business Impact 4.9 | 287 | 4% of the repository's code |
+| `large-module` | 3.1 | Business Impact 4.8 | 287 | 4% of the repository's code |
 | `untested` | 3.1 | Unverified 14.3 | 2 | 5 of 7 functions linked to tests |
 | `narrow-tests` | 1.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.3 | Entropy 1.4 | 2 | depends on 2 modules |
@@ -37,7 +37,7 @@
 ## Tests
 
 - 5 of 7 functions are reached by a test (71%).
-- 4 linked test files, 1064 lines (3.71 per source line).
+- 4 linked test files, 1076 lines (3.75 per source line).
 - By scale: unit 4.
 
 Functions no test reaches, largest first:

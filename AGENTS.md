@@ -37,8 +37,8 @@ Four layers; imports point inward only: domain ← use_cases ← adaptor ← ext
 |---|---|
 | `domain/` | pydantic models and their `StrEnum`s; every invariant is a validator |
 | `use_cases/` | `interfaces.py` (every external utility, abstract), the use-case functions, and `rules/`, the pure business rules |
-| `adaptor/` | the presenters: SVG treemap, Markdown summary, Markdown atlas and risk maps |
-| `external/` | one gateway per external dependency, the click command line `cli.py` (the composition root) and the agent's guard |
+| `adaptor/` | the presenters (SVG treemap, Markdown summary, Markdown atlas and risk maps): each output as a view |
+| `external/` | one gateway per external dependency (the template files a view fills included), the click command line `cli.py` (the composition root) and the agent's guard |
 
 **`settings.py`,** beside the layers, holds `Settings` (pydantic-settings): everything a run reads from its
 environment, in groups (`run`, `heatmap`, `agent`, `github`, `credentials`, `federation`). Each setting still has its
@@ -123,6 +123,6 @@ fathom maps every module of a repository and rates how risky it is to change, th
 
 | Module | Risk | What drives it |
 |---|---|---|
-| [`fathom/`](fathom/AGENTS.md) | 🔴 Critical 81 · 22 modules | `core-dependency` ×19, `untested` ×17, `narrow-tests` ×13 |
+| [`fathom/`](fathom/AGENTS.md) | 🔴 Critical 80 · 24 modules | `core-dependency` ×21, `untested` ×18, `narrow-tests` ×14 |
 | [`.github`](docs/atlas/.github.md) | 🟢 Low 10 | `untyped`, `calls-services` |
 <!-- fathom:agents:end -->

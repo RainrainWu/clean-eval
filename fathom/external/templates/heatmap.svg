@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" viewBox="0 0 $width $height" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">$repo risk heat map</title><desc id="d">Tile area is lines of code; colour is the overall risk band at $sha.</desc>
+<style>.t{fill:$text}</style>
+<rect width="$width" height="$height" rx="6" fill="$backing"/>
+$tiles</svg>

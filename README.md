@@ -79,20 +79,20 @@ The IDs aren't secret. Don't also set an API key or OAuth token: the action refu
 ## Risk Heat Map
 
 <!-- fathom:start -->
-<!-- fathom:fingerprint=f60d1ae69c19 -->
+<!-- fathom:fingerprint=9ace50f38773 -->
 
-![Risk heat map of clean-eval at d7666a9](docs/risk-heatmap.svg)
+![Risk heat map of fathom at 07edad9](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/conceptual-labels` at `d7666a9` (2026-12-18), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `refactor/presenter-templates` at `07edad9` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
 
 What drives the riskiest modules:
 
-- 🔴 `fathom/domain/rating.py` 81: `untested`, `core-dependency`, `silent-failures`
+- 🔴 `fathom/domain/rating.py` 80: `untested`, `core-dependency`, `silent-failures`
 - 🟠 `fathom/domain/atlas.py` 69: `untested`, `core-dependency`
 - 🟠 `fathom/use_cases` 64: `core-dependency`, `large-module`, `untested`
 - 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`
 - 🟠 `fathom/external/cli.py` 53: `untested`, `core-dependency`, `large-module`
-- 🟠 `fathom/adaptor/presenters.py` 51: `untested`, `core-dependency`, `narrow-tests`
+- 🟠 `fathom/adaptor/presenters.py` 50: `untested`, `core-dependency`, `narrow-tests`
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
 <!-- fathom:end -->

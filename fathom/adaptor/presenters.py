@@ -1,7 +1,13 @@
-"""The presenters: the SVG treemap and README block, the Markdown summary, and the atlas; rendering only."""
+"""The presenters: the views of the SVG treemap and README block, the Markdown summary and the atlas, rendered."""
 
-from collections.abc import Sequence
-from typing import Optional
+from collections.abc import (
+    Mapping,
+    Sequence,
+)
+from typing import (
+    Optional,
+    Union,
+)
 from xml.sax.saxutils import escape
 
 from fathom.domain.atlas import (
@@ -19,14 +25,20 @@ from fathom.domain.policy import (
 )
 from fathom.domain.rating import (
     Heatmap,
+    Label,
     ModuleFunction,
     ModuleLabel,
     ModuleRating,
     Scores,
 )
+from fathom.domain.view import (
+    Template,
+    View,
+)
 from fathom.use_cases.interfaces import (
     AtlasPresenter,
     DiagramPresenter,
+    Renderer,
     ReportPresenter,
 )
 from fathom.use_cases.rules.agents import AGENTS_MARKERS
@@ -105,6 +117,28 @@ def squarify[T](
 WIDTH, HEIGHT = 960, 540
 TEXT_MIN_W, TEXT_MIN_H = 96, 44
 COLUMNS = tuple((aspect.score_key, aspect.label) for aspect in Aspect)
+TOP = 10
+REPORT_COLUMNS = ("Module", "Overall", *(aspect.label for aspect in Aspect), "Lines", "Why")
+RISK_TABLE_HEAD = ("Module", "Risk", "What drives it")
+LABEL_TABLE_HEAD = ("Label", "Overall points", "Aspect points", "Count", "Evidence")
+FILE_TABLE_HEAD = ("File", "Lines")
+FUNCTION_TABLE_HEAD = ("Function", "Where", "Lines", "Complexity")
+LINK_ESCAPES = (("%", "%25"), (" ", "%20"), ("(", "%28"), (")", "%29"), ("<", "%3C"), (">", "%3E"), ("|", "%7C"))
+
+
+def table(
+    head: Sequence[str],
+    rows: Sequence[Sequence[object]],
+) -> str:
+    """A Markdown table of `head` and `rows`, each cell already rendered."""
+    lines = [table_row(head), "|" + "---|" * len(head), *(table_row(row) for row in rows)]
+    return "\n".join(lines)
+
+
+def table_row(
+    cells: Sequence[object],
+) -> str:
+    return f"| {' | '.join(str(cell) for cell in cells)} |"
 
 
 def band_label(
@@ -113,10 +147,37 @@ def band_label(
     return "N/A" if score is None else band(score)
 
 
+def band_icon(
+    name: str,
+) -> str:
+    return BAND_STYLE[name][1]
+
+
 def format_loc(
     lines: int,
 ) -> str:
-    return "%dk" % round(lines / 1000) if lines >= 10000 else "%.1fk" % (lines / 1000) if lines >= 1000 else str(lines)
+    if lines >= 10000:
+        return f"{round(lines / 1000)}k"
+    return f"{lines / 1000:.1f}k" if lines >= 1000 else str(lines)
+
+
+def markdown_name(
+    name: str,
+) -> str:
+    escaped = name.replace("`", "'").replace("|", "\\|")
+    return f"`{escaped}`"
+
+
+def code_list(
+    names: Sequence[str],
+) -> str:
+    return ", ".join(f"`{name}`" for name in names)
+
+
+def counted_list(
+    labels: Sequence[tuple[Label, int]],
+) -> str:
+    return ", ".join(f"`{label.value}` ×{count}" for label, count in labels)
 
 
 def top_labels(
@@ -125,90 +186,118 @@ def top_labels(
     return [module_label.label.value for module_label in driving_labels(module)[:TOP_LABELS]]
 
 
+def aspect_scores(
+    scores: Scores,
+) -> str:
+    """Each aspect's label and score, N/A when it has none."""
+    values = ((label, getattr(scores, key)) for key, label in COLUMNS)
+    return " · ".join(f"{label} {'N/A' if value is None else value}" for label, value in values)
+
+
 def riskiest_lines(
     heatmap: Heatmap,
 ) -> list[str]:
     """One Markdown line per module at High or above, riskiest first, with what most drives its risk."""
-    risky = [m for m in heatmap.modules if band(m.scores.overall) in (Band.HIGH, Band.CRITICAL)]
+    risky = [module for module in heatmap.modules if band(module.scores.overall) in (Band.HIGH, Band.CRITICAL)]
     return [
-        "- %s %s %d: %s"
-        % (
-            BAND_STYLE[band(m.scores.overall)][1],
-            markdown_name(m.name),
-            m.scores.overall,
-            ", ".join("`%s`" % label for label in top_labels(m)) or "no single driver",
-        )
-        for m in sorted(risky, key=lambda module: (-module.scores.overall, module.name))
+        f"- {band_icon(band(module.scores.overall))} {markdown_name(module.name)} {module.scores.overall}: "
+        f"{code_list(top_labels(module)) or 'no single driver'}"
+        for module in sorted(risky, key=lambda module: (-module.scores.overall, module.name))
     ]
-
-
-def tile_title(
-    module: ModuleRating,
-    band_name: str,
-) -> str:
-    """A tile's opening group and its tooltip: the module's scores, and what most drives its risk."""
-    detail = " · ".join(
-        "%s %s" % (label, "N/A" if getattr(module.scores, key) is None else getattr(module.scores, key))
-        for key, label in COLUMNS
-    )
-    why = ", ".join(top_labels(module))
-    return "<g><title>%s: overall %s (%s), %s lines. %s%s</title>" % (
-        escape(module.name),
-        module.scores.overall,
-        band_name,
-        module.loc,
-        escape(detail),
-        escape(". Why: " + why) if why else "",
-    )
 
 
 def legend() -> str:
     return " · ".join(
-        "%s %s %d-%d" % (BAND_STYLE[n][1], n, (BANDS[i - 1][0] + 1) if i else 0, hi) for i, (hi, n) in enumerate(BANDS)
+        f"{band_icon(name)} {name} {(BANDS[index - 1][0] + 1) if index else 0}-{high}"
+        for index, (high, name) in enumerate(BANDS)
     )
 
 
-class SvgDiagramPresenter(DiagramPresenter):
+def tile(
+    module: ModuleRating,
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+) -> View:
+    """A tile of the treemap: its tooltip, its rectangle and, when it has room, its name and score."""
+    name = band_label(module.scores.overall)
+    colour, _, glyph = BAND_STYLE[name]
+    why = ", ".join(top_labels(module))
+    caption: list[View] = []
+    if width >= TEXT_MIN_W and height >= TEXT_MIN_H:
+        short = "/".join(module.name.split("/")[-2:])
+        room = max(int((width - 16) / 7), 4)
+        short = short if len(short) <= room else short[: room - 1] + "…"
+        fields = {
+            "x": f"{left + 10:.1f}",
+            "name_y": f"{top + 22:.1f}",
+            "score_y": f"{top + 39:.1f}",
+            "name": escape(short),
+            "glyph": glyph,
+            "overall": str(module.scores.overall),
+            "loc": format_loc(module.loc),
+        }
+        caption.append(view(Template.TILE_CAPTION, fields))
+    fields = {
+        "name": escape(module.name),
+        "overall": str(module.scores.overall),
+        "band": name,
+        "loc": str(module.loc),
+        "detail": escape(aspect_scores(module.scores)),
+        "why": escape(f". Why: {why}") if why else "",
+        "x": f"{left + 2:.1f}",
+        "y": f"{top + 2:.1f}",
+        "width": f"{max(width - 4, 1):.1f}",
+        "height": f"{max(height - 4, 1):.1f}",
+        "colour": colour,
+        "opacity": str(TILE_OPACITY),
+        "caption": caption,
+    }
+    return view(Template.TILE, fields)
+
+
+def view(
+    template: Template,
+    fields: Mapping[str, Union[str, View, list[View]]],
+) -> View:
+    """The view that fills `template` with `fields`."""
+    return View(
+        template=template,
+        fields=dict(fields),
+    )
+
+
+class Rendered:
+    """A presenter that hands the views it builds to a renderer."""
+
+    def __init__(
+        self,
+        renderer: Renderer,
+    ) -> None:
+        self.renderer = renderer
+
+
+class SvgDiagramPresenter(Rendered, DiagramPresenter):
     def svg(
         self,
         heatmap: Heatmap,
     ) -> str:
-        mods = sorted(heatmap.modules, key=lambda module: -module.loc)
-        total = sum(m.loc for m in mods) or 1
-        weights = [max(m.loc, total * MIN_TILE_SHARE) for m in mods]
+        modules = sorted(heatmap.modules, key=lambda module: -module.loc)
+        total = sum(module.loc for module in modules) or 1
+        weights = [max(module.loc, total * MIN_TILE_SHARE) for module in modules]
         scale = WIDTH * HEIGHT / (sum(weights) or 1)
-        rects = squarify([(m, w * scale) for m, w in zip(mods, weights)], 0, 0, WIDTH, HEIGHT)
-        out = [
-            '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-labelledby="t d" '
-            'font-family="system-ui, -apple-system, Segoe UI, sans-serif">' % (WIDTH, HEIGHT, WIDTH, HEIGHT),
-            '<title id="t">%s risk heat map</title><desc id="d">Tile area is lines of code; colour is the overall risk band at %s.</desc>'
-            % (escape(heatmap.repo), escape(heatmap.sha)),
-            "<style>.t{fill:%s}</style>" % DIAGRAM_TEXT,
-            '<rect width="%d" height="%d" rx="6" fill="%s"/>' % (WIDTH, HEIGHT, DIAGRAM_BACKING),
-        ]
-        for m, x, y, w, h in rects:
-            name = band_label(m.scores.overall)
-            colour, _, glyph = BAND_STYLE[name]
-            out.append(tile_title(m, name))
-            out.append(
-                '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="%s" fill-opacity="%s" stroke="%s" stroke-width="2"/>'
-                % (x + 2, y + 2, max(w - 4, 1), max(h - 4, 1), colour, TILE_OPACITY, colour)
-            )
-            if w >= TEXT_MIN_W and h >= TEXT_MIN_H:
-                short = "/".join(m.name.split("/")[-2:])
-                room = max(int((w - 16) / 7), 4)
-                short = short if len(short) <= room else short[: room - 1] + "…"
-                out.append(
-                    '<text class="t" x="%.1f" y="%.1f" font-size="13" font-weight="600">%s</text>'
-                    % (x + 10, y + 22, escape(short))
-                )
-                out.append(
-                    '<text class="t" x="%.1f" y="%.1f" font-size="12">%s %s · %s</text>'
-                    % (x + 10, y + 39, glyph, m.scores.overall, format_loc(m.loc))
-                )
-            out.append("</g>")
-        out.append("</svg>")
-        return "\n".join(out) + "\n"
+        rects = squarify([(module, weight * scale) for module, weight in zip(modules, weights)], 0, 0, WIDTH, HEIGHT)
+        fields = {
+            "width": str(WIDTH),
+            "height": str(HEIGHT),
+            "repo": escape(heatmap.repo),
+            "sha": escape(heatmap.sha),
+            "text": DIAGRAM_TEXT,
+            "backing": DIAGRAM_BACKING,
+            "tiles": [tile(*rect) for rect in rects],
+        }
+        return self.renderer.render(view(Template.HEATMAP, fields))
 
     def readme_block(
         self,
@@ -216,86 +305,63 @@ class SvgDiagramPresenter(DiagramPresenter):
         image_link: str,
         fingerprint: str,
     ) -> str:
-        start, end = MARKERS
         riskiest = riskiest_lines(heatmap)
-        why = ["", "What drives the riskiest modules:", "", *riskiest] if riskiest else []
-        return "\n".join(
-            [
-                start,
-                "<!-- fathom:fingerprint=%s -->" % fingerprint,
-                "",
-                "![Risk heat map of %s at %s](%s)" % (heatmap.repo, heatmap.sha, image_link),
-                "",
-                "Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from "
-                "static analysis of `%s` at `%s` (%s), not a verdict. Regenerate with the `fathom` skill."
-                % (heatmap.ref, heatmap.sha, heatmap.generated_at),
-                *why,
-                "",
-                legend(),
-                end,
-                "",
-            ]
-        )
-
-
-TOP = 10
+        fields = {
+            "start": MARKERS[0],
+            "end": MARKERS[1],
+            "fingerprint": fingerprint,
+            "repo": heatmap.repo,
+            "sha": heatmap.sha,
+            "ref": heatmap.ref,
+            "generated_at": heatmap.generated_at,
+            "image": image_link,
+            "riskiest": [view(Template.RISKIEST, {"lines": "\n".join(riskiest)})] if riskiest else [],
+            "legend": legend(),
+        }
+        return self.renderer.render(view(Template.README_BLOCK, fields))
 
 
 def score_cell(
     score: Optional[int],
 ) -> str:
-    if score is None:
-        return "%s N/A" % BAND_STYLE["N/A"][1]
-    return "%s %d" % (BAND_STYLE[band(score)][1], score)
+    return f"{band_icon('N/A')} N/A" if score is None else f"{band_icon(band(score))} {score}"
 
 
-def markdown_name(
-    name: str,
-) -> str:
-    return "`%s`" % name.replace("`", "'").replace("|", "\\|")
-
-
-class MarkdownReportPresenter(ReportPresenter):
+class MarkdownReportPresenter(Rendered, ReportPresenter):
     def report(
         self,
         heatmap: Heatmap,
     ) -> str:
-        mods = sorted(heatmap.modules, key=lambda module: (-module.scores.overall, module.name))
-        head = [
-            "**%s** risk heat map · `%s` @ `%s` · %s · %d modules · %d lines%s"
-            % (
-                heatmap.repo,
-                heatmap.ref,
-                heatmap.sha,
-                heatmap.generated_at,
-                len(mods),
-                heatmap.loc_total,
-                " · %d levelled by a read-through" % heatmap.judged_modules if heatmap.judged_modules else "",
-            ),
-            "",
-        ]
-        if not mods:
-            return "\n".join(head + ["_No Python source modules to rate._", ""])
-        cols = ["Module", "Overall"] + [aspect.label for aspect in Aspect] + ["Lines", "Why"]
-        rows = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
-        for m in mods[:TOP]:
-            rows.append(
-                "| %s | %s | %s | %d | %s |"
-                % (
-                    markdown_name(m.name),
-                    score_cell(m.scores.overall),
-                    " | ".join(score_cell(getattr(m.scores, aspect.score_key)) for aspect in Aspect),
-                    m.loc,
-                    ", ".join("`%s`" % label for label in top_labels(m)),
-                )
+        modules = sorted(heatmap.modules, key=lambda module: (-module.scores.overall, module.name))
+        head = {
+            "repo": heatmap.repo,
+            "ref": heatmap.ref,
+            "sha": heatmap.sha,
+            "generated_at": heatmap.generated_at,
+            "modules": str(len(modules)),
+            "loc": str(heatmap.loc_total),
+            "judged": f" · {heatmap.judged_modules} levelled by a read-through" if heatmap.judged_modules else "",
+        }
+        if not modules:
+            return self.renderer.render(view(Template.EMPTY_REPORT, head))
+        rows = [
+            (
+                markdown_name(module.name),
+                score_cell(module.scores.overall),
+                *(score_cell(getattr(module.scores, aspect.score_key)) for aspect in Aspect),
+                module.loc,
+                code_list(top_labels(module)),
             )
-        tail = ["", "_%d more modules in the full heat map._" % (len(mods) - TOP)] if len(mods) > TOP else []
-        tail += ["", legend()]
-        notes = ["", "Notes: " + "; ".join(heatmap.notes) + "."] if heatmap.notes else []
-        return "\n".join(head + rows + tail + notes) + "\n"
-
-
-LINK_ESCAPES = (("%", "%25"), (" ", "%20"), ("(", "%28"), (")", "%29"), ("<", "%3C"), (">", "%3E"), ("|", "%7C"))
+            for module in modules[:TOP]
+        ]
+        more = len(modules) - TOP
+        fields = head | {
+            "table": table(REPORT_COLUMNS, rows),
+            "more": f"\n\n_{more} more modules in the full heat map._" if more > 0 else "",
+            "legend": legend(),
+            "notes": f"\n\nNotes: {'; '.join(heatmap.notes)}." if heatmap.notes else "",
+        }
+        return self.renderer.render(view(Template.REPORT, fields))
 
 
 def link_target(
@@ -307,84 +373,88 @@ def link_target(
     return path
 
 
-def card_link_line(
-    link: CardLink,
+def linked_name(
+    name: str,
+    link: Optional[str],
 ) -> str:
-    name = markdown_name(link.name)
-    return "- [%s](%s)" % (name, link_target(link.link)) if link.link else "- %s" % name
+    shown = markdown_name(name)
+    return f"[{shown}]({link_target(link)})" if link else shown
+
+
+def card_links(
+    links: list[CardLink],
+) -> str:
+    return "\n".join(f"- {linked_name(link.name, link.link)}" for link in links) or "None."
 
 
 def scores_line(
     scores: Scores,
 ) -> str:
-    aspects = " · ".join(
-        "%s %s"
-        % (aspect.label, "N/A" if getattr(scores, aspect.score_key) is None else getattr(scores, aspect.score_key))
-        for aspect in Aspect
-    )
-    return "%s **%s %d** · %s" % (BAND_STYLE[band(scores.overall)][1], band(scores.overall), scores.overall, aspects)
+    name = band(scores.overall)
+    return f"{band_icon(name)} **{name} {scores.overall}** · {aspect_scores(scores)}"
 
 
-def label_rows(
+def label_table(
     labels: list[ModuleLabel],
-) -> list[str]:
+) -> str:
     if not labels:
-        return ["Nothing stands out."]
-    rows = ["| Label | Overall points | Aspect points | Count | Evidence |", "|---|---|---|---|---|"]
-    for module_label in labels:
-        points = ", ".join("%s %.1f" % (aspect.label, value) for aspect, value in module_label.points.items())
-        evidence = "; ".join(module_label.evidence).replace("|", "\\|")
-        count = "" if module_label.count is None else str(module_label.count)
-        rows.append(
-            "| `%s` | %.1f | %s | %s | %s |" % (module_label.label.value, module_label.weight, points, count, evidence)
+        return "Nothing stands out."
+    rows = [
+        (
+            f"`{module_label.label.value}`",
+            f"{module_label.weight:.1f}",
+            ", ".join(f"{aspect.label} {value:.1f}" for aspect, value in module_label.points.items()),
+            "" if module_label.count is None else module_label.count,
+            "; ".join(module_label.evidence).replace("|", "\\|"),
         )
-    return rows
+        for module_label in labels
+    ]
+    return table(LABEL_TABLE_HEAD, rows)
 
 
-def file_rows(
+def file_table(
     card: ModuleCard,
-) -> list[str]:
-    rows = ["| File | Lines |", "|---|---|"]
-    rows += ["| %s | %d |" % (markdown_name(f.path), f.loc) for f in card.files]
-    return rows + (["", "_%d more files._" % card.more_files] if card.more_files else [])
+) -> str:
+    rows = table(FILE_TABLE_HEAD, [(markdown_name(file.path), file.loc) for file in card.files])
+    return rows + (f"\n\n_{card.more_files} more files._" if card.more_files else "")
 
 
-def function_rows(
+def function_table(
     functions: list[ModuleFunction],
-) -> list[str]:
-    rows = ["| Function | Where | Lines | Complexity |", "|---|---|---|---|"]
-    return rows + [
-        "| %s | %s | %d | %d |"
-        % (
+) -> str:
+    rows = [
+        (
             markdown_name(function.name),
-            markdown_name("%s:%d" % (function.file, function.line)),
+            markdown_name(f"{function.file}:{function.line}"),
             function.lines,
             function.complexity,
         )
         for function in functions
     ]
+    return table(FUNCTION_TABLE_HEAD, rows)
 
 
-def tests_section(
+def card_tests(
     card: ModuleCard,
-) -> list[str]:
+) -> dict[str, Union[str, list[View]]]:
+    """The fields of a card's Tests section: what its tests reach, and the functions none reaches."""
     tests = card.tests
-    reached = "%d of %d functions are reached by a test" % (tests.tested, tests.functions)
-    lines = ["- %s%s." % (reached, " (%d%%)" % tests.coverage if tests.coverage is not None else "")]
-    lines.append("- %d linked test files, %d lines (%.2f per source line)." % (tests.files, tests.loc, tests.ratio))
-    if tests.scales:
-        lines.append("- By scale: %s." % ", ".join("%s %d" % item for item in sorted(tests.scales.items())))
+    scales = ", ".join(f"{scale} {count}" for scale, count in sorted(tests.scales.items()))
+    untested: list[View] = []
     if card.untested:
-        lines += ["", "Functions no test reaches, largest first:", ""] + function_rows(card.untested)
-        lines += ["", "_%d more._" % card.more_untested] if card.more_untested else []
-    return lines
-
-
-def link_section(
-    title: str,
-    links: list[CardLink],
-) -> list[str]:
-    return ["", "## %s" % title, ""] + ([card_link_line(link) for link in links] or ["None."])
+        more = f"\n\n_{card.more_untested} more._" if card.more_untested else ""
+        fields = {"table": function_table(card.untested), "more": more}
+        untested.append(view(Template.UNTESTED_FUNCTIONS, fields))
+    return {
+        "reached": str(tests.tested),
+        "functions": str(tests.functions),
+        "coverage": f" ({tests.coverage}%)" if tests.coverage is not None else "",
+        "test_files": str(tests.files),
+        "test_loc": str(tests.loc),
+        "ratio": f"{tests.ratio:.2f}",
+        "scales": f"\n- By scale: {scales}." if tests.scales else "",
+        "untested": untested,
+    }
 
 
 def index_cell(
@@ -392,72 +462,71 @@ def index_cell(
 ) -> str:
     """The first cell of an index row: the folder or module, indented by its depth; a module links to its card."""
     name = markdown_name(row.path.rsplit("/", 1)[-1] + ("" if row.card else "/"))
-    shown = "[%s](%s)" % (name, link_target(row.card)) if row.card else "**%s**" % name
+    shown = f"[{name}]({link_target(row.card)})" if row.card else f"**{name}**"
     return "&nbsp;&nbsp;" * row.depth + shown
 
 
-def index_line(
+def index_row(
     row: IndexRow,
-) -> str:
-    style = BAND_STYLE[row.band][1]
+) -> tuple[str, str, str]:
+    icon = band_icon(row.band)
     if row.card:
-        risk = "%s %d" % (style, row.overall or 0)
-        labels = ", ".join("`%s`" % label.value for label, _ in row.labels)
-    else:
-        risk = "%s %s · %d modules" % (style, row.band, row.modules)
-        labels = ", ".join("`%s` ×%d" % (label.value, count) for label, count in row.labels)
-    return "| %s | %s | %s |" % (index_cell(row), risk, labels)
+        return index_cell(row), f"{icon} {row.overall or 0}", code_list([label.value for label, _ in row.labels])
+    return index_cell(row), f"{icon} {row.band} · {row.modules} modules", counted_list(row.labels)
 
 
-def agents_line(
+def agents_row(
     row: AgentsRow,
-) -> str:
+) -> tuple[str, str, str]:
     """A row of a folder's risk map: only its name, band, score, module count and labels, all of them checked."""
-    name = markdown_name(row.name)
-    shown = "[%s](%s)" % (name, link_target(row.link)) if row.link else name
-    risk = "%s %s %d" % (BAND_STYLE[row.band][1], row.band, row.overall)
+    risk = f"{band_icon(row.band)} {row.band} {row.overall}"
     if row.name.endswith("/"):
-        risk += " · %d modules" % row.modules
-        labels = ", ".join("`%s` ×%d" % (label.value, count) for label, count in row.labels)
-    else:
-        labels = ", ".join("`%s`" % label.value for label, _ in row.labels)
-    return "| %s | %s | %s |" % (shown, risk, labels)
+        return linked_name(row.name, row.link), f"{risk} · {row.modules} modules", counted_list(row.labels)
+    return linked_name(row.name, row.link), risk, code_list([label.value for label, _ in row.labels])
 
 
-class MarkdownAtlasPresenter(AtlasPresenter):
+class MarkdownAtlasPresenter(Rendered, AtlasPresenter):
     def card(
         self,
         card: ModuleCard,
     ) -> str:
-        lines = [CARD_MARKER, "# %s" % markdown_name(card.module), "", scores_line(card.scores), ""]
-        lines += ["[Atlas index](%s) · generated by fathom: don't edit." % link_target(card_link(card.path, INDEX))]
-        lines += ["", "## Why", ""] + label_rows(card.labels)
-        lines += ["", "## Files", ""] + file_rows(card)
-        lines += link_section("Depends on", card.depends_on) + link_section("Depended on by", card.dependents)
-        lines += ["", "## Tests", ""] + tests_section(card)
-        lines += ["", "## Hot spots", ""] + (function_rows(card.hot_spots) if card.hot_spots else ["No functions."])
-        return "\n".join(lines) + "\n"
+        fields = {
+            "marker": CARD_MARKER,
+            "name": markdown_name(card.module),
+            "scores": scores_line(card.scores),
+            "index": link_target(card_link(card.path, INDEX)),
+            "why": label_table(card.labels),
+            "files": file_table(card),
+            "depends_on": card_links(card.depends_on),
+            "dependents": card_links(card.dependents),
+            **card_tests(card),
+            "hot_spots": function_table(card.hot_spots) if card.hot_spots else "No functions.",
+        }
+        return self.renderer.render(view(Template.CARD, fields))
 
     def index(
         self,
         index: AtlasIndex,
     ) -> str:
-        lines = ["<!-- fathom:atlas fingerprint=%s -->" % index.fingerprint, "# Atlas of %s" % index.repo, ""]
-        lines.append(
-            "Every module of `%s` at `%s` (%s), with its risk and what drives it; each links to its card. Generated by "
-            "fathom: don't edit." % (index.ref, index.sha, index.generated_at)
-        )
-        lines += ["", "| Module | Risk | What drives it |", "|---|---|---|"]
-        lines += [index_line(row) for row in index.rows]
-        return "\n".join(lines + ["", legend()]) + "\n"
+        fields = {
+            "fingerprint": index.fingerprint,
+            "repo": index.repo,
+            "ref": index.ref,
+            "sha": index.sha,
+            "generated_at": index.generated_at,
+            "table": table(RISK_TABLE_HEAD, [index_row(row) for row in index.rows]),
+            "legend": legend(),
+        }
+        return self.renderer.render(view(Template.ATLAS_INDEX, fields))
 
     def agents_section(
         self,
         section: AgentsSection,
     ) -> str:
-        lines = [AGENTS_MARKERS[0]]
-        if section.summary:
-            lines += [section.summary, ""]
-        lines += ["| Module | Risk | What drives it |", "|---|---|---|"]
-        lines += [agents_line(row) for row in section.rows]
-        return "\n".join(lines + [AGENTS_MARKERS[1]]) + "\n"
+        fields = {
+            "start": AGENTS_MARKERS[0],
+            "end": AGENTS_MARKERS[1],
+            "summary": f"{section.summary}\n\n" if section.summary else "",
+            "table": table(RISK_TABLE_HEAD, [agents_row(row) for row in section.rows]),
+        }
+        return self.renderer.render(view(Template.AGENTS_SECTION, fields))

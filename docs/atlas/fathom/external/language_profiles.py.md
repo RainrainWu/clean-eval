@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 13.3 | Business Impact 18.2, Side Effects & Reversibility 10.0 | 2 | 2 modules depend on it |
-| `large-module` | 2.7 | Business Impact 3.7 | 219 | 3% of the repository's code |
+| `large-module` | 2.7 | Business Impact 3.6 | 219 | 3% of the repository's code |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 | `writes-data` | 0.0 | Side Effects & Reversibility 9.8 | 2 | fathom/external/language_profiles.py:40 |
 

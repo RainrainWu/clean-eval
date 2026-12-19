@@ -25,6 +25,7 @@ from fathom.domain.run import (
     Secrets,
     StepOutputs,
 )
+from fathom.domain.view import View
 
 
 class Git(ABC):
@@ -424,6 +425,17 @@ class Runner(ABC):
         report: str,
     ) -> None:
         """Add `report` (Markdown) to the job summary, under `title`."""
+
+
+class Renderer(ABC):
+    """Fills templates: a view's template with its fields, nested views rendered first."""
+
+    @abstractmethod
+    def render(
+        self,
+        view: View,
+    ) -> str:
+        """The text of `view`."""
 
 
 class DiagramPresenter(ABC):

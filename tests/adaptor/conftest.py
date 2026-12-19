@@ -1,26 +1,15 @@
-"""Fixtures for the presenters' tests: the heat maps they present, as `ratings` specs."""
+"""Fixtures for the presenters' tests: a renderer that records the views it is handed."""
+
+from unittest.mock import create_autospec
 
 import pytest
 
+from fathom.use_cases.interfaces import Renderer
+
 
 @pytest.fixture
-def mixed_ratings():
-    """The `ratings` specs of a Critical module, one whose name needs escaping, and one with Unverified N/A."""
-    return [
-        {
-            "name": "src/api",
-            "loc": 3000,
-            "biz": 90,
-            "effects": 80,
-            "entropy": 30,
-            "unverified": 70,
-            "labels": (
-                {"label": "writes-data", "weight": 30.0, "points": {"effects": 60.0}},
-                {"label": "untested", "weight": 20.0, "points": {"unverified": 70.0}},
-                {"label": "core-dependency", "weight": 10.0, "points": {"business": 50.0}},
-                {"label": "tech-debt", "weight": 0.5, "points": {"entropy": 2.0}},
-            ),
-        },
-        {"name": "src/<x>&y|z", "loc": 500, "biz": 10, "effects": 5, "entropy": 5, "unverified": 20},
-        {"name": "terraform/lambda", "loc": 700, "biz": 20, "effects": 20, "entropy": 10, "unverified": None},
-    ]
+def renderer():
+    """A Renderer that answers "rendered" and records each view it is handed."""
+    mock = create_autospec(Renderer, instance=True)
+    mock.render.return_value = "rendered"
+    return mock
