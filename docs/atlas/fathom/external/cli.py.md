@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/external/cli.py`
 
-🟢 **Low 12** · 403 lines in 1 file
+🟢 **Low 12** · 431 lines in 1 file
 
 | Aspect | Score |
 |---|---|
@@ -17,10 +17,10 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `█▏` 5.7 | Business Impact, Side Effects | 1 module depends on it |
-| 💼 `large-module` | `▉` 4.2 | Business Impact | 6% of the repository's code |
+| 💼 `large-module` | `▉` 4.4 | Business Impact | 6% of the repository's code |
 | 🌀 `tangled` | `▍` 1.6 | Entropy | depends on 16 modules |
 
-Minor: 🧪 `untested` 0.5.
+Minor: 🧪 `untested` 0.4.
 
 ## Depends on
 
@@ -47,22 +47,22 @@ Minor: 🧪 `untested` 0.5.
 
 ## Tests
 
-- 24 of 25 functions are reached by a test (96%).
-- 6 linked test files, 900 lines (2.23 per source line).
+- 26 of 27 functions are reached by a test (96%).
+- 6 linked test files, 904 lines (2.10 per source line).
 - By scale: e2e 2, unit 4.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `main` | `fathom/external/cli.py:458` | 5 | 1 |
+| `main` | `fathom/external/cli.py:490` | 5 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `rate` | `fathom/external/cli.py:299` | 47 | 5 |
-| `publish` | `fathom/external/cli.py:362` | 30 | 5 |
-| `action_help` | `fathom/external/cli.py:162` | 11 | 7 |
-| `action` | `fathom/external/cli.py:433` | 23 | 4 |
-| `run_atlas` | `fathom/external/cli.py:184` | 24 | 1 |
+| `publish` | `fathom/external/cli.py:394` | 30 | 5 |
+| `rate` | `fathom/external/cli.py:320` | 31 | 3 |
+| `show_heatmap` | `fathom/external/cli.py:353` | 25 | 4 |
+| `action_help` | `fathom/external/cli.py:167` | 11 | 7 |
+| `action` | `fathom/external/cli.py:465` | 23 | 4 |

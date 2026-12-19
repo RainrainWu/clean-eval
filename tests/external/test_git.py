@@ -8,6 +8,8 @@ from pytest_lazy_fixtures import lf
 from fathom.domain.errors import HeatmapError
 from fathom.external.git import (
     GitGateway,
+    is_remote,
+    public_url,
 )
 from tests.use_cases.fakes import MemoryGit
 
@@ -55,6 +57,83 @@ class TestGitGateway:
         assert GitGateway(
             str(clone),
         ).is_shallow()
+
+
+class TestClone:
+    """A clone holds the remote's files, its latest commit only unless asked for the history, and names its origin."""
+
+    @pytest.mark.parametrize(("history_wanted", "shallow"), [(False, True), (True, False)], ids=["latest", "history"])
+    @pytest.mark.parametrize("history", [lf("contract_history")], indirect=True)
+    def test_a_clone_holds_the_remotes_files(
+        self,
+        repo,
+        tmp_path,
+        history_wanted,
+        shallow,
+    ):
+        url = "file://" + repo.path
+        clone = GitGateway(
+            str(tmp_path / "checkout"),
+        )
+        clone.clone(url, history_wanted)
+        source = GitGateway(
+            repo.path,
+        )
+        assert clone.ls_files() == source.ls_files()
+        assert (clone.is_shallow(), clone.origin()) == (shallow, url)
+
+    @pytest.mark.parametrize("history", [lf("contract_history")], indirect=True)
+    def test_a_folder_inside_a_repository_has_no_origin(
+        self,
+        repo,
+    ):
+        repo.git("remote", "add", "origin", "https://github.com/org/app")
+        root = GitGateway(
+            repo.path,
+        )
+        inner = GitGateway(
+            repo.path + "/src",
+        )
+        assert (root.origin(), inner.origin()) == ("https://github.com/org/app", "")
+
+    def test_a_missing_folder_has_no_origin(
+        self,
+        tmp_path,
+    ):
+        missing = GitGateway(
+            str(tmp_path / "nothing"),
+        )
+        assert missing.origin() == ""
+
+
+class TestRemoteUrls:
+    """Which locations are git URLs, and the credentials a URL drops before it is shown."""
+
+    @pytest.mark.parametrize(
+        ("location", "remote"),
+        [
+            ("https://github.com/org/app", True),
+            ("git@github.com:org/app.git", True),
+            ("ssh://git@host/app", True),
+            ("file:///srv/app", True),
+            (".", False),
+            ("org/app", False),
+            ("/home/me/app", False),
+        ],
+        ids=["https", "scp-like", "ssh", "file", "this folder", "a relative folder", "an absolute folder"],
+    )
+    def test_a_git_url_is_remote(
+        self,
+        location,
+        remote,
+    ):
+        assert is_remote(location) is remote
+
+    def test_credentials_are_dropped(
+        self,
+    ):
+        assert public_url("https://x-access-token:t0k@github.com/org/app") == "https://github.com/org/app"
+        assert public_url("git@github.com:org/app.git") == "git@github.com:org/app.git"
 
 
 @pytest.mark.parametrize("history", [lf("contract_history")], indirect=True)

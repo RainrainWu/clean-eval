@@ -36,6 +36,14 @@ steps:
 
 The action never commits; its `changed` output tells the workflow whether to open a PR.
 
+**Command line:** rate any repository, a remote one included, and write its atlas wherever you want it. The rated code
+is only read, never run.
+
+```bash
+uv run python -I fathom rate --repo https://github.com/org/app --out /tmp/app   # clones into /tmp/app/checkout
+uv run python -I fathom publish /tmp/app/data.json --repo /tmp/app/checkout --atlas ~/atlases/app
+```
+
 fathom writes nothing outside the atlas folder. To point people and agents at it, add a line to your README or
 `AGENTS.md`, for example: "The atlas of this repository, riskiest modules first: [`docs/atlas/`](docs/atlas/README.md)."
 

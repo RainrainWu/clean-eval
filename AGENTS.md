@@ -24,6 +24,7 @@ uv run ty check                                 # type check: the package, the t
 uv run python -I fathom rate --out <dir>        # rate this repository -> <dir>/data.json
 uv run python -I fathom report <dir>/data.json  # the summary table
 uv run python -I fathom publish <dir>/data.json # write docs/atlas/: the index, the diagram, folder pages and cards
+uv run python -I fathom rate --repo <git URL> --out <dir>   # rate a remote repository, cloned into <dir>/checkout
 ```
 
 - **Before committing:** ruff, then ty. CI fails on either, or on `tests/test_architecture.py` (structure and imports).

@@ -20,6 +20,7 @@ from fathom.domain.rating import (
 from fathom.use_cases.heatmap import (
     agent_judgement,
     build_graph,
+    checkout_remote,
     coverage_note,
     publish_atlas,
     rate,
@@ -658,3 +659,37 @@ class TestAgentJudgement:
     ):
         assert agent_judgement(fs, env, run_log, run_folders) is None
         assert warning in run_log.warning.call_args.args[0]
+
+
+class TestCheckoutRemote:
+    """A remote is cloned into its folder; a clone of the same URL there is replaced, anything else stops the run."""
+
+    def test_a_new_folder_gets_a_clone(
+        self,
+        git,
+        fs,
+    ):
+        checkout_remote(git, fs, "https://github.com/org/app", "/out/checkout")
+        git.clone.assert_called_once_with("https://github.com/org/app", False)
+
+    @pytest.mark.parametrize("files", [{"/out/checkout/a.py": "a\n"}], indirect=True)
+    @pytest.mark.parametrize("git", [{"origin.return_value": "https://github.com/org/app"}], indirect=True)
+    def test_a_clone_of_the_same_url_is_replaced(
+        self,
+        git,
+        fs,
+    ):
+        checkout_remote(git, fs, "https://github.com/org/app", "/out/checkout", True)
+        fs.remove_tree.assert_called_once_with("/out/checkout")
+        git.clone.assert_called_once_with("https://github.com/org/app", True)
+
+    @pytest.mark.parametrize("files", [{"/out/checkout/notes.txt": "mine\n"}], indirect=True)
+    def test_anything_else_stops_the_run(
+        self,
+        git,
+        fs,
+    ):
+        with pytest.raises(HeatmapError, match="something other than a clone"):
+            checkout_remote(git, fs, "https://github.com/org/app", "/out/checkout")
+        fs.remove_tree.assert_not_called()
+        git.clone.assert_not_called()

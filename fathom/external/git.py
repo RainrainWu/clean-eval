@@ -27,6 +27,35 @@ def run_git(
     return completed.stdout
 
 
+# Rated code is data: a clone runs no hook and no Git LFS filter.
+CLONE_SAFETY = (
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "filter.lfs.process=",
+    "-c",
+    "filter.lfs.smudge=cat",
+    "-c",
+    "filter.lfs.required=false",
+)
+REMOTE = re.compile(r"^(?:(?:https?|ssh|git|file)://|[\w.-]+@[\w.-]+:)")
+CREDENTIALS = re.compile(r"(?<=://)[^/@]+@")
+
+
+def is_remote(
+    location: str,
+) -> bool:
+    """Whether `location` is a git URL (https, ssh, git, file, or scp-like user@host:path) rather than a folder."""
+    return REMOTE.match(location) is not None
+
+
+def public_url(
+    url: str,
+) -> str:
+    """`url` without the credentials it may hold (https://token@host/...)."""
+    return CREDENTIALS.sub("", url)
+
+
 class GitGateway(Git):
     def __init__(
         self,
@@ -63,6 +92,22 @@ class GitGateway(Git):
         url = run_git(self.root, "config", "--get", "remote.origin.url", check=False).strip()
         name = re.sub(r"\.git$", "", url.rstrip("/")).split("/")[-1].split(":")[-1] if url else ""
         return name or self.toplevel().rstrip("/").rsplit("/", 1)[-1]
+
+    def origin(
+        self,
+    ) -> str:
+        inside = run_git(self.root, "rev-parse", "--is-inside-work-tree", check=False).strip() == "true"
+        if not inside or run_git(self.root, "rev-parse", "--show-cdup", check=False).strip():
+            return ""
+        return run_git(self.root, "config", "--get", "remote.origin.url", check=False).strip()
+
+    def clone(
+        self,
+        url: str,
+        history: bool = False,
+    ) -> None:
+        depth = () if history else ("--depth", "1", "--no-tags")
+        run_git(".", *CLONE_SAFETY, "clone", "--quiet", *depth, "--", url, self.root)
 
     def ls_files(
         self,

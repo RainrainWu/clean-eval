@@ -33,7 +33,11 @@ from fathom.external.environment import (
     EnvironmentGateway,
 )
 from fathom.external.filesystem import FileSystemGateway
-from fathom.external.git import GitGateway
+from fathom.external.git import (
+    GitGateway,
+    is_remote,
+    public_url,
+)
 from fathom.external.github_actions import GitHubActionsGateway
 from fathom.external.language_profiles import PROFILES
 from fathom.external.languages import LanguageGateway
@@ -44,6 +48,7 @@ from fathom.settings import (
 )
 from fathom.use_cases.ci import start_run
 from fathom.use_cases.heatmap import (
+    checkout_remote,
     finalize_heatmap,
     publish_atlas,
     rate_revision,
@@ -274,7 +279,9 @@ def repository_options(
     command = click.option(
         "--model", help="risk-model overrides (default: <repo>/.fathom/risk-model.json when present)"
     )(command)
-    return click.option("--repo", default=".", help="repository root (default: current folder)")(command)
+    return click.option(
+        "--repo", default=".", help="repository root (default: current folder); rate also takes a git URL"
+    )(command)
 
 
 def heatmap_options(
@@ -285,10 +292,24 @@ def heatmap_options(
     return click.argument("data")(command)
 
 
+def local_repository(
+    repo: str,
+    out: str,
+    history: bool,
+) -> tuple[str, Optional[str]]:
+    """(the folder to rate, the URL it was cloned from): `repo` itself, or a clone of it in <out>/checkout."""
+    if not is_remote(repo):
+        return repo, None
+    checkout = FS.join(out, "checkout")
+    checkout_remote(git(checkout), FS, repo, checkout, history)
+    return checkout, repo
+
+
 @fathom.command(
     short_help="Rate every module on the four aspects.",
     help="Rate every module on the four aspects, into <out>/data.json; <out>/folders.json lists the folders that get "
-    "a page in the atlas.",
+    "a page in the atlas. --repo may be a git URL (https://github.com/owner/repo): it is cloned into <out>/checkout, "
+    "its latest commit only unless --rev is given.",
 )
 @repository_options
 @click.option("--rev", help="rate this revision, read from git objects (default: the working tree)")
@@ -305,6 +326,7 @@ def rate(
     coverage: Optional[str],
     out: str,
 ) -> None:
+    repo, cloned = local_repository(repo, out, rev is not None)
     policy, source = load_policy(FS, repo, model)
     if rev:
         heatmap = rate_revision(git(repo), LANGUAGES, CLOCK, rev, policy, RatingCache(), depth, max_modules)
@@ -321,8 +343,18 @@ def rate(
             coverage_report=coverage,
         )
     heatmap.notes.append("Policy: %s" % source)
+    if cloned:
+        heatmap.notes.append("Cloned from %s into %s" % (public_url(cloned), repo))
     save_heatmap(FS, heatmap, FS.join(out, "data.json"))
     save_summary_folders(FS, FS.join(out, "folders.json"), heatmap)
+    show_heatmap(heatmap, out)
+
+
+def show_heatmap(
+    heatmap: Heatmap,
+    out: str,
+) -> None:
+    """Print where the heat map went, its ten riskiest modules and its notes."""
     print(
         "%s @ %s (%s): %d modules, %d source lines -> %s"
         % (heatmap.repo, heatmap.ref, heatmap.sha, len(heatmap.modules), heatmap.loc_total, FS.join(out, "data.json"))
@@ -356,7 +388,7 @@ def rate(
     "--atlas",
     "atlas_folder",
     default=ATLAS_FOLDER,
-    help="atlas folder, relative to --repo (default %s)" % ATLAS_FOLDER,
+    help="atlas folder: an absolute path, or relative to --repo (default %s)" % ATLAS_FOLDER,
 )
 @click.option("--status-json", help="write {changed, written, removed, modules} here")
 def publish(
@@ -375,7 +407,7 @@ def publish(
     policy = load_policy(FS, repo, model)[0]
     final = finalize_heatmap(heatmap, levels, policy)
     summaries = levels.summaries if levels is not None else {}
-    folder = FS.join(FS.absolute(repo), atlas_folder.strip("/"))
+    folder = FS.join(FS.absolute(repo), FS.expand_user(atlas_folder).rstrip("/"))
     atlas = publish_atlas(FS, diagram_presenter(), atlas_presenter(), folder, final, policy, summaries)
     if status_json:
         status = {

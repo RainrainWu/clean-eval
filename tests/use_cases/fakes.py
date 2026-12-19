@@ -311,6 +311,7 @@ class MemoryGit(Git):
         branch="main",
     ):
         self.root, self.name, self._branch, self.commits, self.staged = root, name, branch, [], set()
+        self.url = ""
 
     @staticmethod
     def blob_id(
@@ -397,6 +398,19 @@ class MemoryGit(Git):
         self,
     ):
         return self.name
+
+    def origin(
+        self,
+    ):
+        return self.url
+
+    def clone(
+        self,
+        url,
+        history=False,
+    ):
+        """Take `url` as the origin; the commits already held stand for what the clone fetched."""
+        self.url = url
 
     def ls_files(
         self,

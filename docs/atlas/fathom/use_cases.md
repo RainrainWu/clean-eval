@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/use_cases`
 
-🟠 **High 60** · 2618 lines in 10 files
+🟠 **High 60** · 2646 lines in 10 files
 
 | Aspect | Score |
 |---|---|
@@ -18,8 +18,9 @@
 |---|---|---|---|
 | 💼 `core-dependency` | `██████▊` 33.7 | Business Impact, Side Effects | 13 modules depend on it |
 | 💼 `large-module` | `███▍` 16.9 | Business Impact | 40% of the repository's code |
+| 🧪 `untested` | `▋` 3.0 | Unverified | 157 of 203 functions linked to tests |
 
-Minor: 🧪 `untested` 2.9, 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
+Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
 
 ## Depends on
 
@@ -49,21 +50,21 @@ Minor: 🧪 `untested` 2.9, 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests`
 
 ## Tests
 
-- 155 of 200 functions are reached by a test (78%).
-- 17 linked test files, 3251 lines (1.24 per source line).
+- 157 of 203 functions are reached by a test (77%).
+- 17 linked test files, 3286 lines (1.24 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `run_heatmap_action` | `fathom/use_cases/heatmap.py:807` | 37 | 1 |
-| `publish_heatmap` | `fathom/use_cases/heatmap.py:758` | 28 | 4 |
-| `action_policy` | `fathom/use_cases/heatmap.py:788` | 17 | 4 |
-| `level_with_the_agent` | `fathom/use_cases/heatmap.py:742` | 14 | 2 |
+| `run_heatmap_action` | `fathom/use_cases/heatmap.py:825` | 37 | 1 |
+| `publish_heatmap` | `fathom/use_cases/heatmap.py:776` | 28 | 4 |
+| `action_policy` | `fathom/use_cases/heatmap.py:806` | 17 | 4 |
+| `level_with_the_agent` | `fathom/use_cases/heatmap.py:760` | 14 | 2 |
 | `write_run_output` | `fathom/use_cases/store.py:75` | 9 | 2 |
 
-_40 more._
+_41 more._
 
 ## Hot spots
 
@@ -72,5 +73,5 @@ _40 more._
 | `module_facts` | `fathom/use_cases/heatmap.py:353` | 49 | 19 |
 | `split_modules` | `fathom/use_cases/rules/analysis.py:158` | 39 | 17 |
 | `knowledge_graph` | `fathom/use_cases/rules/analysis.py:347` | 28 | 19 |
-| `publish_atlas` | `fathom/use_cases/heatmap.py:646` | 36 | 14 |
+| `publish_atlas` | `fathom/use_cases/heatmap.py:664` | 36 | 14 |
 | `rate` | `fathom/use_cases/heatmap.py:512` | 42 | 10 |

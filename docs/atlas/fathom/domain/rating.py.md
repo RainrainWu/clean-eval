@@ -19,7 +19,7 @@
 | 🧪 `untested` | `████████████▌` 62.3 | Unverified | 0 of 4 functions linked to tests |
 | 💼 `core-dependency` | `██▊` 13.8 | Business Impact, Side Effects | 7 modules depend on it |
 
-Minor: 🌀 `silent-failures` 2.5, 💼 `large-module` 1.5, 🌀 `intricate-logic` 0.4.
+Minor: 🌀 `silent-failures` 2.5, 💼 `large-module` 1.4, 🌀 `intricate-logic` 0.4.
 
 ## Depends on
 
