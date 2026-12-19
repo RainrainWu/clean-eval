@@ -264,6 +264,15 @@ class TestPythonConstructors:
         ).syntax(python_classes)
         assert syntax.calls == {"add": frozenset({"__init__"})}
 
+    def test_a_subclass_method_calls_its_base_constructor_in_the_file(
+        self,
+        python_subclasses,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_subclasses)
+        assert syntax.calls == {"run": frozenset({"__init__"})}
+
     @pytest.mark.parametrize("profile", [GO, RUST], ids=["go", "rust"])
     def test_go_and_rust_have_no_constructor(
         self,
@@ -307,6 +316,22 @@ class TestNamedPaths:
             PYTHON,
         ).syntax(python_path_strings)
         assert syntax.paths == frozenset({"fathom/external/git.py", "scripts/check.py"})
+
+
+@pytest.mark.parametrize("explained_swallows", ["python", "go", "rust"], indirect=True)
+class TestExplainedSwallows:
+    """A swallowed error whose line carries a comment is explained, so it doesn't count as silent."""
+
+    def test_only_the_unexplained_one_counts(
+        self,
+        explained_swallows,
+    ):
+        profile, source = explained_swallows
+        stats = LanguageGateway(
+            profile,
+        ).stats(source)
+        assert stats is not None
+        assert stats.swallow == 1
 
 
 class TestRust:

@@ -35,6 +35,7 @@ class Profile(NamedTuple):
     inline_tests: Optional[re.Pattern[str]]  # where a source file's own test code starts; it runs to the end
     writes: tuple[WritePattern, ...]  # the calls that write outside the process, by kind
     constructor: Optional[str] = None  # the method that builds an instance, reached when another method is
+    class_header: Optional[re.Pattern[str]] = None  # a class's first line: its `name`, and the `bases` it extends
 
 
 SQL_WRITES = re.compile(
@@ -111,6 +112,7 @@ PYTHON = Profile(
         ("job_launch", re.compile(r"\.(%s)\(" % CLOUD_JOBS_SNAKE), re.compile(r"boto3|botocore")),
     ),
     constructor="__init__",
+    class_header=re.compile(r"^class\s+(?P<name>\w+)\s*(?:\((?P<bases>[^)]*)\))?\s*:"),
 )
 
 GO = Profile(

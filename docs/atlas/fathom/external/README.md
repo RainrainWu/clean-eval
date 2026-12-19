@@ -8,11 +8,11 @@
 | [`agent_guard.py`](agent_guard.py.md) | 🟡 Moderate 34 | `business-critical`, `core-dependency`, `untested` |
 | [`cli.py`](cli.py.md) | 🟡 Moderate 29 | `untested`, `narrow-tests`, `core-dependency` |
 | [`language_profiles.py`](language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |
-| [`claude_code.py`](claude_code.py.md) | 🟢 Low 19 | `silent-failures`, `tangled`, `core-dependency` |
 | [`filesystem.py`](filesystem.py.md) | 🟢 Low 17 | `writes-data`, `core-dependency`, `narrow-tests` |
 | [`environment.py`](environment.py.md) | 🟢 Low 13 | `core-dependency`, `narrow-tests` |
+| [`languages.py`](languages.py.md) | 🟢 Low 13 | `core-dependency`, `large-module`, `narrow-tests` |
+| [`claude_code.py`](claude_code.py.md) | 🟢 Low 12 | `core-dependency`, `writes-data`, `launches-jobs` |
 | [`coverprofile.py`](coverprofile.py.md) | 🟢 Low 12 | `untested`, `narrow-tests`, `core-dependency` |
-| [`languages.py`](languages.py.md) | 🟢 Low 11 | `core-dependency`, `large-module`, `narrow-tests` |
 | [`cobertura.py`](cobertura.py.md) | 🟢 Low 10 | `core-dependency`, `large-module` |
 | [`git.py`](git.py.md) | 🟢 Low 8 | `core-dependency`, `narrow-tests`, `large-module` |
 | [`github_actions.py`](github_actions.py.md) | 🟢 Low 8 | `core-dependency`, `narrow-tests` |
