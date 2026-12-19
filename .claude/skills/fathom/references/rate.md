@@ -14,7 +14,9 @@ out (the 0.5 is `overall_peak_share`).
   source alone, for any revision: an import reaches the repository file whose path ends with the longest run of the
   import's segments (a package file such as `__init__.py`, `mod.rs` or `lib.rs` stands for its folder, and a Go package
   is its folder), nearest the importer; a test is linked to a function when the test file reaches the function's file
-  (one package-file hop) and names it. Rust's inline test code, from `#[cfg(test)]` to the end of the file, tests the
+  (one package-file hop) and names it. A test file also reaches a file whose path one of its strings names (a script
+  it loads by path). A function that a reached function of its own file calls is reached too, and a Python method
+  reaches its class's `__init__`. Rust's inline test code, from `#[cfg(test)]` to the end of the file, tests the
   functions of its own file that it names and counts as test code, not as the module's size. Generated code is left
   out: Go's `// Code generated ... DO NOT EDIT.` header, `*.pb.go`, `vendor/`; Rust's `// @generated` and `target/`.
 
@@ -24,7 +26,8 @@ out (the 0.5 is `overall_peak_share`).
   | Typed function | its signature has `->` | its signature has no `any` / `interface{}` | every function |
   | Broad error handling | bare `except` / `except Exception` | `panic(`, `recover(` | `.unwrap()`, `.expect(`, `panic!(` |
   | Swallowed error | an `except` whose body is `pass` or `continue` | `_` for a call's last result, empty `if err != nil {}` | `let _ = <call>`, empty `Err(_) => {}` |
-- **Modules:** top-level folders, tests excluded; a file beside the folder of its name (Rust's `a.rs` beside `a/`) is
+- **Modules:** top-level folders, tests excluded, and files without code (only comments and string literals, such as
+  an empty `__init__.py`) left out; a file beside the folder of its name (Rust's `a.rs` beside `a/`) is
   one module with it; `--depth` (default 3) splits each module of 200+ lines into its
   sub-folders level by level, or into one module per file in a flat folder of 2-25 files; at most 60 modules.
 - **Levels:** each aspect is rated 0-3, 0 most severe. Level 0 takes the Critical band (75-100), 1 High (50-74), 2

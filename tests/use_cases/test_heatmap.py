@@ -5,6 +5,7 @@ from unittest.mock import call
 import pytest
 from pytest_lazy_fixtures import (
     lf,
+    lfc,
 )
 
 from fathom.domain.errors import (
@@ -124,6 +125,32 @@ class TestRate:
         assert [(f.path, f.loc) for f in api.source_files] == [("src/api/a.py", 300), ("src/api/b.py", 300)]
         assert [(f.name, f.file, f.line, f.tested) for f in api.functions] == [("f", "src/api/a.py", 1, True)]
         assert rated.notes[0].startswith("Knowledge graph (fake): 2 nodes")
+        assert rated.loc_total == 700
+
+    @pytest.mark.parametrize(
+        ("source_files", "graph"),
+        [
+            (
+                lfc(
+                    lambda sources: [*sources, {"path": "src/api/__init__.py", "loc": 1, "has_code": False}],
+                    lf("api_and_core_sources"),
+                ),
+                lf("api_and_core_graph"),
+            )
+        ],
+        indirect=True,
+    )
+    def test_a_file_without_code_is_not_rated(
+        self,
+        demo_sources,
+        graph,
+        language,
+        policy,
+        today,
+    ):
+        rated = rate(demo_sources, graph, [language], policy, today, None, None, 2)
+        assert [module.name for module in rated.modules] == ["src/api", "src/core"]
+        assert "src/api/__init__.py" not in [f.path for module in rated.modules for f in module.source_files]
         assert rated.loc_total == 700
 
     @pytest.mark.parametrize(

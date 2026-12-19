@@ -252,6 +252,63 @@ class TestCallsWithinAFile:
         assert syntax.calls == {"run": frozenset({"step"})}
 
 
+class TestPythonConstructors:
+    """A Python method reaches its own class's constructor, since it runs on an instance; a function doesn't."""
+
+    def test_a_method_calls_its_constructor(
+        self,
+        python_classes,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_classes)
+        assert syntax.calls == {"add": frozenset({"__init__"})}
+
+    @pytest.mark.parametrize("profile", [GO, RUST], ids=["go", "rust"])
+    def test_go_and_rust_have_no_constructor(
+        self,
+        profile,
+    ):
+        assert profile.constructor is None
+
+
+@pytest.mark.parametrize("python_language", ["LanguageGateway", "MemoryLanguage"], indirect=True)
+class TestHasCode:
+    """A file of only blank lines, comments and string literals holds no code."""
+
+    @pytest.mark.parametrize(
+        ("text", "code"),
+        [
+            ("", False),
+            ('"""The package."""\n', False),
+            ("# a note\n\n", False),
+            ('"""The package."""\n\nVERSION = 1\n', True),
+            ("def run():\n    pass\n", True),
+        ],
+        ids=["empty", "a docstring", "a comment", "a constant", "a function"],
+    )
+    def test_has_code(
+        self,
+        python_language,
+        text,
+        code,
+    ):
+        assert python_language.has_code(text) is code
+
+
+class TestNamedPaths:
+    """The source paths a file's string literals name, in its own language."""
+
+    def test_the_python_paths_its_strings_name(
+        self,
+        python_path_strings,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_path_strings)
+        assert syntax.paths == frozenset({"fathom/external/git.py", "scripts/check.py"})
+
+
 class TestRust:
     """Rust's profile: build output, inline tests, unwraps, panics, dropped errors and `use` paths."""
 
