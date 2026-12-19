@@ -79,20 +79,19 @@ The IDs aren't secret. Don't also set an API key or OAuth token: the action refu
 ## Risk Heat Map
 
 <!-- fathom:start -->
-<!-- fathom:fingerprint=c25be8f53d1d -->
+<!-- fathom:fingerprint=55b1ec9f3f38 -->
 
-![Risk heat map of fathom at cf2adf6](docs/risk-heatmap.svg)
+![Risk heat map of clean-eval at b5ca1ca](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/card-function-limit` at `cf2adf6` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/card-function-limit` at `b5ca1ca` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
 
 What drives the riskiest modules:
 
 - 🔴 `fathom/domain/rating.py` 80: `untested`, `core-dependency`, `silent-failures`
 - 🟠 `fathom/domain/atlas.py` 69: `untested`, `core-dependency`
-- 🟠 `fathom/use_cases` 64: `core-dependency`, `large-module`, `untested`
 - 🟠 `fathom/external/coverprofile.py` 61: `untested`, `core-dependency`
-- 🟠 `fathom/external/cli.py` 53: `untested`, `core-dependency`, `large-module`
-- 🟠 `fathom/adaptor/presenters.py` 50: `untested`, `core-dependency`, `narrow-tests`
+- 🟠 `fathom/use_cases` 61: `core-dependency`, `large-module`, `untested`
+- 🟠 `fathom/external/cli.py` 51: `untested`, `core-dependency`, `large-module`
 
 🟢 Low 0-24 · 🟡 Moderate 25-49 · 🟠 High 50-74 · 🔴 Critical 75-100
 <!-- fathom:end -->

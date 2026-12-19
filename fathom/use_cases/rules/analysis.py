@@ -19,6 +19,7 @@ from fathom.domain.rating import (
     SourceFile,
     SourceStats,
 )
+from fathom.use_cases.rules.wording import plural
 
 
 @functools.lru_cache(maxsize=128)
@@ -176,10 +177,10 @@ def split_modules(
                 continue
             base, d, kids = descend_single_chains(name, files, place)
             if not kids and 2 <= len(files) <= policy.split_max_files:
-                new, what = {f.path: [f] for f in files}, "one module per file, %d files" % len(files)
+                new, what = {f.path: [f] for f in files}, "one module per file, %s" % plural(len(files), "file")
             elif len(kids) >= 2:
                 new = child_modules(files, base, d, place)
-                what = "%d modules" % len(new)
+                what = plural(len(new), "module")
             else:
                 out[name] = files
                 continue
@@ -291,6 +292,23 @@ def tested_functions(
     return tested
 
 
+def reach_through_calls(
+    tested: defaultdict[str, set[str]],
+    syntax: dict[str, FileSyntax],
+) -> None:
+    """Gives every function a reached function of its own file names the tests that reach it, until nothing changes."""
+    for path, file_syntax in syntax.items():
+        pending = [name for name in file_syntax.calls if tested.get("%s::%s" % (path, name))]
+        while pending:
+            caller = pending.pop()
+            tests = tested["%s::%s" % (path, caller)]
+            for callee in file_syntax.calls.get(caller, ()):
+                reached = tested["%s::%s" % (path, callee)]
+                if not tests <= reached:
+                    reached |= tests
+                    pending.append(callee)
+
+
 def knowledge_graph(
     files: list[SourceFile],
     syntax: dict[str, FileSyntax],
@@ -305,6 +323,7 @@ def knowledge_graph(
         for qual in syntax[f.path].defs:
             if not f.is_test and qual.split(".")[-1] in syntax[f.path].test_refs:
                 tested["%s::%s" % (f.path, qual)].add(f.path)
+    reach_through_calls(tested, syntax)
     stats = {"source": "built-in", "nodes": len(nodes), "edges": sum(len(v) for v in links.values())}
     return Graph(
         nodes=nodes,

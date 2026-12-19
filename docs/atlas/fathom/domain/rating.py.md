@@ -12,14 +12,14 @@
 | `untested` | 62.3 | Unverified 100.0 | 4 | 0 of 4 functions linked to tests |
 | `core-dependency` | 13.8 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 7 | 7 modules depend on it |
 | `silent-failures` | 2.5 | Entropy 20.0 | 2 | 0 broad and 2 swallowed exception handlers |
-| `large-module` | 1.5 | Business Impact 5.8 | 351 | 5% of the repository's code |
+| `large-module` | 1.5 | Business Impact 5.8 | 352 | 5% of the repository's code |
 | `intricate-logic` | 0.4 | Entropy 3.1 | 0 | 0 of 4 functions over complexity 15, mean 6.5 |
 
 ## Files
 
 | File | Lines |
 |---|---|
-| `fathom/domain/rating.py` | 351 |
+| `fathom/domain/rating.py` | 352 |
 
 ## Depends on
 
@@ -44,16 +44,16 @@ Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `keep_valid_entries` | `fathom/domain/rating.py:429` | 31 | 15 |
-| `plain_prose` | `fathom/domain/rating.py:407` | 12 | 8 |
-| `shorten_reason` | `fathom/domain/rating.py:387` | 5 | 2 |
-| `kloc` | `fathom/domain/rating.py:181` | 4 | 1 |
+| `keep_valid_entries` | `fathom/domain/rating.py:430` | 31 | 15 |
+| `plain_prose` | `fathom/domain/rating.py:408` | 12 | 8 |
+| `shorten_reason` | `fathom/domain/rating.py:388` | 5 | 2 |
+| `kloc` | `fathom/domain/rating.py:182` | 4 | 1 |
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `keep_valid_entries` | `fathom/domain/rating.py:429` | 31 | 15 |
-| `plain_prose` | `fathom/domain/rating.py:407` | 12 | 8 |
-| `shorten_reason` | `fathom/domain/rating.py:387` | 5 | 2 |
-| `kloc` | `fathom/domain/rating.py:181` | 4 | 1 |
+| `keep_valid_entries` | `fathom/domain/rating.py:430` | 31 | 15 |
+| `plain_prose` | `fathom/domain/rating.py:408` | 12 | 8 |
+| `shorten_reason` | `fathom/domain/rating.py:388` | 5 | 2 |
+| `kloc` | `fathom/domain/rating.py:182` | 4 | 1 |

@@ -891,3 +891,21 @@ def rust_nested_modules():
 def renderer():
     """The real TemplateGateway, over fathom's own template files."""
     return TemplateGateway()
+
+
+@pytest.fixture
+def python_helper_calls():
+    """Python source: `run` calls `step`, and `orphan` calls nothing."""
+    return "def run():\n    return step()\n\n\ndef step():\n    return 1\n\n\ndef orphan():\n    return 2\n"
+
+
+@pytest.fixture
+def go_helper_calls():
+    """Go source: `run` calls `step`, and `orphan` calls nothing."""
+    return "func run() int {\n\treturn step()\n}\n\nfunc step() int {\n\treturn 1\n}\n\nfunc orphan() int {\n\treturn 2\n}\n"
+
+
+@pytest.fixture
+def rust_helper_calls():
+    """Rust source: `run` calls `step`, and `orphan` calls nothing."""
+    return "fn run() -> i32 {\n    step()\n}\n\nfn step() -> i32 {\n    1\n}\n\nfn orphan() -> i32 {\n    2\n}\n"

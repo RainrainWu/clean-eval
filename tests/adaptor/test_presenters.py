@@ -71,7 +71,7 @@ class TestReportViews:
         ).report(heatmap)
         view = renderer.render.call_args.args[0]
         assert view.template is Template.EMPTY_REPORT
-        assert view.fields["modules"] == "0"
+        assert view.fields["modules"] == "0 modules"
 
 
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)

@@ -23,6 +23,10 @@ from fathom.use_cases.rules.heatmap import (
     test_ratio,
     unverified_terms,
 )
+from fathom.use_cases.rules.wording import (
+    dependents,
+    plural,
+)
 
 LABEL_FLOOR = 1.0
 DRIVING_WEIGHT = 1.0  # fewer overall points than this don't drive the risk
@@ -113,22 +117,22 @@ def structure_detail(
     """(count, evidence) of a label of the module's place, size and code."""
     n, longest, long_share, cx_share, avg_cx = function_shape(facts, policy)
     details = {
-        Label.CORE_DEPENDENCY: (facts.fan_in, ["%d modules depend on it" % facts.fan_in]),
+        Label.CORE_DEPENDENCY: (facts.fan_in, ["%s on it" % dependents(facts.fan_in)]),
         Label.BUSINESS_CRITICAL: (None, ["its name matches a core-flow keyword"]),
         Label.LARGE_MODULE: (facts.loc, ["%d%% of the repository's code" % round(facts.share * 100)]),
-        Label.SCHEMA: (facts.migrations, ["%d migration files" % facts.migrations]),
+        Label.SCHEMA: (facts.migrations, [plural(facts.migrations, "migration file")]),
         Label.LONG_FUNCTIONS: (
             round(long_share * n),
             [
-                "%d of %d functions over %d lines, longest %d"
-                % (round(long_share * n), n, policy.long_func_lines, longest)
+                "%d of %s over %d lines, longest %d"
+                % (round(long_share * n), plural(n, "function"), policy.long_func_lines, longest)
             ],
         ),
         Label.INTRICATE_LOGIC: (
             round(cx_share * n),
             [
-                "%d of %d functions over complexity %d, mean %.1f"
-                % (round(cx_share * n), n, policy.complex_func, avg_cx)
+                "%d of %s over complexity %d, mean %.1f"
+                % (round(cx_share * n), plural(n, "function"), policy.complex_func, avg_cx)
             ],
         ),
         Label.SILENT_FAILURES: (
@@ -136,9 +140,12 @@ def structure_detail(
             ["%d broad and %d swallowed exception handlers" % (facts.broad, facts.swallow)],
         ),
         Label.UNTYPED: (None, ["%d%% of functions fully typed" % round((facts.typed_share or 0) * 100)]),
-        Label.TANGLED: (facts.fan_out, ["depends on %d modules" % facts.fan_out]),
-        Label.BIG_FILES: (facts.big_files, ["%d files over %d lines" % (facts.big_files, policy.big_file_lines)]),
-        Label.TECH_DEBT: (facts.todo, ["%d TODO markers" % facts.todo]),
+        Label.TANGLED: (facts.fan_out, ["depends on %s" % plural(facts.fan_out, "module")]),
+        Label.BIG_FILES: (
+            facts.big_files,
+            ["%s over %d lines" % (plural(facts.big_files, "file"), policy.big_file_lines)],
+        ),
+        Label.TECH_DEBT: (facts.todo, [plural(facts.todo, "TODO marker")]),
     }
     return details.get(label, (None, []))
 
@@ -150,7 +157,7 @@ def test_detail(
     """(count, evidence) of a label of the module's tests."""
     _, coverage = test_ratio(facts)
     untested = facts.graph_functions - facts.linked_functions
-    evidence = ["%d of %d functions linked to tests" % (facts.linked_functions, facts.graph_functions)]
+    evidence = ["%d of %s linked to tests" % (facts.linked_functions, plural(facts.graph_functions, "function"))]
     if facts.line_rate is not None:
         evidence.append("%d%% line rate" % round(facts.line_rate * 100))
     details = {

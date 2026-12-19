@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `untested` | 10.3 | Unverified 16.7 | 1 | 2 of 3 functions linked to tests |
 | `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `core-dependency` | 2.4 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
+| `core-dependency` | 2.4 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 module depends on it |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 
 ## Files
@@ -32,7 +32,7 @@
 ## Tests
 
 - 2 of 3 functions are reached by a test (67%).
-- 1 linked test files, 38 lines (1.23 per source line).
+- 1 linked test file, 38 lines (1.23 per source line).
 - By scale: unit 1.
 
 Functions no test reaches, largest first:

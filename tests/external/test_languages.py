@@ -68,6 +68,15 @@ class TestTheContract:
         assert syntax.imports == (("core", 1, ("run",)), ("os.path", 0, ()))
         assert {"go", "os", "len", "x"} <= syntax.refs
 
+    def test_a_function_names_the_helpers_it_calls(
+        self,
+        python_language,
+        python_helper_calls,
+    ):
+        syntax = python_language.syntax(python_helper_calls)
+        assert syntax.defs == ("run", "step", "orphan")
+        assert syntax.calls == {"run": frozenset({"step"})}
+
     def test_imports_reach_the_modules_they_name(
         self,
         python_language,
@@ -221,6 +230,26 @@ class TestGo:
         assert LanguageGateway(
             GO,
         ).effects(go_shop["store/store.go"]) == {"db_write": (2, 10), "fs_destructive": (1, 18)}
+
+
+@pytest.mark.parametrize(
+    ("profile", "source"),
+    [(GO, lf("go_helper_calls")), (RUST, lf("rust_helper_calls"))],
+    ids=["go", "rust"],
+)
+class TestCallsWithinAFile:
+    """Go's and Rust's functions: the other functions of their file each body names."""
+
+    def test_a_function_names_the_helper_it_calls(
+        self,
+        profile,
+        source,
+    ):
+        syntax = LanguageGateway(
+            profile,
+        ).syntax(source)
+        assert syntax.defs == ("run", "step", "orphan")
+        assert syntax.calls == {"run": frozenset({"step"})}
 
 
 class TestRust:

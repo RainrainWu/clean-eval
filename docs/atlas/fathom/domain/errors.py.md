@@ -10,8 +10,8 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 34.5 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 7 | 7 modules depend on it |
-| `untested` | 4.6 | Unverified 19.7 | 0 | 1 of 1 functions linked to tests |
-| `intricate-logic` | 1.5 | Entropy 6.2 | 0 | 0 of 1 functions over complexity 15, mean 10.0 |
+| `untested` | 4.6 | Unverified 19.7 | 0 | 1 of 1 function linked to tests |
+| `intricate-logic` | 1.5 | Entropy 6.2 | 0 | 0 of 1 function over complexity 15, mean 10.0 |
 | `narrow-tests` | 1.2 | Unverified 5.0 |  | its linked tests reach one scale at most |
 
 ## Files
@@ -36,8 +36,8 @@ None.
 
 ## Tests
 
-- 1 of 1 functions are reached by a test (100%).
-- 1 linked test files, 16 lines (0.48 per source line).
+- 1 of 1 function is reached by a test (100%).
+- 1 linked test file, 16 lines (0.48 per source line).
 - By scale: unit 1.
 
 ## Hot spots

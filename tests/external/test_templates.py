@@ -194,6 +194,26 @@ class TestReadmeBlockWithoutRiskyModules:
         ).readme_block(heatmap, "docs/risk-heatmap.svg", "0123456789ab")
 
 
+@pytest.mark.parametrize(
+    "ratings",
+    [[{"name": "src/x", "loc": 1, "biz": 10, "effects": 10, "entropy": 10, "unverified": 10}]],
+    indirect=True,
+    ids=["one module"],
+)
+class TestSingularCounts:
+    """A count of one reads in the singular, in the report's head."""
+
+    def test_one_module_of_one_line(
+        self,
+        heatmap,
+        renderer,
+    ):
+        text = MarkdownReportPresenter(
+            renderer,
+        ).report(heatmap)
+        assert "· 1 module · 1 line\n" in text
+
+
 @pytest.mark.parametrize("ratings", [lf("atlas_ratings")], indirect=True)
 class TestMarkdownAtlasPresenter:
     """The atlas as Markdown: a card per module with every section, and the index as a folder tree."""
