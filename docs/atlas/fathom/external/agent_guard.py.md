@@ -14,7 +14,7 @@
 | `untested` | 2.6 | Unverified 16.7 | 2 | 4 of 6 functions linked to tests |
 | `intricate-logic` | 2.3 | Entropy 15.3 | 1 | 1 of 6 functions over complexity 15, mean 6.7 |
 | `silent-failures` | 1.7 | Entropy 11.1 | 1 | 1 broad and 0 swallowed exception handlers |
-| `large-module` | 1.3 | Business Impact 1.8 | 109 | 2% of the repository's code |
+| `large-module` | 1.3 | Business Impact 1.9 | 109 | 2% of the repository's code |
 | `narrow-tests` | 0.8 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.3 | Entropy 2.1 | 3 | depends on 3 modules |
 

@@ -18,7 +18,7 @@
 | `narrow-tests` | 0.6 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `untested` | 0.5 | Unverified 4.5 | 1 | 10 of 11 functions linked to tests |
 | `calls-services` | 0.4 | Side Effects & Reversibility 1.6 | 1 | fathom/external/claude_code.py:269 |
-| `large-module` | 0.0 | Business Impact 4.9 | 300 | 5% of the repository's code |
+| `large-module` | 0.0 | Business Impact 5.2 | 300 | 5% of the repository's code |
 
 ## Files
 
@@ -40,7 +40,7 @@
 ## Tests
 
 - 10 of 11 functions are reached by a test (91%).
-- 2 linked test files, 418 lines (1.39 per source line).
+- 2 linked test files, 417 lines (1.39 per source line).
 - By scale: unit 2.
 
 Functions no test reaches, largest first:

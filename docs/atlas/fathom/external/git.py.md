@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `core-dependency` | 6.1 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 module depends on it |
-| `large-module` | 1.2 | Business Impact 1.7 | 104 | 2% of the repository's code |
+| `large-module` | 1.2 | Business Impact 1.8 | 104 | 2% of the repository's code |
 | `narrow-tests` | 0.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `untested` | 0.8 | Unverified 4.5 | 1 | 10 of 11 functions linked to tests |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |

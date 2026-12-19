@@ -15,7 +15,7 @@
 
 | File | Lines |
 |---|---|
-| `fathom/domain/view.py` | 27 |
+| `fathom/domain/view.py` | 26 |
 
 ## Depends on
 
