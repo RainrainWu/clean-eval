@@ -33,7 +33,7 @@ Minor: 🌀 `tangled` 0.3.
 ## Tests
 
 - 5 of 5 functions are reached by a test (100%).
-- 3 linked test files, 355 lines (7.24 per source line).
+- 3 linked test files, 310 lines (6.32 per source line).
 - By scale: unit 3.
 
 ## Hot spots

@@ -322,6 +322,26 @@ def names_path(
     )
 
 
+def with_helpers(
+    files: list[SourceFile],
+    syntax: dict[str, FileSyntax],
+    links: dict[str, set[str]],
+) -> dict[str, FileSyntax]:
+    """`syntax` where each test file also names the paths and words of the test files it imports, its helpers."""
+    tests = {f.path for f in files if f.is_test}
+    merged = dict(syntax)
+    for test in tests:
+        helpers = [syntax[helper] for helper in links.get(test, ()) if helper in tests and helper in syntax]
+        if helpers:
+            merged[test] = syntax[test].model_copy(
+                update={
+                    "paths": syntax[test].paths.union(*(helper.paths for helper in helpers)),
+                    "words": syntax[test].words.union(*(helper.words for helper in helpers)),
+                },
+            )
+    return merged
+
+
 def knowledge_graph(
     files: list[SourceFile],
     syntax: dict[str, FileSyntax],
@@ -332,6 +352,7 @@ def knowledge_graph(
     nodes = {"%s::%s" % (f.path, qual): ("Function", f.path, f.is_test) for f in files for qual in syntax[f.path].defs}
     links = {path: set(targets) for path, targets in links.items() if targets}
     sources = [f.path for f in files if not f.is_test]
+    syntax = with_helpers(files, syntax, links)
     for f in files:
         named = {source for source in sources if names_path(syntax[f.path].paths, source)} if f.is_test else set()
         if named:

@@ -20,6 +20,7 @@ from fathom.use_cases.interfaces import SourceLanguage
 from fathom.use_cases.rules.analysis import write_calls
 
 IDENTIFIER = re.compile(r"\b[A-Za-z_]\w*\b")
+FOLDER = re.compile(r"(?m)^[\"']{1,3}(\w[\w/-]*)[\"']{1,3}$")
 WORD = re.compile(r"(?m)^[\"']{1,3}([\w-]+)[\"']{1,3}$")
 SIGNATURE_LINES = 20  # how far a signature may run
 type Index = dict[tuple[str, ...], list[str]]  # path segments' suffix -> the files it names
@@ -146,6 +147,8 @@ def calls_within(
         calls[name] |= (names & set(IDENTIFIER.findall(body))) - {name}
     for name, constructor in constructor_calls(code, found, profile).items():
         calls[name] |= constructor
+    for name, methods in subclass_calls(code, found, profile).items():
+        calls[name] |= methods - {name}
     return {name: frozenset(called) for name, called in calls.items() if called}
 
 
@@ -190,7 +193,24 @@ def constructor_calls(
     profile: Profile,
 ) -> dict[str, frozenset[str]]:
     """{each method: the constructor of its class or of a base class in the file}, since it runs on an instance."""
-    if profile.constructor is None or profile.class_header is None:
+    if profile.constructor is None:
+        return {}
+    classes = class_methods(code, found, profile)
+    calls = {}
+    for name, (names, _) in classes.items():
+        if constructs(name, classes, profile.constructor):
+            for method in names - {profile.constructor}:
+                calls[method] = frozenset({profile.constructor})
+    return calls
+
+
+def class_methods(
+    code: str,
+    found: list[tuple[str, int, int]],
+    profile: Profile,
+) -> dict[str, tuple[set[str], list[str]]]:
+    """{each class of `code`: (the methods of `found` it defines, the names of its base classes)}."""
+    if profile.class_header is None:
         return {}
     lines, owners = code.splitlines(), defaultdict(set)
     for name, first, _ in found:
@@ -203,11 +223,21 @@ def constructor_calls(
         if header:
             bases = [base.strip().rpartition(".")[2] for base in (header.group("bases") or "").split(",")]
             classes[header.group("name")] = (names, [base for base in bases if base])
-    calls = {}
-    for name, (names, _) in classes.items():
-        if constructs(name, classes, profile.constructor):
-            for method in names - {profile.constructor}:
-                calls[method] = frozenset({profile.constructor})
+    return classes
+
+
+def subclass_calls(
+    code: str,
+    found: list[tuple[str, int, int]],
+    profile: Profile,
+) -> dict[str, set[str]]:
+    """{each function: the methods of the subclasses it names}, which their base classes may call."""
+    lines, calls = code.splitlines(), {}
+    subclasses = {name: methods for name, (methods, bases) in class_methods(code, found, profile).items() if bases}
+    for name, first, last in found:
+        named = set(IDENTIFIER.findall("\n".join(lines[first + 1 : last + 1]))) & set(subclasses)
+        if named:
+            calls[name] = set().union(*(subclasses[subclass] for subclass in named))
     return calls
 
 
@@ -240,9 +270,14 @@ def named_paths(
     text: str,
     profile: Profile,
 ) -> frozenset[str]:
-    """The paths of source files in this language that `text`'s string literals name."""
+    """The source files in this language that `text`'s string literals name, a folder naming its entry file."""
     pattern = re.compile(r"[\w./-]+(?:%s)\b" % "|".join(re.escape(extension) for extension in profile.extensions))
-    return frozenset(path for literal in profile.strings.findall(text) for path in pattern.findall(literal))
+    literals = profile.strings.findall(text)
+    paths = {path for literal in literals for path in pattern.findall(literal)}
+    if profile.entry_file is not None:
+        entry = profile.entry_file + profile.extensions[0]
+        paths |= {folder.rstrip("/") + "/" + entry for folder in FOLDER.findall("\n".join(literals))}
+    return frozenset(paths)
 
 
 def named_words(
@@ -509,4 +544,5 @@ class LanguageGateway(SourceLanguage):
         self,
         path: str,
     ) -> bool:
-        return posixpath.splitext(posixpath.basename(path))[0] in self.profile.package_files
+        name = posixpath.splitext(posixpath.basename(path))[0]
+        return name in self.profile.package_files or name == self.profile.entry_file

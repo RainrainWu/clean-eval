@@ -7,7 +7,7 @@
 |---|---|---|
 | [`domain/`](domain/README.md) | 🔴 Critical 80 · 6 modules | `core-dependency` ×6, `untested` ×4, `large-module` ×2 |
 | [`use_cases`](use_cases.md) | 🟠 High 60 | `core-dependency`, `large-module`, `untested` |
-| [`external/`](external/README.md) | 🟡 Moderate 34 · 12 modules | `core-dependency` ×12, `narrow-tests` ×9, `large-module` ×6 |
+| [`external/`](external/README.md) | 🟡 Moderate 32 · 12 modules | `core-dependency` ×12, `narrow-tests` ×8, `large-module` ×6 |
 | [`(files)`](%28files%29.md) | 🟡 Moderate 25 | `core-dependency`, `large-module`, `untested` |
 | [`adaptor`](adaptor.md) | 🟢 Low 20 | `untested`, `narrow-tests`, `core-dependency` |
 

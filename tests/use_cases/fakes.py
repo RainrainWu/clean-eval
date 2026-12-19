@@ -607,4 +607,4 @@ class MemoryLanguage(SourceLanguage):
         self,
         path,
     ):
-        return path.endswith("__init__.py")
+        return path.endswith(("__init__.py", "__main__.py"))

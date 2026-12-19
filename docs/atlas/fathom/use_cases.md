@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/use_cases`
 
-🟠 **High 60** · 2570 lines in 10 files
+🟠 **High 60** · 2589 lines in 10 files
 
 | Aspect | Score |
 |---|---|
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | 💼 `core-dependency` | `██████▊` 33.7 | Business Impact, Side Effects | 13 modules depend on it |
 | 💼 `large-module` | `███▍` 16.9 | Business Impact | 40% of the repository's code |
-| 🧪 `untested` | `▋` 3.0 | Unverified | 152 of 197 functions linked to tests |
+| 🧪 `untested` | `▋` 3.0 | Unverified | 153 of 198 functions linked to tests |
 
 Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
 
@@ -50,8 +50,8 @@ Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 
 
 ## Tests
 
-- 152 of 197 functions are reached by a test (77%).
-- 17 linked test files, 3188 lines (1.24 per source line).
+- 153 of 198 functions are reached by a test (77%).
+- 17 linked test files, 3187 lines (1.23 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:
@@ -72,6 +72,6 @@ _40 more._
 |---|---|---|---|
 | `module_facts` | `fathom/use_cases/heatmap.py:344` | 49 | 19 |
 | `split_modules` | `fathom/use_cases/rules/analysis.py:156` | 39 | 17 |
-| `knowledge_graph` | `fathom/use_cases/rules/analysis.py:325` | 27 | 19 |
+| `knowledge_graph` | `fathom/use_cases/rules/analysis.py:345` | 28 | 19 |
 | `publish_atlas` | `fathom/use_cases/heatmap.py:636` | 36 | 14 |
 | `rate_modules` | `fathom/use_cases/heatmap.py:455` | 46 | 8 |
