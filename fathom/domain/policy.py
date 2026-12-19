@@ -247,6 +247,7 @@ class Policy(BaseModel):
     include: tuple[str, ...] = ()
     exclude: tuple[str, ...] = ()
     card_functions: AtLeastOne = 5  # a card's untested functions and hot spots, each
+    card_minor_share: Fraction = 0.05  # a card lists a label under this share of its label points as minor
     # Regular expressions over repo-relative paths.
     test_dirs: tuple[str, ...] = ("tests", "test", "spec", "specs", "e2e")
     test_file: str = r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$|.*_test\.go$)"

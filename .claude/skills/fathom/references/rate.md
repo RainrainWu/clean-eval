@@ -146,6 +146,8 @@ A repository tunes the numbers above in `.fathom/risk-model.json`: a JSON object
 is refused with a message. It is tuned by hand.
 Example: `{"business_weights": {"dependents": 0.4}, "depth": 4}`.
 `card_functions` (default 5) is how many untested functions and hot spots a module's card lists, each.
+`card_minor_share` (default 0.05, 0 to 1) folds a label under that share of a card's label points into its "Minor"
+line.
 
 ### Rating only some paths of a large code base
 

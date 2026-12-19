@@ -139,6 +139,24 @@ class TestPolicy:
             policy.depth = 1
 
 
+class TestCardMinorShare:
+    """The share of a card's label points under which a label is listed as minor: 0.05 by default, 0 to 1."""
+
+    def test_the_default(
+        self,
+        policy,
+    ):
+        assert policy.card_minor_share == 0.05
+
+    @pytest.mark.parametrize("value", [-0.1, 1.5, "a lot"])
+    def test_anything_outside_zero_to_one_is_refused(
+        self,
+        value,
+    ):
+        with pytest.raises(InvalidPolicy):
+            Policy.from_overrides({"card_minor_share": value})
+
+
 class TestCardFunctions:
     """How many untested functions and hot spots a card lists: 5 by default, at least one."""
 

@@ -18,7 +18,6 @@ from fathom.domain.policy import (
 from fathom.domain.rating import (
     FolderSummary,
     Label,
-    ModuleFile,
     ModuleFunction,
     ModuleLabel,
     ModuleTests,
@@ -47,15 +46,16 @@ class CardLink(BaseModel):
 
 
 class ModuleCard(BaseModel):
-    """One module's card: scores, labels, files, dependencies both ways, tests, untested functions and hot spots."""
+    """One module's card: scores, size, labels, dependencies both ways, tests, untested functions and hot spots."""
 
     module: str
     path: str  # the card's path in the atlas folder
     band: Band
     scores: Scores
-    labels: list[ModuleLabel] = []
-    files: list[ModuleFile] = []  # largest first
-    more_files: Count = 0
+    loc: Count
+    file_count: Count
+    labels: list[ModuleLabel] = []  # most points first
+    minor: list[ModuleLabel] = []  # under the policy's card_minor_share of the label points; none without points
     depends_on: list[CardLink] = []
     dependents: list[CardLink] = []
     tests: ModuleTests

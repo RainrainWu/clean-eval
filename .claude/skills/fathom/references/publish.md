@@ -19,9 +19,10 @@ and number so colour is never the only signal; N/A is grey. `FATHOM` is the comm
   with its module count) and the top 3 labels that drive it. A module links to its card, a subfolder to its page.
   GitHub shows the page when someone browses the folder.
 - **`<module>.md`, a card per module** (`fathom/use_cases` is `docs/atlas/fathom/use_cases.md`,
-  `fathom/domain/rating.py` is `docs/atlas/fathom/domain/rating.py.md`): its band and scores; every label with its
-  points, count and evidence; its files, largest first (20 at most); the modules it depends on and those that depend on
-  it, each linked to its card; its tests (linked test files, functions reached, coverage, scales), the functions no
+  `fathom/domain/rating.py` is `docs/atlas/fathom/domain/rating.py.md`): its band, overall score and size (lines and
+  files); each aspect's score as a bar; the labels that drive it, each with a bar of its points, its aspects and its
+  evidence, and those under the policy's `card_minor_share` of the label points (default 0.05) on one "Minor" line;
+  the modules it depends on and those that depend on it, each linked to its card; its tests (linked test files, functions reached, coverage, scales), the functions no
   test reaches, largest first, and its hot spots, its longest and most complex functions with `file:line`. Each of
   those two lists holds the policy's `card_functions` at most (default 5).
 

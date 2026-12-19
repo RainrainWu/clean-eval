@@ -27,7 +27,6 @@ from fathom.domain.rating import (
     Heatmap,
     Label,
     ModuleFunction,
-    ModuleLabel,
     ModuleRating,
     Scores,
 )
@@ -120,8 +119,10 @@ COLUMNS = tuple((aspect.score_key, aspect.label) for aspect in Aspect)
 TOP = 10
 REPORT_COLUMNS = ("Module", "Overall", *(aspect.label for aspect in Aspect), "Lines", "Why")
 RISK_TABLE_HEAD = ("Module", "Risk", "What drives it")
-LABEL_TABLE_HEAD = ("Label", "Overall points", "Aspect points", "Count", "Evidence")
-FILE_TABLE_HEAD = ("File", "Lines")
+LABEL_TABLE_HEAD = ("Label", "Points", "Aspect", "Evidence")
+ASPECT_TABLE_HEAD = ("Aspect", "Score")
+BAR_BLOCK_POINTS = 5  # a bar draws one full block per this many points: 20 blocks for 100
+BAR_EIGHTHS = ("", "▏", "▎", "▍", "▌", "▋", "▊", "▉")
 FUNCTION_TABLE_HEAD = ("Function", "Where", "Lines", "Complexity")
 LINK_ESCAPES = (("%", "%25"), (" ", "%20"), ("(", "%28"), (")", "%29"), ("<", "%3C"), (">", "%3E"), ("|", "%7C"))
 
@@ -366,35 +367,49 @@ def card_links(
 
 
 def scores_line(
+    card: ModuleCard,
+) -> str:
+    """A card's headline: its band and overall score, then its size."""
+    name = band(card.scores.overall)
+    size = f"{plural(card.loc, 'line')} in {plural(card.file_count, 'file')}"
+    return f"{band_icon(name)} **{name} {card.scores.overall}** · {size}"
+
+
+def bar(
+    points: float,
+) -> str:
+    """`points` (0-100) as a bar of Unicode blocks in a code span, then the number; just the number when it's 0."""
+    eighths = round(max(points, 0) * len(BAR_EIGHTHS) / BAR_BLOCK_POINTS)
+    full, part = divmod(eighths, len(BAR_EIGHTHS))
+    blocks = "█" * full + BAR_EIGHTHS[part]
+    number = f"{points:g}" if isinstance(points, int) else f"{points:.1f}"
+    return f"`{blocks}` {number}" if blocks else number
+
+
+def aspect_table(
     scores: Scores,
 ) -> str:
-    name = band(scores.overall)
-    return f"{band_icon(name)} **{name} {scores.overall}** · {aspect_scores(scores)}"
+    """Each aspect's score as a bar, N/A when it has none."""
+    values = ((label, getattr(scores, key)) for key, label in COLUMNS)
+    return table(ASPECT_TABLE_HEAD, [(label, "N/A" if value is None else bar(value)) for label, value in values])
 
 
 def label_table(
-    labels: list[ModuleLabel],
+    card: ModuleCard,
 ) -> str:
-    if not labels:
-        return "Nothing stands out."
+    """The labels that drive a card's module, each with a bar of its overall points; the minor ones on a line."""
     rows = [
         (
             f"`{module_label.label.value}`",
-            f"{module_label.weight:.1f}",
-            ", ".join(f"{aspect.label} {value:.1f}" for aspect, value in module_label.points.items()),
-            "" if module_label.count is None else module_label.count,
+            bar(module_label.weight),
+            ", ".join(aspect.label for aspect in module_label.points),
             "; ".join(module_label.evidence).replace("|", "\\|"),
         )
-        for module_label in labels
+        for module_label in card.labels
     ]
-    return table(LABEL_TABLE_HEAD, rows)
-
-
-def file_table(
-    card: ModuleCard,
-) -> str:
-    rows = table(FILE_TABLE_HEAD, [(markdown_name(file.path), file.loc) for file in card.files])
-    return rows + (f"\n\n_{plural(card.more_files, 'more file')}._" if card.more_files else "")
+    labels = table(LABEL_TABLE_HEAD, rows) if rows else "Nothing stands out."
+    minor = ", ".join(f"`{module_label.label.value}` {module_label.weight:.1f}" for module_label in card.minor)
+    return labels + (f"\n\nMinor: {minor}." if minor else "")
 
 
 def function_table(
@@ -487,10 +502,10 @@ class MarkdownAtlasPresenter(Rendered, AtlasPresenter):
         fields = {
             "marker": CARD_MARKER,
             "name": markdown_name(card.module),
-            "scores": scores_line(card.scores),
+            "scores": scores_line(card),
+            "aspects": aspect_table(card.scores),
             "index": link_target(card_link(card.path, INDEX)),
-            "why": label_table(card.labels),
-            "files": file_table(card),
+            "why": label_table(card),
             "depends_on": card_links(card.depends_on),
             "dependents": card_links(card.dependents),
             **card_tests(card),

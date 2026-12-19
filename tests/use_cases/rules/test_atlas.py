@@ -4,9 +4,12 @@ import pytest
 from pytest_lazy_fixtures import lf
 
 from fathom.domain.atlas import CardLink
-from fathom.domain.rating import Label
+from fathom.domain.policy import Aspect
+from fathom.domain.rating import (
+    Label,
+    ModuleLabel,
+)
 from fathom.use_cases.rules.atlas import (
-    CARD_FILES,
     CARD_MARKER,
     DIAGRAM,
     FOLDER_MARKER,
@@ -54,16 +57,51 @@ class TestCardLink:
 class TestModuleCard:
     """A module's card: its lists capped and sorted, its edges linked to the cards that exist."""
 
-    def test_the_files_are_capped_largest_first(
+    def test_the_card_holds_the_module_size_not_its_files(
         self,
         rating,
         policy,
     ):
         card = module_card(rating, {"src/api", "src/core"}, policy)
         assert (card.path, card.band) == ("src/api.md", band(90))
-        assert len(card.files) == CARD_FILES
-        assert card.more_files == 2
-        assert card.files[0].loc == max(f.loc for f in rating.source_files)
+        assert (card.loc, card.file_count) == (rating.loc, len(rating.source_files))
+        assert "files" not in type(card).model_fields
+
+    @pytest.mark.parametrize(
+        ("share", "major", "minor"),
+        [
+            (0.05, [60.0, 30.0], [4.0]),
+            (0.0, [60.0, 30.0, 4.0], []),
+            (0.5, [60.0], [30.0, 4.0]),
+        ],
+        ids=["default", "none", "half"],
+    )
+    def test_labels_under_the_minor_share_are_folded_and_pointless_ones_left_out(
+        self,
+        rating,
+        policy,
+        share,
+        major,
+        minor,
+    ):
+        labels = [
+            ModuleLabel(
+                label=label,
+                weight=weight,
+                points={Aspect.ENTROPY: weight},
+            )
+            for label, weight in zip(
+                (Label.UNTESTED, Label.CORE_DEPENDENCY, Label.LARGE_MODULE, Label.INTRICATE_LOGIC),
+                (60.0, 30.0, 4.0, 0.0),
+            )
+        ]
+        card = module_card(
+            rating.model_copy(update={"labels": labels}),
+            set(),
+            policy.model_copy(update={"card_minor_share": share}),
+        )
+        assert [label.weight for label in card.labels] == major
+        assert [label.weight for label in card.minor] == minor
 
     def test_the_untested_functions_are_capped_largest_first(
         self,

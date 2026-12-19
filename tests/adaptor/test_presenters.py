@@ -7,6 +7,8 @@ from fathom.adaptor.presenters import (
     MarkdownAtlasPresenter,
     MarkdownReportPresenter,
     SvgDiagramPresenter,
+    aspect_table,
+    bar,
     squarify,
 )
 from fathom.domain.view import Template
@@ -25,6 +27,45 @@ class TestSquarify:
         rects = squarify([("a", 6000.0), ("b", 3000.0), ("c", 1000.0)], 0, 0, 100, 100)
         assert len(rects) == 3
         assert sum(width * height for payload, left, top, width, height in rects) == pytest.approx(10000.0)
+
+
+class TestBar:
+    """A score or a label's points as a bar of Unicode blocks, 20 full blocks for 100, then the number."""
+
+    @pytest.mark.parametrize(
+        ("points", "text"),
+        [
+            (100, "`████████████████████` 100"),
+            (60, "`████████████` 60"),
+            (62.3, "`████████████▌` 62.3"),
+            (2.5, "`▌` 2.5"),
+            (0.7, "`▏` 0.7"),
+            (0, "0"),
+            (0.3, "0.3"),
+        ],
+        ids=["full", "whole", "eighths", "half-block", "one-eighth", "zero", "too-small-to-draw"],
+    )
+    def test_the_bar(
+        self,
+        points,
+        text,
+    ):
+        assert bar(points) == text
+
+
+@pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
+class TestAspectTable:
+    """A card's aspects: each score as a bar, N/A when the aspect doesn't apply."""
+
+    def test_each_aspect_is_a_row(
+        self,
+        rating,
+    ):
+        scores = rating.scores.model_copy(update={"entropy": None, "unverified": 50})
+        text = aspect_table(scores)
+        assert "| Entropy | N/A |" in text
+        assert "| Unverified | `██████████` 50 |" in text
+        assert len(text.splitlines()) == 6
 
 
 @pytest.mark.parametrize("ratings", [lf("mixed_ratings")], indirect=True, ids=["mixed"])
