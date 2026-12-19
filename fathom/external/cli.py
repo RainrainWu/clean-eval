@@ -40,6 +40,7 @@ from fathom.external.git import GitGateway
 from fathom.external.github_actions import GitHubActionsGateway
 from fathom.external.language_profiles import PROFILES
 from fathom.external.languages import LanguageGateway
+from fathom.external.templates import TemplateGateway
 from fathom.settings import (
     ATLAS_FOLDER,
     DIAGRAM_PATH,
@@ -75,6 +76,7 @@ from fathom.use_cases.store import (
 )
 
 FS, ENV, CLOCK = FileSystemGateway(), EnvironmentGateway(), ClockGateway()
+RENDERER = TemplateGateway()
 LANGUAGES = tuple(
     LanguageGateway(
         profile,
@@ -110,15 +112,21 @@ def coverage_report() -> CoverageReport:
 
 
 def diagram_presenter() -> DiagramPresenter:
-    return SvgDiagramPresenter()
+    return SvgDiagramPresenter(
+        RENDERER,
+    )
 
 
 def report_presenter() -> ReportPresenter:
-    return MarkdownReportPresenter()
+    return MarkdownReportPresenter(
+        RENDERER,
+    )
 
 
 def atlas_presenter() -> AtlasPresenter:
-    return MarkdownAtlasPresenter()
+    return MarkdownAtlasPresenter(
+        RENDERER,
+    )
 
 
 def runner_for(

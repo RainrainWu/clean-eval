@@ -1,0 +1,3 @@
+<g><title>$name: overall $overall ($band), $loc lines. $detail$why</title>
+<rect x="$x" y="$y" width="$width" height="$height" rx="4" fill="$colour" fill-opacity="$opacity" stroke="$colour" stroke-width="2"/>
+$caption</g>

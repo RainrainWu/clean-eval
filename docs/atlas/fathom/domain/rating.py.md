@@ -12,7 +12,7 @@
 | `untested` | 62.3 | Unverified 100.0 | 4 | 0 of 4 functions linked to tests |
 | `core-dependency` | 13.8 | Business Impact 54.5, Side Effects & Reversibility 30.0 | 7 | 7 modules depend on it |
 | `silent-failures` | 2.5 | Entropy 20.0 | 2 | 0 broad and 2 swallowed exception handlers |
-| `large-module` | 1.5 | Business Impact 5.9 | 351 | 5% of the repository's code |
+| `large-module` | 1.5 | Business Impact 5.8 | 351 | 5% of the repository's code |
 | `intricate-logic` | 0.4 | Entropy 3.1 | 0 | 0 of 4 functions over complexity 15, mean 6.5 |
 
 ## Files

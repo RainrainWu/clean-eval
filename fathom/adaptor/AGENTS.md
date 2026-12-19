@@ -1,7 +1,7 @@
 # fathom/adaptor
 
-The presenters, in `presenters.py`. They implement the presenter interfaces of `fathom/use_cases/interfaces.py`, filling
-the templates of `templates.py`.
+The presenters, in `presenters.py`. They implement the presenter interfaces of `fathom/use_cases/interfaces.py`: each
+turns domain models into a view (`domain/view.py`) and hands it to the `Renderer` it is built with.
 
 | Presenter | Renders |
 |---|---|
@@ -13,9 +13,10 @@ The shared colours and bands, and the squarified treemap layout (`squarify`), si
 
 ## Rules
 
-- **Rendering only, no I/O.** A presenter returns text; the use case writes it.
-- **An output's shape is a template** in `templates.py`: a string with named fields, read top to bottom as the text it
-  produces. A presenter fills it with values; small fragments are f-strings, and `join` only puts rendered items together.
+- **Data conversion only, no I/O.** A presenter builds a view, the renderer fills it, and the use case writes the text.
+- **An output's shape is a template file** in `fathom/external/templates/`, with `$name` fields. A view names the
+  template and gives each field as text (numbers formatted, names escaped), a nested view or a list of views. Small
+  fragments (a table cell, a list line) stay f-strings.
 - **Escape every name.** Module names are repository paths and can hold `<`, `&`, `|`, spaces or parentheses, in
   text and in link targets.
 - **Keep the markers.** The README block keeps the start and end markers and the fingerprint comment of
@@ -27,14 +28,14 @@ The shared colours and bands, and the squarified treemap layout (`squarify`), si
 
 ## Tests
 
-`tests/adaptor/test_presenters.py`.
+`tests/adaptor/test_presenters.py` checks the views against a recording renderer;
+`tests/external/test_templates.py` checks the text they render to.
 
 <!-- fathom:agents:start -->
 The presenters, which render a rated heat map as the SVG treemap, the Markdown summary, the atlas cards and index, and each folder's AGENTS.md risk map.
 
 | Module | Risk | What drives it |
 |---|---|---|
-| [`presenters.py`](../../docs/atlas/fathom/adaptor/presenters.py.md) | 🟠 High 54 | `untested`, `core-dependency`, `large-module` |
-| [`templates.py`](../../docs/atlas/fathom/adaptor/templates.py.md) | 🟢 Low 17 | `core-dependency` |
+| [`presenters.py`](../../docs/atlas/fathom/adaptor/presenters.py.md) | 🟠 High 50 | `untested`, `core-dependency`, `narrow-tests` |
 | [`__init__.py`](../../docs/atlas/fathom/adaptor/__init__.py.md) | 🟢 Low 10 |  |
 <!-- fathom:agents:end -->

@@ -15,6 +15,7 @@ One public `*Gateway` class per external dependency, holding all there is to kno
 | `languages.py` | source code as text, through its language's profile: lines, functions, test code, imports by path |
 | `language_profiles.py` | (no gateway) each language's regexes; a new language is a new profile |
 | `filesystem.py` | files |
+| `templates.py` | the template files in `templates/`, filled with `string.Template` from a view |
 | `environment.py` | environment variables, what a secret looks like, and the clock |
 
 - **One interface each,** from `fathom/use_cases/interfaces.py`, and nothing public beyond it. `SourceLanguage`'s
@@ -71,6 +72,7 @@ The gateways to git, GitHub Actions, Claude Code, coverage reports, source langu
 | [`claude_code.py`](../../docs/atlas/fathom/external/claude_code.py.md) | 🟡 Moderate 32 | `untested`, `narrow-tests`, `core-dependency` |
 | [`languages.py`](../../docs/atlas/fathom/external/languages.py.md) | 🟡 Moderate 26 | `untested`, `narrow-tests`, `core-dependency` |
 | [`environment.py`](../../docs/atlas/fathom/external/environment.py.md) | 🟢 Low 24 | `untested`, `core-dependency`, `narrow-tests` |
+| [`templates.py`](../../docs/atlas/fathom/external/templates.py.md) | 🟢 Low 24 | `untested`, `core-dependency`, `narrow-tests` |
 | [`language_profiles.py`](../../docs/atlas/fathom/external/language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |
 | [`github_actions.py`](../../docs/atlas/fathom/external/github_actions.py.md) | 🟢 Low 16 | `untested`, `narrow-tests`, `core-dependency` |
 | [`git.py`](../../docs/atlas/fathom/external/git.py.md) | 🟢 Low 15 | `untested`, `narrow-tests`, `core-dependency` |

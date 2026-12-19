@@ -26,6 +26,7 @@ from fathom.external.filesystem import FileSystemGateway
 from fathom.external.git import GitGateway
 from fathom.external.language_profiles import PYTHON
 from fathom.external.languages import LanguageGateway
+from fathom.external.templates import TemplateGateway
 from fathom.use_cases.interfaces import Environment
 from tests.external.fakes import (
     ClaudeProcess,
@@ -884,3 +885,9 @@ def rust_nested_modules():
         "src/a/inner.rs": "use super::super::b::g;\npub fn f() {}\n",
         "src/b/mod.rs": "pub fn g() {}\n",
     }
+
+
+@pytest.fixture
+def renderer():
+    """The real TemplateGateway, over fathom's own template files."""
+    return TemplateGateway()

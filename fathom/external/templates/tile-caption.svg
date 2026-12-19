@@ -1,0 +1,2 @@
+<text class="t" x="$x" y="$name_y" font-size="13" font-weight="600">$name</text>
+<text class="t" x="$x" y="$score_y" font-size="12">$glyph $overall · $loc</text>

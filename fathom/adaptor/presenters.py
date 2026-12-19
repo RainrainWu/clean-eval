@@ -1,30 +1,15 @@
-"""The presenters: the SVG treemap and README block, the Markdown summary, and the atlas; rendering only."""
+"""The presenters: the views of the SVG treemap and README block, the Markdown summary and the atlas, rendered."""
 
-from collections.abc import Sequence
-from typing import Optional
+from collections.abc import (
+    Mapping,
+    Sequence,
+)
+from typing import (
+    Optional,
+    Union,
+)
 from xml.sax.saxutils import escape
 
-from fathom.adaptor.templates import (
-    AGENTS_SECTION,
-    ATLAS_INDEX,
-    CARD,
-    CARD_TESTS,
-    EMPTY_REPORT,
-    FILE_TABLE_HEAD,
-    FUNCTION_TABLE_HEAD,
-    LABEL_TABLE_HEAD,
-    README_BLOCK,
-    REPORT,
-    REPORT_COLUMNS,
-    REPORT_HEAD,
-    RISK_TABLE_HEAD,
-    RISKIEST,
-    SVG,
-    TILE,
-    TILE_CAPTION,
-    TILE_TITLE,
-    UNTESTED_FUNCTIONS,
-)
 from fathom.domain.atlas import (
     AgentsRow,
     AgentsSection,
@@ -46,9 +31,14 @@ from fathom.domain.rating import (
     ModuleRating,
     Scores,
 )
+from fathom.domain.view import (
+    Template,
+    View,
+)
 from fathom.use_cases.interfaces import (
     AtlasPresenter,
     DiagramPresenter,
+    Renderer,
     ReportPresenter,
 )
 from fathom.use_cases.rules.agents import AGENTS_MARKERS
@@ -128,6 +118,11 @@ WIDTH, HEIGHT = 960, 540
 TEXT_MIN_W, TEXT_MIN_H = 96, 44
 COLUMNS = tuple((aspect.score_key, aspect.label) for aspect in Aspect)
 TOP = 10
+REPORT_COLUMNS = ("Module", "Overall", *(aspect.label for aspect in Aspect), "Lines", "Why")
+RISK_TABLE_HEAD = ("Module", "Risk", "What drives it")
+LABEL_TABLE_HEAD = ("Label", "Overall points", "Aspect points", "Count", "Evidence")
+FILE_TABLE_HEAD = ("File", "Lines")
+FUNCTION_TABLE_HEAD = ("Function", "Where", "Lines", "Complexity")
 LINK_ESCAPES = (("%", "%25"), (" ", "%20"), ("(", "%28"), (")", "%29"), ("<", "%3C"), (">", "%3E"), ("|", "%7C"))
 
 
@@ -224,46 +219,66 @@ def tile(
     top: float,
     width: float,
     height: float,
-) -> str:
+) -> View:
     """A tile of the treemap: its tooltip, its rectangle and, when it has room, its name and score."""
     name = band_label(module.scores.overall)
     colour, _, glyph = BAND_STYLE[name]
     why = ", ".join(top_labels(module))
-    title = TILE_TITLE.format(
-        name=escape(module.name),
-        overall=module.scores.overall,
-        band=name,
-        loc=module.loc,
-        detail=escape(aspect_scores(module.scores)),
-        why=escape(f". Why: {why}") if why else "",
-    )
-    caption = ""
+    caption: list[View] = []
     if width >= TEXT_MIN_W and height >= TEXT_MIN_H:
         short = "/".join(module.name.split("/")[-2:])
         room = max(int((width - 16) / 7), 4)
         short = short if len(short) <= room else short[: room - 1] + "…"
-        caption = TILE_CAPTION.format(
-            x=left + 10,
-            name_y=top + 22,
-            score_y=top + 39,
-            name=escape(short),
-            glyph=glyph,
-            overall=module.scores.overall,
-            loc=format_loc(module.loc),
-        )
-    return TILE.format(
-        title=title,
-        x=left + 2,
-        y=top + 2,
-        width=max(width - 4, 1),
-        height=max(height - 4, 1),
-        colour=colour,
-        opacity=TILE_OPACITY,
-        caption=caption,
+        fields = {
+            "x": f"{left + 10:.1f}",
+            "name_y": f"{top + 22:.1f}",
+            "score_y": f"{top + 39:.1f}",
+            "name": escape(short),
+            "glyph": glyph,
+            "overall": str(module.scores.overall),
+            "loc": format_loc(module.loc),
+        }
+        caption.append(view(Template.TILE_CAPTION, fields))
+    fields = {
+        "name": escape(module.name),
+        "overall": str(module.scores.overall),
+        "band": name,
+        "loc": str(module.loc),
+        "detail": escape(aspect_scores(module.scores)),
+        "why": escape(f". Why: {why}") if why else "",
+        "x": f"{left + 2:.1f}",
+        "y": f"{top + 2:.1f}",
+        "width": f"{max(width - 4, 1):.1f}",
+        "height": f"{max(height - 4, 1):.1f}",
+        "colour": colour,
+        "opacity": str(TILE_OPACITY),
+        "caption": caption,
+    }
+    return view(Template.TILE, fields)
+
+
+def view(
+    template: Template,
+    fields: Mapping[str, Union[str, View, list[View]]],
+) -> View:
+    """The view that fills `template` with `fields`."""
+    return View(
+        template=template,
+        fields=dict(fields),
     )
 
 
-class SvgDiagramPresenter(DiagramPresenter):
+class Rendered:
+    """A presenter that hands the views it builds to a renderer."""
+
+    def __init__(
+        self,
+        renderer: Renderer,
+    ) -> None:
+        self.renderer = renderer
+
+
+class SvgDiagramPresenter(Rendered, DiagramPresenter):
     def svg(
         self,
         heatmap: Heatmap,
@@ -273,15 +288,16 @@ class SvgDiagramPresenter(DiagramPresenter):
         weights = [max(module.loc, total * MIN_TILE_SHARE) for module in modules]
         scale = WIDTH * HEIGHT / (sum(weights) or 1)
         rects = squarify([(module, weight * scale) for module, weight in zip(modules, weights)], 0, 0, WIDTH, HEIGHT)
-        return SVG.format(
-            width=WIDTH,
-            height=HEIGHT,
-            repo=escape(heatmap.repo),
-            sha=escape(heatmap.sha),
-            text=DIAGRAM_TEXT,
-            backing=DIAGRAM_BACKING,
-            tiles="".join(tile(*rect) for rect in rects),
-        )
+        fields = {
+            "width": str(WIDTH),
+            "height": str(HEIGHT),
+            "repo": escape(heatmap.repo),
+            "sha": escape(heatmap.sha),
+            "text": DIAGRAM_TEXT,
+            "backing": DIAGRAM_BACKING,
+            "tiles": [tile(*rect) for rect in rects],
+        }
+        return self.renderer.render(view(Template.HEATMAP, fields))
 
     def readme_block(
         self,
@@ -290,18 +306,19 @@ class SvgDiagramPresenter(DiagramPresenter):
         fingerprint: str,
     ) -> str:
         riskiest = riskiest_lines(heatmap)
-        return README_BLOCK.format(
-            start=MARKERS[0],
-            end=MARKERS[1],
-            fingerprint=fingerprint,
-            repo=heatmap.repo,
-            sha=heatmap.sha,
-            ref=heatmap.ref,
-            generated_at=heatmap.generated_at,
-            image=image_link,
-            riskiest=RISKIEST.format(lines="\n".join(riskiest)) if riskiest else "",
-            legend=legend(),
-        )
+        fields = {
+            "start": MARKERS[0],
+            "end": MARKERS[1],
+            "fingerprint": fingerprint,
+            "repo": heatmap.repo,
+            "sha": heatmap.sha,
+            "ref": heatmap.ref,
+            "generated_at": heatmap.generated_at,
+            "image": image_link,
+            "riskiest": [view(Template.RISKIEST, {"lines": "\n".join(riskiest)})] if riskiest else [],
+            "legend": legend(),
+        }
+        return self.renderer.render(view(Template.README_BLOCK, fields))
 
 
 def score_cell(
@@ -310,23 +327,23 @@ def score_cell(
     return f"{band_icon('N/A')} N/A" if score is None else f"{band_icon(band(score))} {score}"
 
 
-class MarkdownReportPresenter(ReportPresenter):
+class MarkdownReportPresenter(Rendered, ReportPresenter):
     def report(
         self,
         heatmap: Heatmap,
     ) -> str:
         modules = sorted(heatmap.modules, key=lambda module: (-module.scores.overall, module.name))
-        head = REPORT_HEAD.format(
-            repo=heatmap.repo,
-            ref=heatmap.ref,
-            sha=heatmap.sha,
-            generated_at=heatmap.generated_at,
-            modules=len(modules),
-            loc=heatmap.loc_total,
-            judged=f" · {heatmap.judged_modules} levelled by a read-through" if heatmap.judged_modules else "",
-        )
+        head = {
+            "repo": heatmap.repo,
+            "ref": heatmap.ref,
+            "sha": heatmap.sha,
+            "generated_at": heatmap.generated_at,
+            "modules": str(len(modules)),
+            "loc": str(heatmap.loc_total),
+            "judged": f" · {heatmap.judged_modules} levelled by a read-through" if heatmap.judged_modules else "",
+        }
         if not modules:
-            return EMPTY_REPORT.format(head=head)
+            return self.renderer.render(view(Template.EMPTY_REPORT, head))
         rows = [
             (
                 markdown_name(module.name),
@@ -338,13 +355,13 @@ class MarkdownReportPresenter(ReportPresenter):
             for module in modules[:TOP]
         ]
         more = len(modules) - TOP
-        return REPORT.format(
-            head=head,
-            table=table(REPORT_COLUMNS, rows),
-            more=f"\n\n_{more} more modules in the full heat map._" if more > 0 else "",
-            legend=legend(),
-            notes=f"\n\nNotes: {'; '.join(heatmap.notes)}." if heatmap.notes else "",
-        )
+        fields = head | {
+            "table": table(REPORT_COLUMNS, rows),
+            "more": f"\n\n_{more} more modules in the full heat map._" if more > 0 else "",
+            "legend": legend(),
+            "notes": f"\n\nNotes: {'; '.join(heatmap.notes)}." if heatmap.notes else "",
+        }
+        return self.renderer.render(view(Template.REPORT, fields))
 
 
 def link_target(
@@ -419,23 +436,25 @@ def function_table(
 
 def card_tests(
     card: ModuleCard,
-) -> str:
+) -> dict[str, Union[str, list[View]]]:
+    """The fields of a card's Tests section: what its tests reach, and the functions none reaches."""
     tests = card.tests
     scales = ", ".join(f"{scale} {count}" for scale, count in sorted(tests.scales.items()))
-    untested = ""
+    untested: list[View] = []
     if card.untested:
         more = f"\n\n_{card.more_untested} more._" if card.more_untested else ""
-        untested = UNTESTED_FUNCTIONS.format(table=function_table(card.untested), more=more)
-    return CARD_TESTS.format(
-        reached=tests.tested,
-        functions=tests.functions,
-        coverage=f" ({tests.coverage}%)" if tests.coverage is not None else "",
-        files=tests.files,
-        loc=tests.loc,
-        ratio=tests.ratio,
-        scales=f"\n- By scale: {scales}." if tests.scales else "",
-        untested=untested,
-    )
+        fields = {"table": function_table(card.untested), "more": more}
+        untested.append(view(Template.UNTESTED_FUNCTIONS, fields))
+    return {
+        "reached": str(tests.tested),
+        "functions": str(tests.functions),
+        "coverage": f" ({tests.coverage}%)" if tests.coverage is not None else "",
+        "test_files": str(tests.files),
+        "test_loc": str(tests.loc),
+        "ratio": f"{tests.ratio:.2f}",
+        "scales": f"\n- By scale: {scales}." if tests.scales else "",
+        "untested": untested,
+    }
 
 
 def index_cell(
@@ -466,45 +485,48 @@ def agents_row(
     return linked_name(row.name, row.link), risk, code_list([label.value for label, _ in row.labels])
 
 
-class MarkdownAtlasPresenter(AtlasPresenter):
+class MarkdownAtlasPresenter(Rendered, AtlasPresenter):
     def card(
         self,
         card: ModuleCard,
     ) -> str:
-        return CARD.format(
-            marker=CARD_MARKER,
-            name=markdown_name(card.module),
-            scores=scores_line(card.scores),
-            index=link_target(card_link(card.path, INDEX)),
-            why=label_table(card.labels),
-            files=file_table(card),
-            depends_on=card_links(card.depends_on),
-            dependents=card_links(card.dependents),
-            tests=card_tests(card),
-            hot_spots=function_table(card.hot_spots) if card.hot_spots else "No functions.",
-        )
+        fields = {
+            "marker": CARD_MARKER,
+            "name": markdown_name(card.module),
+            "scores": scores_line(card.scores),
+            "index": link_target(card_link(card.path, INDEX)),
+            "why": label_table(card.labels),
+            "files": file_table(card),
+            "depends_on": card_links(card.depends_on),
+            "dependents": card_links(card.dependents),
+            **card_tests(card),
+            "hot_spots": function_table(card.hot_spots) if card.hot_spots else "No functions.",
+        }
+        return self.renderer.render(view(Template.CARD, fields))
 
     def index(
         self,
         index: AtlasIndex,
     ) -> str:
-        return ATLAS_INDEX.format(
-            fingerprint=index.fingerprint,
-            repo=index.repo,
-            ref=index.ref,
-            sha=index.sha,
-            generated_at=index.generated_at,
-            table=table(RISK_TABLE_HEAD, [index_row(row) for row in index.rows]),
-            legend=legend(),
-        )
+        fields = {
+            "fingerprint": index.fingerprint,
+            "repo": index.repo,
+            "ref": index.ref,
+            "sha": index.sha,
+            "generated_at": index.generated_at,
+            "table": table(RISK_TABLE_HEAD, [index_row(row) for row in index.rows]),
+            "legend": legend(),
+        }
+        return self.renderer.render(view(Template.ATLAS_INDEX, fields))
 
     def agents_section(
         self,
         section: AgentsSection,
     ) -> str:
-        return AGENTS_SECTION.format(
-            start=AGENTS_MARKERS[0],
-            end=AGENTS_MARKERS[1],
-            summary=f"{section.summary}\n\n" if section.summary else "",
-            table=table(RISK_TABLE_HEAD, [agents_row(row) for row in section.rows]),
-        )
+        fields = {
+            "start": AGENTS_MARKERS[0],
+            "end": AGENTS_MARKERS[1],
+            "summary": f"{section.summary}\n\n" if section.summary else "",
+            "table": table(RISK_TABLE_HEAD, [agents_row(row) for row in section.rows]),
+        }
+        return self.renderer.render(view(Template.AGENTS_SECTION, fields))

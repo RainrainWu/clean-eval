@@ -13,7 +13,7 @@ report say as domain models. `UseCasesHoldInterfacesAndFunctions` (`tests/test_a
 
 **Interfaces and who implements them:**
 - `fathom/external/` gateways: `Git`, `FileSystem`, `CoverageReport`, `SourceLanguage`, `Agent`, `Environment`,
-  `Clock`, `Runner`.
+  `Clock`, `Runner`, `Renderer`.
 - `fathom/adaptor/` presenters: `DiagramPresenter`, `ReportPresenter`, `AtlasPresenter`.
 - `fathom/external/cli.py`: `RunLog`, a CI run's log.
 
