@@ -24,7 +24,11 @@ from fathom.domain.run import (
 from fathom.external.claude_code import ClaudeCodeGateway
 from fathom.external.filesystem import FileSystemGateway
 from fathom.external.git import GitGateway
-from fathom.external.language_profiles import PYTHON
+from fathom.external.language_profiles import (
+    GO,
+    PYTHON,
+    RUST,
+)
 from fathom.external.languages import LanguageGateway
 from fathom.external.templates import TemplateGateway
 from fathom.use_cases.interfaces import Environment
@@ -926,3 +930,36 @@ def python_classes():
 def python_path_strings():
     """Python source whose strings name a Python file, a nested one in a docstring, and a Go file."""
     return '"""Tests of fathom/external/git.py."""\n\nSCRIPT = "scripts/check.py"\nOTHER = "main.go"\n'
+
+
+@pytest.fixture
+def python_subclasses():
+    """Python source: `Child` extends `Base`, which has the constructor; `Loose` extends a class from elsewhere."""
+    return (
+        "class Base:\n"
+        "    def __init__(self, x):\n"
+        "        self.x = x\n\n\n"
+        "class Child(base.Mixin, Base):\n"
+        "    def run(self):\n"
+        "        return self.x\n\n\n"
+        "class Loose(object):\n"
+        "    def go(self):\n"
+        "        pass\n"
+    )
+
+
+@pytest.fixture
+def explained_swallows(
+    request,
+):
+    """(profile, source with one swallowed error explained by a comment and one not), by `request.param`'s language."""
+    sources = {
+        "python": (
+            PYTHON,
+            "def a():\n    try:\n        f()\n    except KeyError:  # a missing key means none\n        pass\n"
+            "    try:\n        g()\n    except KeyError:\n        pass\n",
+        ),
+        "go": (GO, 'package a\n\nfunc a() {\n\t_ = f() // the error is logged by f\n\t_ = g()\n\tprint("#")\n}\n'),
+        "rust": (RUST, "fn a() {\n    let _ = f(); // f only fails when closed\n    let _ = g();\n}\n"),
+    }
+    return sources[request.param]
