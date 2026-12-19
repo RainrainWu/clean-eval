@@ -1,6 +1,6 @@
 [project]
 name = "fathom"
-version = "3.1.0"
+version = "3.1.1"
 description = "A repository atlas for people and agents: a map of every nested module, and what it does that makes it risky to change."
 readme = "README.md"
 requires-python = ">=3.15"
