@@ -145,6 +145,7 @@ A repository tunes the numbers above in `.fathom/risk-model.json`: a JSON object
 `_` are comments). Every value is checked; an unknown key or a v1-model file (`window_days`, `likelihood_weights`, ...)
 is refused with a message. It is tuned by hand.
 Example: `{"business_weights": {"dependents": 0.4}, "depth": 4}`.
+`card_functions` (default 5) is how many untested functions and hot spots a module's card lists, each.
 
 ### Rating only some paths of a large code base
 

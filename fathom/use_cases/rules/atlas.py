@@ -45,8 +45,6 @@ INDEX_FINGERPRINT = re.compile(r"<!-- fathom:atlas fingerprint=([0-9a-f]{12}) --
 SUMMARY_LINE = re.compile(r"^> (.+)$", re.MULTILINE)
 ROOT_KEY = "."
 CARD_FILES = 20
-CARD_UNTESTED = 20
-HOT_SPOTS = 5
 
 
 def card_path(
@@ -96,7 +94,7 @@ def hot_spots(
             function.file,
             function.line,
         ),
-    )[:HOT_SPOTS]
+    )[: policy.card_functions]
 
 
 def module_card(
@@ -121,8 +119,8 @@ def module_card(
         depends_on=linked(module.depends_on, path, carded),
         dependents=linked(module.dependents, path, carded),
         tests=module.tests,
-        untested=untested[:CARD_UNTESTED],
-        more_untested=max(len(untested) - CARD_UNTESTED, 0),
+        untested=untested[: policy.card_functions],
+        more_untested=max(len(untested) - policy.card_functions, 0),
         hot_spots=hot_spots(module.functions, policy),
     )
 

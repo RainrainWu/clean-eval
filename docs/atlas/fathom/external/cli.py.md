@@ -61,23 +61,8 @@ Functions no test reaches, largest first:
 | `run_atlas` | `fathom/external/cli.py:190` | 24 | 1 |
 | `action` | `fathom/external/cli.py:499` | 23 | 4 |
 | `print_atlas_outcome` | `fathom/external/cli.py:442` | 16 | 5 |
-| `agent_for` | `fathom/external/cli.py:143` | 15 | 1 |
-| `action_help` | `fathom/external/cli.py:168` | 11 | 7 |
-| `print_readme_outcome` | `fathom/external/cli.py:430` | 10 | 3 |
-| `runner_for` | `fathom/external/cli.py:132` | 9 | 1 |
-| `step` | `fathom/external/cli.py:224` | 8 | 2 |
-| `repository_options` | `fathom/external/cli.py:276` | 8 | 1 |
-| `git` | `fathom/external/cli.py:100` | 6 | 1 |
-| `run_settings` | `fathom/external/cli.py:160` | 6 | 2 |
-| `heatmap_options` | `fathom/external/cli.py:286` | 6 | 1 |
-| `warning` | `fathom/external/cli.py:233` | 5 | 1 |
-| `show` | `fathom/external/cli.py:239` | 5 | 1 |
-| `show` | `fathom/external/cli.py:249` | 5 | 1 |
-| `main` | `fathom/external/cli.py:524` | 5 | 1 |
-| `coverage_report` | `fathom/external/cli.py:108` | 4 | 1 |
-| `diagram_presenter` | `fathom/external/cli.py:114` | 4 | 1 |
 
-_3 more._
+_18 more._
 
 ## Hot spots
 
