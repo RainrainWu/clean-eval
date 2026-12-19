@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `untested` | 42.7 | Unverified 73.8 | 24 | 3 of 27 functions linked to tests |
 | `core-dependency` | 3.6 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
-| `large-module` | 3.0 | Business Impact 7.8 | 457 | 7% of the repository's code |
+| `large-module` | 3.0 | Business Impact 7.6 | 457 | 7% of the repository's code |
 | `narrow-tests` | 2.9 | Unverified 5.0 |  | its linked tests reach one scale at most |
 | `tangled` | 0.5 | Entropy 7.0 | 16 | depends on 16 modules |
 | `writes-data` | 0.0 | Side Effects & Reversibility 3.4 | 2 | fathom/external/cli.py:417 |

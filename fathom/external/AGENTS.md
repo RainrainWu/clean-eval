@@ -69,7 +69,7 @@ The gateways to git, GitHub Actions, Claude Code, coverage reports, source langu
 | [`filesystem.py`](../../docs/atlas/fathom/external/filesystem.py.md) | 🟡 Moderate 35 | `untested`, `writes-data`, `narrow-tests` |
 | [`cobertura.py`](../../docs/atlas/fathom/external/cobertura.py.md) | 🟡 Moderate 33 | `untested`, `core-dependency`, `narrow-tests` |
 | [`claude_code.py`](../../docs/atlas/fathom/external/claude_code.py.md) | 🟡 Moderate 32 | `untested`, `narrow-tests`, `core-dependency` |
-| [`languages.py`](../../docs/atlas/fathom/external/languages.py.md) | 🟡 Moderate 27 | `untested`, `narrow-tests`, `core-dependency` |
+| [`languages.py`](../../docs/atlas/fathom/external/languages.py.md) | 🟡 Moderate 26 | `untested`, `narrow-tests`, `core-dependency` |
 | [`environment.py`](../../docs/atlas/fathom/external/environment.py.md) | 🟢 Low 24 | `untested`, `core-dependency`, `narrow-tests` |
 | [`language_profiles.py`](../../docs/atlas/fathom/external/language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |
 | [`github_actions.py`](../../docs/atlas/fathom/external/github_actions.py.md) | 🟢 Low 16 | `untested`, `narrow-tests`, `core-dependency` |
