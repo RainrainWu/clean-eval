@@ -19,7 +19,7 @@
 | 🧪 `untested` | `███████████▌` 57.8 | Unverified | 0 of 1 function linked to tests |
 | 💼 `core-dependency` | `█▍` 7.1 | Business Impact, Side Effects & Reversibility | 2 modules depend on it |
 
-Minor: 💼 `large-module` 0.7, 🌀 `tangled` 0.1.
+Minor: 💼 `large-module` 0.6, 🌀 `tangled` 0.1.
 
 ## Depends on
 

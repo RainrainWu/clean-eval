@@ -289,6 +289,9 @@ def tested_functions(
             for qual in syntax[target].defs:
                 if qual.split(".")[-1] in syntax[test].refs:
                     tested["%s::%s" % (target, qual)].add(test)
+            for command, function in syntax[target].commands.items():
+                if command in syntax[test].words:
+                    tested["%s::%s" % (target, function)].add(test)
     return tested
 
 

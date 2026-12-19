@@ -318,6 +318,44 @@ class TestNamedPaths:
         assert syntax.paths == frozenset({"fathom/external/git.py", "scripts/check.py"})
 
 
+class TestPythonCommands:
+    """A decorator that registers a command names it, and what a function's decorators call counts as its calls."""
+
+    def test_the_commands_and_their_functions(
+        self,
+        python_commands,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_commands)
+        assert syntax.commands == {"max-turns": "max_turns", "publish": "write"}
+
+    def test_a_function_calls_what_its_decorators_name(
+        self,
+        python_commands,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_commands)
+        assert syntax.calls == {"max_turns": frozenset({"cli", "usage", "options"}), "write": frozenset({"cli"})}
+
+    def test_the_single_words_its_strings_hold(
+        self,
+        python_word_strings,
+    ):
+        syntax = LanguageGateway(
+            PYTHON,
+        ).syntax(python_word_strings)
+        assert syntax.words == frozenset({"rate", "--depth", "2"})
+
+    @pytest.mark.parametrize("profile", [GO, RUST], ids=["go", "rust"])
+    def test_go_and_rust_have_no_commands(
+        self,
+        profile,
+    ):
+        assert profile.command is None
+
+
 @pytest.mark.parametrize("explained_swallows", ["python", "go", "rust"], indirect=True)
 class TestExplainedSwallows:
     """A swallowed error whose line carries a comment is explained, so it doesn't count as silent."""

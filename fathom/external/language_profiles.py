@@ -36,6 +36,8 @@ class Profile(NamedTuple):
     writes: tuple[WritePattern, ...]  # the calls that write outside the process, by kind
     constructor: Optional[str] = None  # the method that builds an instance, reached when another method is
     class_header: Optional[re.Pattern[str]] = None  # a class's first line: its `name`, and the `bases` it extends
+    decorator: Optional[re.Pattern[str]] = None  # a line that starts a decorator of the function below it
+    command: Optional[re.Pattern[str]] = None  # a decorator that makes its function a command, with its `name` if given
 
 
 SQL_WRITES = re.compile(
@@ -113,6 +115,8 @@ PYTHON = Profile(
     ),
     constructor="__init__",
     class_header=re.compile(r"^class\s+(?P<name>\w+)\s*(?:\((?P<bases>[^)]*)\))?\s*:"),
+    decorator=re.compile(r"^\s*@"),
+    command=re.compile(r"^\s*@(?:\w+\.)+command\b(?:\(\s*(?:name\s*=\s*)?[\"'](?P<name>[\w-]+)[\"'])?"),
 )
 
 GO = Profile(

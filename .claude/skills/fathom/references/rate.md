@@ -16,7 +16,8 @@ out (the 0.5 is `overall_peak_share`).
   is its folder), nearest the importer; a test is linked to a function when the test file reaches the function's file
   (one package-file hop) and names it. A test file also reaches a file whose path one of its strings names (a script
   it loads by path). A function that a reached function of its own file calls is reached too, and a Python method
-  reaches its class's `__init__`, or that of a base class defined in the same file. Rust's inline test code, from `#[cfg(test)]` to the end of the file, tests the
+  reaches its class's `__init__`, or that of a base class defined in the same file. A function also calls what its decorators name, and a
+  Python command (`@<group>.command`) is reached by a linked test whose strings name it (`"max-turns"` for `max_turns`). Rust's inline test code, from `#[cfg(test)]` to the end of the file, tests the
   functions of its own file that it names and counts as test code, not as the module's size. Generated code is left
   out: Go's `// Code generated ... DO NOT EDIT.` header, `*.pb.go`, `vendor/`; Rust's `// @generated` and `target/`.
 

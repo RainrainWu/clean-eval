@@ -19,7 +19,7 @@
 | 🧪 `untested` | `██▌` 12.4 | Unverified | 38 of 38 functions linked to tests |
 | 🧪 `narrow-tests` | `▋` 3.2 | Unverified | its linked tests reach one scale at most |
 | 💼 `core-dependency` | `▍` 2.1 | Business Impact, Side Effects & Reversibility | 1 module depends on it |
-| 💼 `large-module` | `▍` 1.9 | Business Impact | 8% of the repository's code |
+| 💼 `large-module` | `▍` 1.9 | Business Impact | 7% of the repository's code |
 
 Minor: 🌀 `tangled` 0.5.
 
