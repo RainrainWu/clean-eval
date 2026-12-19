@@ -201,7 +201,11 @@ def atlas_run():
         "FATHOM_OUTPUT_DIR": "/runner/temp/fathom",
         "FATHOM_USE_CLAUDE": "true",
         "FATHOM_INCLUDE": "src/**",
-        "FATHOM_MODEL": "claude-opus-5-5",
+        "FATHOM_EXCLUDE": "src/legacy/**",
+        "FATHOM_RISK_MODEL": "ci/risk-model.json",
+        "FATHOM_DEPTH": "2",
+        "FATHOM_MAX_MODULES": "30",
+        "FATHOM_CLAUDE_MODEL": "claude-opus-5-5",
         "FATHOM_MAX_TURNS": "9",
         "GITHUB_OUTPUT": "/runner/outputs",
         "GITHUB_STEP_SUMMARY": "/runner/summary.md",
@@ -919,6 +923,22 @@ def one_function_workspace():
 def two_modules_workspace():
     """A workspace's commits: one, of modules billing and users, ten lines each, and the owner's README and AGENTS.md."""
     return [{"message": "init", "files": {"src/billing/a.py": "1\n" * 10, "src/users/u.py": "2\n" * 10, **OWN_FILES}}]
+
+
+@pytest.fixture
+def shared_risk_model_workspace():
+    """Commits of billing, users and legacy, ten lines each, and a risk model in ci/ that rates only src/."""
+    return [
+        {
+            "message": "init",
+            "files": {
+                "src/billing/a.py": "1\n" * 10,
+                "src/users/u.py": "2\n" * 10,
+                "lib/legacy.py": "3\n" * 10,
+                "ci/risk-model.json": '{"include": ["src/*"]}',
+            },
+        }
+    ]
 
 
 @pytest.fixture

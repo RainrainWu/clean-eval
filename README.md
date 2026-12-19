@@ -43,11 +43,14 @@ fathom writes nothing outside the atlas folder. To point people and agents at it
 
 | To | Set |
 |---|---|
-| tune the risk model | `.fathom/risk-model.json` ([contract](.claude/skills/fathom/references/rate.md)) |
+| tune the risk model | `.fathom/risk-model.json` ([contract](.claude/skills/fathom/references/rate.md)), or `risk-model`: another file |
 | rate only some paths | `include`: globs, one per line |
+| leave paths out | `exclude`: globs, one per line, added to the risk model's |
+| size the modules | `depth` (levels of folders) and `max-modules`, instead of the risk model's |
 | move the atlas | `atlas`: a folder (default `docs/atlas`) |
 | read test coverage | `coverage-report`, when the report is not `coverage.xml`, `coverage.out` or `cover.out` at the root or one level below |
 | let Claude level the aspects | `use-claude: "true"`, with `anthropic-api-key`, `claude-code-oauth-token` or keyless credentials |
+| tune the agent | `claude-model`, `max-turns`, `extra-prompt`, `claude-code-version` |
 
 - [`action.yml`](action.yml) lists every input and output.
 - **Coverage:** run the tests first, with pytest-cov (`--cov-report=xml`), `go test -coverprofile=coverage.out` or

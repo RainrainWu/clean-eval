@@ -306,7 +306,7 @@ class TestRun:
     "environ",
     [
         lfc(
-            lambda variables: {**variables, "FATHOM_MODEL": "claude-opus-5-5", "FATHOM_MAX_TURNS": "9"},
+            lambda variables: {**variables, "FATHOM_CLAUDE_MODEL": "claude-opus-5-5", "FATHOM_MAX_TURNS": "9"},
             lf("agent_variables"),
         )
     ],

@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/use_cases`
 
-🟠 **High 60** · 2546 lines in 10 files
+🟠 **High 60** · 2567 lines in 10 files
 
 | Aspect | Score |
 |---|---|
@@ -18,8 +18,9 @@
 |---|---|---|---|
 | 💼 `core-dependency` | `██████▊` 33.7 | Business Impact, Side Effects & Reversibility | 13 modules depend on it |
 | 💼 `large-module` | `███▍` 16.9 | Business Impact | 40% of the repository's code |
+| 🧪 `untested` | `▋` 3.0 | Unverified | 152 of 197 functions linked to tests |
 
-Minor: 🧪 `untested` 2.9, 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
+Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 1.3, 🌀 `silent-failures` 0.7, 🌀 `intricate-logic` 0.5.
 
 ## Depends on
 
@@ -49,21 +50,21 @@ Minor: 🧪 `untested` 2.9, 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests`
 
 ## Tests
 
-- 152 of 196 functions are reached by a test (78%).
-- 17 linked test files, 3133 lines (1.23 per source line).
+- 152 of 197 functions are reached by a test (77%).
+- 17 linked test files, 3135 lines (1.22 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `run_heatmap_action` | `fathom/use_cases/heatmap.py:778` | 33 | 2 |
+| `run_heatmap_action` | `fathom/use_cases/heatmap.py:797` | 37 | 1 |
 | `publish_heatmap` | `fathom/use_cases/heatmap.py:748` | 28 | 4 |
+| `action_policy` | `fathom/use_cases/heatmap.py:778` | 17 | 4 |
 | `level_with_the_agent` | `fathom/use_cases/heatmap.py:732` | 14 | 2 |
 | `write_run_output` | `fathom/use_cases/store.py:75` | 9 | 2 |
-| `clear_path` | `fathom/use_cases/store.py:86` | 9 | 4 |
 
-_39 more._
+_40 more._
 
 ## Hot spots
 

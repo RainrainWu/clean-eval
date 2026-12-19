@@ -159,4 +159,5 @@ line.
 `include` is a list of globs of source paths (`["services/billing/*", "libs/core/*"]`); when it is set, only matching
 files are rated, and `exclude` then drops files within them. Code outside the scope is not rated or drawn, but the
 modules it imports still count it as a dependent (Business Impact), and the heat map's notes state the scope. The
-action's `include` input replaces it for that run.
+action's `include` input replaces it for that run, and its `exclude` input adds to `exclude`. The action reads this
+file, or the one its `risk-model` input names; its `depth` and `max-modules` inputs replace those two fields.

@@ -17,7 +17,7 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `█▏` 5.9 | Business Impact, Side Effects & Reversibility | 1 module depends on it |
-| 💼 `large-module` | `▉` 4.4 | Business Impact | 6% of the repository's code |
+| 💼 `large-module` | `▉` 4.3 | Business Impact | 6% of the repository's code |
 | 🧪 `narrow-tests` | `▎` 1.0 | Unverified | its linked tests reach one scale at most |
 | 🌀 `intricate-logic` | `▏` 0.8 | Entropy | 1 of 38 functions over complexity 15, mean 4.0 |
 
@@ -36,7 +36,7 @@ Minor: 🌀 `tangled` 0.4.
 ## Tests
 
 - 38 of 38 functions are reached by a test (100%).
-- 3 linked test files, 620 lines (1.56 per source line).
+- 3 linked test files, 622 lines (1.56 per source line).
 - By scale: unit 3.
 
 ## Hot spots
