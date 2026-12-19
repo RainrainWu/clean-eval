@@ -10,7 +10,7 @@
 | Label | Overall points | Aspect points | Count | Evidence |
 |---|---|---|---|---|
 | `untested` | 55.5 | Unverified 100.0 | 5 | 0 of 5 functions linked to tests |
-| `core-dependency` | 5.0 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
+| `core-dependency` | 5.0 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 module depends on it |
 
 ## Files
 

@@ -132,6 +132,19 @@ def functions(
     return found
 
 
+def calls_within(
+    code: str,
+    found: list[tuple[str, int, int]],
+) -> dict[str, frozenset[str]]:
+    """{each function's name: the other functions of `code` its body names}; functions sharing a name are merged."""
+    lines, names = code.splitlines(), {name for name, _, _ in found}
+    calls = defaultdict(set)
+    for name, first, last in found:
+        body = "\n".join(lines[first + 1 : last + 1])
+        calls[name] |= (names & set(IDENTIFIER.findall(body))) - {name}
+    return {name: frozenset(called) for name, called in calls.items() if called}
+
+
 def used_names(
     code: str,
     profile: Profile,
@@ -349,9 +362,11 @@ class LanguageGateway(SourceLanguage):
         text: str,
     ) -> FileSyntax:
         code, tests = split_tests(code_of(text, self.profile), self.profile)
-        defs = tuple(name for name, _, _ in functions(code, self.profile))
+        found = functions(code, self.profile)
+        defs = tuple(name for name, _, _ in found)
         return FileSyntax(
             defs=defs,
+            calls=calls_within(code, found),
             imports=import_list(text, self.profile),
             refs=used_names(code + tests, self.profile),
             test_refs=used_names(tests, self.profile),

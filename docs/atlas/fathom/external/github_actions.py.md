@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `untested` | 10.3 | Unverified 16.7 | 1 | 2 of 3 functions linked to tests |
 | `narrow-tests` | 3.1 | Unverified 5.0 |  | its linked tests reach one scale at most |
-| `core-dependency` | 2.4 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 modules depend on it |
+| `core-dependency` | 2.4 | Business Impact 9.1, Side Effects & Reversibility 5.0 | 1 | 1 module depends on it |
 | `tangled` | 0.2 | Entropy 1.4 | 2 | depends on 2 modules |
 
 ## Files

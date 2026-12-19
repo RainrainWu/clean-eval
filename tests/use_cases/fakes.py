@@ -531,11 +531,42 @@ class MemoryLanguage(SourceLanguage):
                 refs.add(node.id)
             elif isinstance(node, ast.Attribute):
                 refs.add(node.attr)
+        defs = tuple(self.definitions(tree, ""))
         return FileSyntax(
-            defs=tuple(self.definitions(tree, "")),
+            defs=defs,
             imports=tuple(imports),
             refs=frozenset(refs),
+            calls=self.calls(tree, defs),
         )
+
+    def bodies(
+        self,
+        node,
+        prefix,
+    ):
+        """[(qualified name, node)] of each function under `node`, named as `definitions` names it."""
+        found = []
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, self.FUNCTIONS):
+                found.append((prefix + child.name, child))
+            nested = prefix + child.name + "." if isinstance(child, (*self.FUNCTIONS, ast.ClassDef)) else prefix
+            found += self.bodies(child, nested)
+        return found
+
+    def calls(
+        self,
+        tree,
+        defs,
+    ):
+        """{each function's qualified name: the file's other functions its body names}."""
+        found = {}
+        for qual, body in self.bodies(tree, ""):
+            used = {node.id for node in ast.walk(body) if isinstance(node, ast.Name)}
+            used |= {node.attr for node in ast.walk(body) if isinstance(node, ast.Attribute)}
+            called = frozenset(other for other in defs if other != qual and other.split(".")[-1] in used)
+            if called:
+                found[qual] = found.get(qual, frozenset()) | called
+        return found
 
     def reached(
         self,

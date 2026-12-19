@@ -285,3 +285,29 @@ class TestInlineTests:
             )
         }
         assert knowledge_graph(source_files, syntax, {}, set()).tested == {"src/util.rs::round": {"src/util.rs"}}
+
+
+@pytest.mark.parametrize(
+    "source_files",
+    [[{"path": "src/core.py", "loc": 10}, {"path": "tests/test_core.py", "loc": 5, "is_test": True}]],
+    indirect=True,
+)
+class TestReachThroughCalls:
+    """A function a reached function of its own file names is reached by the same tests, however deep the chain."""
+
+    def test_helpers_of_a_tested_function_are_reached(
+        self,
+        source_files,
+    ):
+        syntax = {
+            "src/core.py": FileSyntax(
+                defs=("run", "step", "detail", "orphan"),
+                calls={"run": frozenset({"step"}), "step": frozenset({"detail"})},
+            ),
+            "tests/test_core.py": FileSyntax(
+                defs=("test_run",),
+                refs=frozenset({"run"}),
+            ),
+        }
+        built = knowledge_graph(source_files, syntax, {"tests/test_core.py": {"src/core.py"}}, set())
+        assert built.tested == {"src/core.py::%s" % name: {"tests/test_core.py"} for name in ("run", "step", "detail")}

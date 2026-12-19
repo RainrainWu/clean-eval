@@ -128,6 +128,7 @@ class FileSyntax(BaseModel):
     imports: tuple[tuple[str, int, tuple[str, ...]], ...] = ()
     refs: frozenset[str] = frozenset()  # identifiers, attribute names and imported names used
     test_refs: frozenset[str] = frozenset()  # the names its own test code uses, when it holds any
+    calls: dict[str, frozenset[str]] = {}  # each function's name -> the file's other functions its body names
 
 
 class LineCoverage(BaseModel):
