@@ -257,6 +257,43 @@ class TestHookFailsClosed:
         assert "outside" in stderr.getvalue()
 
 
+class TestNullFields:
+    """A null tool name or input reads as empty: no tool is denied, and so is a write without a path."""
+
+    @pytest.mark.parametrize(
+        ("stdin", "status", "reason"),
+        [
+            pytest.param(
+                {"tool_name": None, "tool_input": {"file_path": "<ws>/a"}, "cwd": "<ws>"},
+                2,
+                " is not available",
+                id="a null name: no tool",
+            ),
+            pytest.param(
+                {"tool_name": "Write", "tool_input": None, "cwd": "<ws>"},
+                2,
+                "Write: missing file_path",
+                id="a null input to write: no path",
+            ),
+            pytest.param(
+                {"tool_name": "Read", "tool_input": None, "cwd": "<ws>"}, 0, "", id="a null input to read: the cwd"
+            ),
+        ],
+        indirect=["stdin"],
+    )
+    def test_a_null_name_or_input_reads_as_empty(
+        self,
+        stdin,
+        stderr,
+        guard_env,
+        status,
+        reason,
+    ):
+        assert guard.hook(stdin, stderr, guard_env) == status
+        assert reason in stderr.getvalue()
+        assert bool(stderr.getvalue()) is bool(status)
+
+
 class TestToolCall:
     """A tool call as Claude Code hands it to the hook: missing reads as empty, malformed JSON is refused."""
 
@@ -265,6 +302,12 @@ class TestToolCall:
     ):
         call = guard.ToolCall.model_validate_json('{"tool_name": "Read", "tool_input": null, "session_id": "s"}')
         assert (call.tool_name, call.tool_input, call.cwd) == ("Read", {}, None)
+
+    def test_a_null_name_is_empty(
+        self,
+    ):
+        call = guard.ToolCall.model_validate_json('{"tool_name": null, "tool_input": {"file_path": "a"}}')
+        assert (call.tool_name, call.tool_input) == ("", {"file_path": "a"})
 
     @pytest.mark.parametrize(
         "text",

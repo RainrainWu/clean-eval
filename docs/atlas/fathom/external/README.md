@@ -5,8 +5,8 @@
 
 | Module | Risk | What drives it |
 |---|---|---|
-| [`coverprofile.py`](coverprofile.py.md) | 🟠 High 61 | `untested`, `core-dependency` |
 | [`cli.py`](cli.py.md) | 🟠 High 50 | `untested`, `core-dependency`, `narrow-tests` |
+| [`coverprofile.py`](coverprofile.py.md) | 🟡 Moderate 45 | `untested`, `core-dependency`, `narrow-tests` |
 | [`filesystem.py`](filesystem.py.md) | 🟡 Moderate 35 | `untested`, `writes-data`, `narrow-tests` |
 | [`agent_guard.py`](agent_guard.py.md) | 🟡 Moderate 34 | `business-critical`, `core-dependency`, `untested` |
 | [`language_profiles.py`](language_profiles.py.md) | 🟢 Low 21 | `core-dependency`, `large-module` |

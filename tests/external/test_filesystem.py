@@ -139,6 +139,27 @@ class TestMemoryFileSystemAgreesWithTheGateway:
         )
         assert fs.absolute(fs.join(root, "a", "..", "b")) == fs.join(root, "b")
 
+    def test_expanding_the_home_folder(
+        self,
+        fs,
+        root,
+    ):
+        home = fs.expand_user("~")
+        assert not home.startswith("~")
+        assert fs.expand_user("~/x/y.txt") == fs.join(home, "x", "y.txt")
+        assert fs.expand_user(fs.join(root, "a")) == fs.join(root, "a")
+        assert fs.expand_user("a/~b") == "a/~b"
+
+    def test_making_folders(
+        self,
+        fs,
+        root,
+    ):
+        fs.make_dirs(fs.join(root, "a", "b", "c"))
+        assert fs.is_dir(fs.join(root, "a", "b", "c"))
+        fs.make_dirs(fs.join(root, "a", "b"))  # one that exists is fine
+        assert (fs.is_dir(fs.join(root, "a", "b")), fs.files_under(fs.join(root, "a"))) == (True, [])
+
     @pytest.mark.parametrize(
         "files",
         [

@@ -6,8 +6,8 @@
 | Module | Risk | What drives it |
 |---|---|---|
 | [`domain/`](domain/README.md) | 🔴 Critical 80 · 7 modules | `core-dependency` ×6, `untested` ×4, `large-module` ×2 |
-| [`external/`](external/README.md) | 🟠 High 61 · 13 modules | `core-dependency` ×12, `untested` ×8, `narrow-tests` ×7 |
 | [`use_cases`](use_cases.md) | 🟠 High 61 | `core-dependency`, `large-module`, `untested` |
+| [`external/`](external/README.md) | 🟠 High 50 · 13 modules | `core-dependency` ×12, `narrow-tests` ×8, `untested` ×8 |
 | [`adaptor/`](adaptor/README.md) | 🟡 Moderate 26 · 2 modules | `core-dependency` ×1, `large-module` ×1, `narrow-tests` ×1 |
 | [`(files)`](%28files%29.md) | 🟡 Moderate 25 | `core-dependency`, `untested`, `large-module` |
 
