@@ -537,7 +537,8 @@ def rate(
         )
     total_loc = sum(f.loc for f in src) or 1
     line_rates = coverage.line_rates if coverage else {}
-    signals = signals_of([f for files in mods.values() for f in files], languages, signals_cache)
+    tests = [f for f in sources.files if f.is_test]
+    signals = signals_of([f for files in mods.values() for f in files] + tests, languages, signals_cache)
     ratings = rate_modules(mods, sources.files, graph, policy, line_rates, total_loc, signals)
     notes.append(coverage_note(coverage, src))
     return Heatmap(

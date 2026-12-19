@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/use_cases`
 
-🟠 **High 60** · 2579 lines in 10 files
+🟠 **High 60** · 2580 lines in 10 files
 
 | Aspect | Score |
 |---|---|
@@ -51,17 +51,17 @@ Minor: 🧪 `no-integration-tests` 2.6, 🧪 `narrow-tests` 1.3, 🌀 `tangled` 
 ## Tests
 
 - 153 of 198 functions are reached by a test (77%).
-- 17 linked test files, 3218 lines (1.25 per source line).
+- 17 linked test files, 3239 lines (1.26 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `run_heatmap_action` | `fathom/use_cases/heatmap.py:806` | 37 | 1 |
-| `publish_heatmap` | `fathom/use_cases/heatmap.py:757` | 28 | 4 |
-| `action_policy` | `fathom/use_cases/heatmap.py:787` | 17 | 4 |
-| `level_with_the_agent` | `fathom/use_cases/heatmap.py:741` | 14 | 2 |
+| `run_heatmap_action` | `fathom/use_cases/heatmap.py:807` | 37 | 1 |
+| `publish_heatmap` | `fathom/use_cases/heatmap.py:758` | 28 | 4 |
+| `action_policy` | `fathom/use_cases/heatmap.py:788` | 17 | 4 |
+| `level_with_the_agent` | `fathom/use_cases/heatmap.py:742` | 14 | 2 |
 | `write_run_output` | `fathom/use_cases/store.py:75` | 9 | 2 |
 
 _40 more._
@@ -73,5 +73,5 @@ _40 more._
 | `module_facts` | `fathom/use_cases/heatmap.py:353` | 49 | 19 |
 | `split_modules` | `fathom/use_cases/rules/analysis.py:158` | 39 | 17 |
 | `knowledge_graph` | `fathom/use_cases/rules/analysis.py:327` | 27 | 19 |
-| `publish_atlas` | `fathom/use_cases/heatmap.py:645` | 36 | 14 |
-| `rate_modules` | `fathom/use_cases/heatmap.py:464` | 46 | 8 |
+| `publish_atlas` | `fathom/use_cases/heatmap.py:646` | 36 | 14 |
+| `rate` | `fathom/use_cases/heatmap.py:512` | 42 | 10 |

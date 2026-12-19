@@ -428,6 +428,16 @@ def api_and_core_sources(
 
 
 @pytest.fixture
+def api_and_core_e2e_sources(
+    api_and_core_sources,
+    unit_test_file,
+):
+    """`api_and_core_sources` with `unit_test_file`'s tests marked e2e by pytest, though its path says unit."""
+    marked = {**unit_test_file, "text": "import pytest\n\npytestmark = pytest.mark.e2e\n"}
+    return [marked if source is unit_test_file else source for source in api_and_core_sources]
+
+
+@pytest.fixture
 def api_and_core_graph():
     """The graph of `api_and_core_sources`: src/api/a.py links to src/core/c.py, and its f is tested."""
     return {
