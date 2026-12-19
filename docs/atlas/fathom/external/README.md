@@ -14,7 +14,7 @@
 | [`cli.py`](cli.py.md) | 🟢 Low 12 | `core-dependency`, `large-module`, `tangled` |
 | [`cobertura.py`](cobertura.py.md) | 🟢 Low 10 | `core-dependency`, `large-module` |
 | [`coverprofile.py`](coverprofile.py.md) | 🟢 Low 8 | `core-dependency`, `narrow-tests` |
-| [`git.py`](git.py.md) | 🟢 Low 8 | `core-dependency`, `narrow-tests`, `large-module` |
+| [`git.py`](git.py.md) | 🟢 Low 8 | `core-dependency`, `large-module`, `narrow-tests` |
 | [`github_actions.py`](github_actions.py.md) | 🟢 Low 8 | `core-dependency`, `narrow-tests` |
 | [`templates.py`](templates.py.md) | 🟢 Low 8 | `core-dependency`, `narrow-tests` |
 

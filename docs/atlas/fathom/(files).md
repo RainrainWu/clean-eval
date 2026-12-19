@@ -36,7 +36,7 @@ Minor: 🌀 `tangled` 0.3.
 ## Tests
 
 - 5 of 7 functions are reached by a test (71%).
-- 4 linked test files, 638 lines (2.19 per source line).
+- 4 linked test files, 643 lines (2.20 per source line).
 - By scale: e2e 1, unit 3.
 
 Functions no test reaches, largest first:

@@ -1,7 +1,7 @@
 <!-- fathom:card -->
 # `fathom/external/git.py`
 
-🟢 **Low 8** · 104 lines in 1 file
+🟢 **Low 8** · 140 lines in 1 file
 
 | Aspect | Score |
 |---|---|
@@ -17,8 +17,8 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `█▏` 5.7 | Business Impact, Side Effects | 1 module depends on it |
+| 💼 `large-module` | `▎` 1.4 | Business Impact | 2% of the repository's code |
 | 🧪 `narrow-tests` | `▎` 1.2 | Unverified | its linked tests reach one scale at most |
-| 💼 `large-module` | `▎` 1.1 | Business Impact | 2% of the repository's code |
 
 Minor: 🌀 `tangled` 0.3.
 
@@ -33,16 +33,16 @@ Minor: 🌀 `tangled` 0.3.
 
 ## Tests
 
-- 11 of 11 functions are reached by a test (100%).
-- 1 linked test file, 84 lines (0.81 per source line).
-- By scale: unit 1.
+- 15 of 15 functions are reached by a test (100%).
+- 2 linked test files, 227 lines (1.62 per source line).
+- By scale: unit 2.
 
 ## Hot spots
 
 | Function | Where | Lines | Complexity |
 |---|---|---|---|
-| `read_blobs` | `fathom/external/git.py:87` | 26 | 6 |
-| `ls_tree` | `fathom/external/git.py:72` | 14 | 5 |
+| `read_blobs` | `fathom/external/git.py:132` | 26 | 6 |
+| `ls_tree` | `fathom/external/git.py:117` | 14 | 5 |
 | `run_git` | `fathom/external/git.py:11` | 17 | 3 |
-| `repo_name` | `fathom/external/git.py:60` | 6 | 3 |
-| `branch` | `fathom/external/git.py:54` | 5 | 3 |
+| `origin` | `fathom/external/git.py:96` | 7 | 3 |
+| `repo_name` | `fathom/external/git.py:89` | 6 | 3 |

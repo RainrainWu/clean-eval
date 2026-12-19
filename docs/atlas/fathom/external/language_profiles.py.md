@@ -17,7 +17,7 @@
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
 | 💼 `core-dependency` | `██▋` 13.3 | Business Impact, Side Effects | 2 modules depend on it |
-| 💼 `large-module` | `▌` 2.8 | Business Impact | 4% of the repository's code |
+| 💼 `large-module` | `▌` 2.8 | Business Impact | 3% of the repository's code |
 
 Minor: 🌀 `tangled` 0.2.
 

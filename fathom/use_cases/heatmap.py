@@ -553,6 +553,24 @@ def rate(
     )
 
 
+def checkout_remote(
+    git: Git,
+    fs: FileSystem,
+    url: str,
+    folder: str,
+    history: bool = False,
+) -> None:
+    """Clone `url` into `folder` (`git`'s root), replacing a clone of the same URL; anything else there stops the run."""
+    if fs.exists(folder):
+        if git.origin() != url:
+            raise HeatmapError(
+                "%s holds something other than a clone of the repository: remove it or rate into another --out"
+                % folder,
+            )
+        fs.remove_tree(folder)
+    git.clone(url, history)
+
+
 def rate_working_tree(
     git: Git,
     fs: FileSystem,

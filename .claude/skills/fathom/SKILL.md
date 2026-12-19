@@ -36,7 +36,7 @@ fails or writes invalid JSON, continue without it and say the levels are static-
 ## Step 3 - Publish
 
 `FATHOM publish <OUT>/data.json [--judgement <OUT>/judgement.json]` writes the atlas in `docs/atlas/` (`--atlas
-<folder>` for another): the root page `README.md` with the heat map `risk-heatmap.svg`, a page per folder and a card per
+<folder>` for another, relative to the repository or absolute): the root page `README.md` with the heat map `risk-heatmap.svg`, a page per folder and a card per
 module. It writes nothing outside that folder, and nothing when the ratings are unchanged. That is the only output:
 don't publish the heat map anywhere else, and don't edit the README or any AGENTS.md. Don't commit unless asked.
 

@@ -64,6 +64,20 @@ class Git(ABC):
         """The repository's name (from its origin, else its folder)."""
 
     @abstractmethod
+    def origin(
+        self,
+    ) -> str:
+        """The URL the repository at the root folder was cloned from ("" when the folder is no repository's root)."""
+
+    @abstractmethod
+    def clone(
+        self,
+        url: str,
+        history: bool = False,
+    ) -> None:
+        """Clone `url` into the root folder, as data: its latest commit, or every commit with `history`."""
+
+    @abstractmethod
     def ls_files(
         self,
     ) -> list[str]:

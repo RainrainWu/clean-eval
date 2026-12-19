@@ -213,6 +213,31 @@ class TestRateTwoLanguages:
         assert modules["rust"]["files"] == 5
 
 
+@pytest.mark.parametrize("history", [lf("billing_history")], indirect=True)
+class TestRateARemote:
+    """`rate --repo <git URL>` clones it into <out>/checkout and rates that; `publish --atlas` takes any folder."""
+
+    def test_a_remote_is_cloned_rated_and_published_elsewhere(
+        self,
+        repo,
+        run_cli,
+        tmp_path,
+    ):
+        out, atlas = tmp_path / "out", tmp_path / "atlases" / "billing"
+        rated = run_cli("rate", "--repo", "file://" + repo.path, "--out", str(out), cwd=str(tmp_path))
+        assert rated.returncode == 0, rated.stderr
+        data = json.loads((out / "data.json").read_text())
+        assert "Cloned from file://%s into %s" % (repo.path, out / "checkout") in data["notes"]
+        again = run_cli("rate", "--repo", "file://" + repo.path, "--out", str(out), cwd=str(tmp_path))
+        assert again.returncode == 0, again.stderr
+        published = run_cli(
+            "publish", str(out / "data.json"), "--repo", str(out / "checkout"), "--atlas", str(atlas), cwd=repo.path
+        )
+        assert published.returncode == 0, published.stderr
+        assert (atlas / "README.md").read_text().startswith("<!-- fathom:atlas")
+        assert not (out / "checkout" / "docs" / "atlas").exists()
+
+
 @pytest.mark.parametrize("history", [lf("app_with_readme_history")], indirect=True)
 class TestPublish:
     """`publish` writes the atlas folder once, then leaves it while the ratings hold; nothing outside it changes."""
