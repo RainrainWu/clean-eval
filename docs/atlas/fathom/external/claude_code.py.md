@@ -6,7 +6,7 @@
 | Aspect | Score |
 |---|---|
 | 💼 Business Impact | `██▊` 14 |
-| ⚡ Side Effects & Reversibility | `███` 15 |
+| ⚡ Side Effects | `███` 15 |
 | 🌀 Entropy | `▊` 4 |
 | 🧪 Unverified | `█` 5 |
 
@@ -16,11 +16,11 @@
 
 | Label | Points | Aspect | Evidence |
 |---|---|---|---|
-| 💼 `core-dependency` | `▋` 3.2 | Business Impact, Side Effects & Reversibility | 1 module depends on it |
-| ⚡ `writes-data` | `▋` 3.1 | Side Effects & Reversibility | fathom/external/claude_code.py:128 |
-| ⚡ `launches-jobs` | `▌` 2.6 | Side Effects & Reversibility | fathom/external/claude_code.py:306 |
+| 💼 `core-dependency` | `▋` 3.2 | Business Impact, Side Effects | 1 module depends on it |
+| ⚡ `writes-data` | `▋` 3.1 | Side Effects | fathom/external/claude_code.py:128 |
+| ⚡ `launches-jobs` | `▌` 2.6 | Side Effects | fathom/external/claude_code.py:306 |
 | 🧪 `narrow-tests` | `▎` 1.1 | Unverified | its linked tests reach one scale at most |
-| ⚡ `calls-services` | `▎` 1.0 | Side Effects & Reversibility | fathom/external/claude_code.py:269 |
+| ⚡ `calls-services` | `▎` 1.0 | Side Effects | fathom/external/claude_code.py:269 |
 | 🌀 `tangled` | `▏` 0.6 | Entropy | depends on 4 modules |
 
 Minor: 🌀 `intricate-logic` 0.3.

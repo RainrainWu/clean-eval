@@ -248,7 +248,7 @@ class TestMarkdownAtlasPresenter:
         assert "\n## Files\n" not in text
         assert f"** · {rating.loc} lines in {len(rating.source_files)} files\n" in text
         assert "| Aspect | Score |" in text
-        assert "| ⚡ `writes-data` | `██████` 30.0 | Side Effects & Reversibility |" in text
+        assert "| ⚡ `writes-data` | `██████` 30.0 | Side Effects |" in text
         assert "- [`src/core`](core.md)" in text
         assert "- `scripts/run.py`\n" in text  # outside every module: no card
         assert "_19 more._" in text
