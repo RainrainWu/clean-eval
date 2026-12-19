@@ -32,7 +32,7 @@ wheels = [
 [[package]]
 name = "fathom"
 version = "3.1.1"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "pydantic" },

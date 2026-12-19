@@ -1,5 +1,6 @@
-# The unit, architecture and end-to-end tests (fake gh/claude, no network, no secrets), ruff's lint and format checks and
-# ty's type check, on every push to a pull request and to main, in the environment uv.lock pins.
+# The unit, architecture and end-to-end tests (fake gh/claude, no network, no secrets), ruff's lint and format checks,
+# ty's type check and the built wheel run as an installed package, on every push to a pull request and to main, in the
+# environment uv.lock pins.
 name: tests
 on:
   pull_request:
@@ -45,3 +46,24 @@ jobs:
       - run: uv run --frozen ruff check --output-format github .
       - run: uv run --frozen ruff format --check --diff .
       - run: uv run --frozen ty check --output-format github
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - run: uv build --wheel --out-dir "$RUNNER_TEMP/dist"
+      - name: Rate and publish this repository with the installed wheel, away from the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          wheel=$(ls dist/fathom-*.whl)
+          uvx --python 3.15 --from "$wheel" fathom rate --repo "$GITHUB_WORKSPACE" --out out
+          uvx --python 3.15 --from "$wheel" fathom publish out/data.json --repo "$GITHUB_WORKSPACE" --atlas "$RUNNER_TEMP/atlas"
+          test -f atlas/README.md
