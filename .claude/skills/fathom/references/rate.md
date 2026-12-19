@@ -16,7 +16,7 @@ out (the 0.5 is `overall_peak_share`).
   is its folder), nearest the importer; a test is linked to a function when the test file reaches the function's file
   (one package-file hop) and names it. A test file also reaches a file whose path one of its strings names (a script
   it loads by path). A function that a reached function of its own file calls is reached too, and a Python method
-  reaches its class's `__init__`. Rust's inline test code, from `#[cfg(test)]` to the end of the file, tests the
+  reaches its class's `__init__`, or that of a base class defined in the same file. Rust's inline test code, from `#[cfg(test)]` to the end of the file, tests the
   functions of its own file that it names and counts as test code, not as the module's size. Generated code is left
   out: Go's `// Code generated ... DO NOT EDIT.` header, `*.pb.go`, `vendor/`; Rust's `// @generated` and `target/`.
 
@@ -26,6 +26,8 @@ out (the 0.5 is `overall_peak_share`).
   | Typed function | its signature has `->` | its signature has no `any` / `interface{}` | every function |
   | Broad error handling | bare `except` / `except Exception` | `panic(`, `recover(` | `.unwrap()`, `.expect(`, `panic!(` |
   | Swallowed error | an `except` whose body is `pass` or `continue` | `_` for a call's last result, empty `if err != nil {}` | `let _ = <call>`, empty `Err(_) => {}` |
+
+  A swallowed error whose first line carries a comment is explained, and doesn't count.
 - **Modules:** top-level folders, tests excluded, and files without code (only comments and string literals, such as
   an empty `__init__.py`) left out; a file beside the folder of its name (Rust's `a.rs` beside `a/`) is
   one module with it; `--depth` (default 3) splits each module of 200+ lines into its

@@ -153,20 +153,51 @@ def constructor_calls(
     found: list[tuple[str, int, int]],
     profile: Profile,
 ) -> dict[str, frozenset[str]]:
-    """{each method: its class's constructor}, since a method runs on an instance; the methods are indented."""
-    if profile.constructor is None:
+    """{each method: the constructor of its class or of a base class in the file}, since it runs on an instance."""
+    if profile.constructor is None or profile.class_header is None:
         return {}
     lines, owners = code.splitlines(), defaultdict(set)
     for name, first, _ in found:
         if lines[first][:1].isspace():
             owner = max((number for number in range(first) if lines[number][:1].strip()), default=-1)
             owners[owner].add(name)
+    classes = {}
+    for owner, names in owners.items():
+        header = profile.class_header.match(lines[owner]) if owner >= 0 else None
+        if header:
+            bases = [base.strip().rpartition(".")[2] for base in (header.group("bases") or "").split(",")]
+            classes[header.group("name")] = (names, [base for base in bases if base])
     calls = {}
-    for names in owners.values():
-        if profile.constructor in names:
-            for name in names - {profile.constructor}:
-                calls[name] = frozenset({profile.constructor})
+    for name, (names, _) in classes.items():
+        if constructs(name, classes, profile.constructor):
+            for method in names - {profile.constructor}:
+                calls[method] = frozenset({profile.constructor})
     return calls
+
+
+def constructs(
+    name: str,
+    classes: dict[str, tuple[set[str], list[str]]],
+    constructor: str,
+    seen: frozenset[str] = frozenset(),
+) -> bool:
+    """Whether the class `name` or one of its bases among `classes` defines `constructor`."""
+    if name not in classes or name in seen:
+        return False
+    names, bases = classes[name]
+    return constructor in names or any(constructs(base, classes, constructor, seen | {name}) for base in bases)
+
+
+def explained(
+    found: re.Match[str],
+    text: str,
+    profile: Profile,
+) -> bool:
+    """Whether a swallowed error's first line in `text` carries a comment, which says why it is dropped."""
+    start = found.start() + len(found.group()) - len(found.group().lstrip())
+    line = found.string.count("\n", 0, start)  # the code keeps every line where `text` has it
+    commented = profile.strings.sub(blank, text).splitlines()
+    return line < len(commented) and profile.line_comment in commented[line]
 
 
 def named_paths(
@@ -387,7 +418,9 @@ class LanguageGateway(SourceLanguage):
             )
             stats.typed += 1 if is_typed(signature(lines, first), self.profile) else 0
         stats.broad = len(self.profile.broad.findall(code))
-        stats.swallow = len(self.profile.swallow.findall(code))
+        stats.swallow = sum(
+            1 for found in self.profile.swallow.finditer(code) if not explained(found, text, self.profile)
+        )
         return stats
 
     def effects(
