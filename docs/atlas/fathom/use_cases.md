@@ -50,7 +50,7 @@ Minor: `untested` 2.9, `no-integration-tests` 2.6, `narrow-tests` 1.3, `tangled`
 ## Tests
 
 - 152 of 196 functions are reached by a test (78%).
-- 17 linked test files, 3136 lines (1.23 per source line).
+- 17 linked test files, 3143 lines (1.23 per source line).
 - By scale: unit 17.
 
 Functions no test reaches, largest first:
