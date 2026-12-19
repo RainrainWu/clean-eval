@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-<title id="t">clean-eval risk heat map</title><desc id="d">Tile area is lines of code; colour is the overall risk band at b5ca1ca.</desc>
+<title id="t">fathom risk heat map</title><desc id="d">Tile area is lines of code; colour is the overall risk band at d3091c5.</desc>
 <style>.t{fill:#e6edf3}</style>
 <rect width="960" height="540" rx="6" fill="#0d1117"/>
 <g><title>fathom/use_cases: overall 61 (High), 2784 lines. Business Impact 82 · Side Effects &amp; Reversibility 45 · Entropy 12 · Unverified 26. Why: core-dependency, large-module, untested</title>

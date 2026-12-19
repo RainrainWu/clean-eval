@@ -81,9 +81,9 @@ The IDs aren't secret. Don't also set an API key or OAuth token: the action refu
 <!-- fathom:start -->
 <!-- fathom:fingerprint=55b1ec9f3f38 -->
 
-![Risk heat map of clean-eval at b5ca1ca](docs/risk-heatmap.svg)
+![Risk heat map of fathom at d3091c5](docs/risk-heatmap.svg)
 
-Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/card-function-limit` at `b5ca1ca` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
+Tile area is module size (lines of code, tests excluded); colour is the overall risk of changing it. Heuristics from static analysis of `feat/card-function-limit` at `d3091c5` (2026-12-19), not a verdict. Regenerate with the `fathom` skill.
 
 What drives the riskiest modules:
 
